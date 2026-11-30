@@ -1,195 +1,135 @@
-# critic レビュー（2026-11-27 JST 実行）
+# critic レビュー 2026-11-30（JST）
 
-- 対象: notes/trend-scout.md（新規 1・更新 2・参考 1）、notes/practitioner.md（新規 0・更新 2・参考 2）
-- 照合: CLAUDE.md（評価基準・根拠ルール・過去テーマ 3 件）、backlog.md（候補 9・却下 9）、reports/2026-11-26.md
-- critic が今回自分で取得して確認した URL は末尾にまとめた
+- 対象: notes/trend-scout.md、notes/practitioner.md
+- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-11-27.md
+- 方針: 弱い候補を落とす。事実は一次情報で確認できたものだけ「確認済み」と書く。確認できなかったものは推測と明記する。
 
-## 結論サマリ
+## 結論（要約）
 
-| 項目 | 判定 | 一言 |
+| ID | 候補 | 判定 | スコア修正案（新しさ / 実務 / 15 分 / デモ） |
+|---|---|---|---|
+| P1 | Dependabot / code scanning アラート棚卸しを Claude に任せる（GitHub MCP Server v2.3.0） | **保留** | 5 / 3 / 3 / 3 = **14**（自己採点 15 から -1） |
+| R1 | Next.js v16.5.0-rc.0 | **却下**（候補にしない判断は妥当） | 5 / 1 / 2 / 2 = 10 |
+| R2 | Claude「Send files to connected apps」beta | **保留扱いの参考情報**（候補にしない判断は妥当） | 5 / 2 / 2 / 2 = 11 |
+
+- 対象期間に新ネタはないという両担当の結論は妥当。**TOP3 は変える必要がない。**
+- 既出の更新には、事実の書き方の誤りが 2 点、言い過ぎが 1 点ある。どれも点数は変えなくてよい（下の「既出の更新」を参照）。
+
+---
+
+## P1. Dependabot / code scanning アラート棚卸しを Claude に任せる — 保留（14）
+
+### 事実確認（一次情報）
+
+| 主張 | 結果 | 根拠 |
 |---|---|---|
-| 新規: Vite v8.4.0（`server.fs.strict: 'extended'`） | **却下（単独枠として）** | 事実は正しい。ただし Web 限定で opt-in の細かい設定。前提説明が重く、デモも未検証。見立ては 12 点 |
-| 更新: GitHub MCP Server v2.2.0 の skills 対応 → Skills over MCP | **点は据え置き（14・保留）** | サーバー側だけでなく**クライアント側のフラグ（`MCP_SKILLS=true`）も必要**と PR に明記されている。trend-scout はこれを「テストの条件」としてしか書いていない。Claude Code で受け取れるかは未確認のまま |
-| 更新: `/loop` の上限 7 日 → 30 日（2.1.330） | **条件付きで TOP1 に 1 行だけ補足してよい** | 事実は正しい（changelog と scheduled-tasks.md の両方で確認）。ただし対象は**セッション内のタスク（`/loop` と `CronCreate`）だけ**で、cloud scheduled task の話ではない。TOP1 は前回から用語を「cloud scheduled task」に揃えたので、混同しないこと |
-| 更新: runner-images #15368 Close | **判断の変更なし。追跡もやめる** | issue を立てた本人が、タイトルを "It outdated" に変えて自分で閉じただけ。メンテナが対応した形跡はない。Announcement でもない |
-| 更新: claude-code-action v1.0.289 / v1.0.290 | **判断の変更なし（却下のまま）** | どちらも修正 1 件ずつ |
-| 参考 → 再検討: Claude アプリ 11 月のリリースノート | **条件付き（Computer use 1 本に絞って保留で登録）** | 4 機能を束ねる案は不可。**Monthly recap は Team が対象外**（対象プランは Free / Pro / Max / Ultra）。Computer use は Owner が有効にするまで既定で OFF |
-| 参考 → 再検討: managed `extraKnownMarketplaces` の自動更新（11/30 以降） | **勉強会ネタではなく周知事項** | 関係するのは managed settings の管理者だけ。期限まであと 3 日なので、勉強会を待たずに人間に確認する |
+| v2.3.0 は 11/24 公開で、#3887 / #3888 / #3889 を含む | **正しい。** 「Security product update tools」が Highlights の先頭。Immutable release、commit c6b6295。年の表示はない | releases/tag/v2.3.0 |
+| `update_dependabot_alert` は #3887 で追加、11/19 マージ | **正しい。** 2026-11-19 マージ。opt-in の `dependabot` toolset に属する | pull/3887 |
+| 必須は `owner` / `repo` / `alertNumber` と、`state` か `assignees` の少なくとも一方。dismiss には理由が必要。コメントは 280 文字まで | **正しい。** 補足: `assignees` に空配列を渡すと担当者が外れる。`agent_assignment` は未対応として拒否される | pull/3887 |
+| パラメータ名（`dismissed_reason` など）は確認できない | **誤り（確認不足）。** README のツール一覧に `alertNumber, assignees, dismissed_comment, dismissed_reason, owner, repo, state` がある。dismiss の理由として指定できる値は README からは読めなかった。REST docs（docs.github.com）は ENOTFOUND で確認できていない | README |
+| code scanning 側は `update_code_scanning_alert` | **正しい。** パラメータに `create_request` もある（意味は未確認。推測で説明しない） | README |
+| secret scanning 側のツール名は確認できない | **確認できた。** `update_secret_scanning_alert`（`code_security` ではなく `secret_protection` toolset）。パラメータの形が違う: `state` / `resolution` / `resolution_comment` / `assignee`（**単数**） / `validity`。`resolution_comment` は後から変更も削除もできない | README（offset 100000 以降） |
+| 既定の toolset は context / repos / issues / pull_requests / users で、dependabot は opt-in | **正しい** | README |
+| read-only では書き込みツールが除外される | **正しい。** README によると、`--tools` で明示しても read-only が優先される | README / pull/3887 |
+| scope は classic の `security_events`、fine-grained は Dependabot alerts の write | **正しい。** GitHub 側の権限・ポリシー検査は別に掛かる | pull/3887 / README |
+| リモートは `/mcp/x/dependabot`、読み取り専用は `/readonly`、`X-MCP-Toolsets` | **正しい。** 補足: `/x/{toolset}` に指定できる toolset は 1 つだけ。`X-MCP-Toolsets` に知らない toolset 名を書くと、エラーにならず黙って無視される（デモで typo に気付けない） | docs/remote-server.md |
+| リモートに v2.3.0 のツールが出ているかは未確認 | **未確認のまま。** remote-server.md には「定期的に最新コードを取り込む」とあるだけで、反映されているバージョンは書かれていない | docs/remote-server.md |
 
-単独で 1 枠になる新候補は今回もない。TOP3 の入れ替えは不要。
+### 指摘（厳しめ）
 
----
+1. **デモ手順 4 が誤り。** 「ローカル v2.3.0 で `X-MCP-Readonly` 相当（または `/readonly`）」と書いているが、`X-MCP-Readonly` と `/readonly` はリモート用。ローカルでは `--read-only` フラグ（Docker なら `GITHUB_READ_ONLY=1`）を使う。デモを「ローカル前提」にするなら、手順をローカル用に書き直すこと。
+2. **デモのシナリオに危うい判断が入っている。** 「lockfile を見て実際に使われているか調べる → 使っていないものは dismiss」としているが、lockfile に載っているのはインストールされているという事実だけで、コードから到達するかどうかはわからない。lockfile を根拠に「使っていない」と言って dismiss する流れを社内で見せるのは、まさに真似されて困る運用。**判断は人がやり、Claude は根拠集めと dismiss コメントの下書きまで**、という形にシナリオを直すべき。
+3. **15 分に収まるかは怪しい。** 説明すべき前提が 4 つある（Dependabot alerts の仕組み、MCP と toolset、fine-grained token の権限、read-only と書き込みの切り替え）。モバイルの参加者は Dependabot alerts を見たことがない可能性がある。構成案の「3 分」では足りない。15 分は 4 ではなく 3 にする。
+4. **デモの準備が 30 分に収まる保証がない。** 検証リポジトリにアラートが出るまでの時間、ローカルでのバイナリまたは Docker の用意、token の発行。どれもリハーサルしていない。デモが成功すれば「GitHub の画面で状態が変わる」のは見せ場になるが、現時点のデモ映えは 3。
+5. **新しさは 4 ではなく 5 にする。** 評価基準は「直近 1 か月以内なら 5」。11/27 に Computer use（11/20 公開）を 5 にした扱いとも揃う。「対象期間外」は採点の軸ではなく、レポートでの注記として扱う。
+6. **実務への効きは 3 のまま。** GitHub は全員が使うが、社内で Dependabot alerts が有効か、アラートが溜まっているかは不明。Flutter（pub）のリポジトリで Dependabot alerts が出るかもこの回では確認していない（GitHub Advisory Database が pub に対応しているという記憶はあるが、推測扱い）。
+7. **既出との重複は小さい。ただし発表の組み方には注意が要る。**
+   - Skills over MCP（保留）とは機能が別。v2.2.0 の skills の話を混ぜないという方針は正しい。
+   - Backlog MCP（保留、「toolset の絞り方」）とは、「MCP の toolset を絞って使う」という説明が丸ごと重なる。両方を出すなら、toolset の説明はどちらか一方に寄せること。
+   - TOP3（許可確認との付き合い方）の「dismiss は ask を通す」とも話が重なる。P1 の側では 1 行にとどめる。
+   - 過去テーマ（Copilot からの乗り換え比較）: リモートのエンドポイントが `api.githubcopilot.com` なので、話が Copilot に流れやすい。「Copilot は比べない」という方針は維持する。
+8. **一次情報としての根拠は十分。** 4 本ともリポジトリ内の一次情報。減点はしない。
 
-## 1. 新規: Vite v8.4.0（`server.fs.strict: 'extended'` ほか）
+### 判定: 保留（14 点: 5 / 3 / 3 / 3）
 
-### 既出チェック
-- 過去テーマ 3 件とは重ならない。
-- 却下済みの「Vite+ 安定版 / Vinext 1.0」（11/23）とは別物。ただし却下理由の 1 つ「Web 限定」が、この候補にもそのまま当てはまる。create-vite@9.4.0 の `vp` 対応に触れると、却下済みのネタを持ち込むことになる。触れないこと。
+次の 3 つがそろえば **17（5 / 4 / 4 / 4）相当**（推測）。その場合は VS Code 拡張・許可確認（16）を抜く可能性がある。
+- 社内で Dependabot alerts が有効で、棚卸しが実際に課題になっていることを確認する（実務 4）
+- 検証リポジトリでアラートが出て、ローカル v2.3.0 で一覧 → dismiss 1 件までリハーサルが通る（デモ 4）
+- 前提の説明を 2 つ（Dependabot alerts と toolset）に絞り、token の作り方はスライド 1 枚にする（15 分 4）
 
-### 根拠チェック（一次情報。critic が取得して確認）
-- リリースページ: 「26 Nov」に公開。ページに年の表記はない。Features に "add `server.fs.strict: 'extended'`" と "add `environment.addSafeModule`"、Bug Fixes に "register references to safe modules only for `server.fs.strict: 'extended'`" がある。"deprecate `--configLoader=runner`"、"migrate to `dev.sourcemap.css` from `css.devSourcemap`"、"remove `optimizeDeps.rollupOptions`" もある。「Breaking Changes」の節はない。本文に "security" という語はない。**trend-scout の記述と一致する。**
-- server-options.md: Type は `boolean | 'extended'`、既定は `true`。"Set to `'extended'` to also apply the access checks to modules `load`ed by plugins except with the IDs starting with `\0`." **一致する。**
-- PR #23972: 11/12 にマージ。本文は "applies the checks to more requests" の 1 文だけ。advisory や issue への言及はない。ラベルは `p2-nice-to-have`。**後続の修正 PR #24206 が 11/25（stable の前日）にマージ**されている。出たばかりで、挙動がまだ固まっていない可能性がある。
-- `addSafeModule`: server-options.md には記述がない。検索結果の要約によると、vite.dev の Environment Plugins ガイドに「dev 中に `this.environment.addSafeModule(id)` で、`server.fs.allow` の外にあるモジュールの読み込みを許可する」とある。**本文は未取得。**
-
-### 誇張の指摘
-- 「Web フロントの全員に関係し、設定 1 行で強化できる」は**言い過ぎ**。
-  - 既定（`true`）のままで `/@fs/` 経由の配信はすでに制限されている。`'extended'` が足すのは「plugin の `load` が返すモジュール」への検査だけ。
-  - 外部に dev サーバーを公開していない（`server.host` を使っていない）チームにとって、実害は小さい（推測）。
-  - 1 行で済むとは限らない。ワークスペース外のファイルを正当に読む plugin は壊れる可能性がある。だから `addSafeModule` が同時に追加されている。「1 行で強化」ではなく「有効にすると plugin 側の対応が要ることがある」が正しい。
-- 「セキュリティ修正とは言わない」という trend-scout の注意は妥当。根拠にも脆弱性への言及はない。
-
-### 時間チェック
-- 話すには前提が 3 つ要る。(a) `server.fs.allow` とワークスペース root の自動検出、(b) plugin の `resolveId` / `load` フック、(c) `\0` で始まる仮想モジュールの慣習。Vite の plugin を書いたことがない人には、この説明だけで 5〜7 分かかる。
-- 残りの改善（manifest に worker chunk、CSS preload の再試行、SSR bundled dev、WASM source phase import）は、互いに関係のない小ネタの羅列になる。要点が 3 つに収まらない。
-
-### 対象チェック
-- モバイル（Flutter 中心）とインフラには関係しない。Web の中でも、Vite を使っていて plugin を書く・選ぶ人に限られる。社内で Vite を使っているかも未確認。
-
-### デモチェック
-- 「`true` では配信され、`'extended'` では 403」は docs から組み立てた推測で、誰も動かしていない。ワークスペース外を読む plugin をわざわざ書いて見せるのは不自然で、「自分のプロジェクトで何をすればいいか」に繋がらない。
-
-### 結論: 却下（単独枠として）
-- 点数の見立て（critic 案）: 新しさ 5 / 実務への効き 2 / 15 分で話せるか 3 / デモ映え 2 = **12**
-  - 新しさ: 11/26 の stable なので 5
-  - 実務への効き: Web 限定かつ opt-in。社内の Vite 利用も未確認なので 2
-  - 15 分: 前提説明が重く、小ネタが散らばるので 3
-  - デモ: 未検証で、作為的な最小構成しかないので 2
-- 出し直しの条件: 社内の Web プロジェクトが Vite 8 を使っていて、`'extended'` を有効にすると実際に壊れる plugin が見つかった場合。その場合は「Vite 8.4 へ上げるときの確認点（`'extended'`、`optimizeDeps.rollupOptions` の削除、`css.devSourcemap` の移行）」という移行ネタにすれば 14 程度にはなる。
+候補として出すときに直すこと
+- 「パラメータ名は確認できなかった」を削除し、`dismissed_reason` / `dismissed_comment` と書く。
+- secret scanning のツールは `update_secret_scanning_alert`。パラメータの形が違う（`resolution`、`assignee` が単数、コメントは後から消せない）ことを注記する。
+- デモ手順 4 をローカルの `--read-only` に直す。
+- lockfile を根拠に dismiss するシナリオをやめる。
 
 ---
 
-## 2. 既出候補への更新
+## R1. Next.js v16.5.0-rc.0 — 却下（候補にしない判断は妥当）
 
-### 2-1. GitHub MCP Server v2.2.0 の MCP skills 対応 → Skills over MCP（14・保留）
+- 事実: 11/28 に公開された pre-release。`turbopackMinifyBeforeChunking` の既定有効化（#102520）、`@next/mcp` の private 化（#102451）、`next upgrade --ci`（#102511 ほか）。ここまでは一次情報と一致する。
+- `next upgrade --ci` が AI エージェントでアップグレードする仕組みだ、というのは PR のタイトル（「model と effort を尋ねる」「handoff ファイル」）からの推測。trend-scout も推測と明記していて、問題ない。リリースページにコマンドの説明はない。
+- 却下理由: RC で、docs がない。Web に限った話で、社内で Next.js を使っているかもわからない（参加者の多くに関係しない）。実務への効きは 2 ではなく **1** が妥当（使っているか不明な Web フレームワークの RC なので）。仮の点は 10。
+- 出し直しの条件: stable が出て、`next upgrade --ci` の公式ドキュメントが出て、社内の Web が Next.js を使っていること。このときは「AI にフレームワークのアップグレードを任せる」という切り口で、AI 活用の具体例として再評価できる（推測）。
 
-#### 根拠チェック（PR #3685 を critic が取得して確認）
-- 11/13 にマージ。18 skills。"replaces server instructions entirely"。仕様は "aligned with the beta Skills extension"。protocol revision の明記はない。Go SDK は v1.8.0。**Claude Code への言及はない。** 「対話端末での有効化は検証範囲外（"interactive-terminal activation is not claimed"）」とも書かれている。
-- **trend-scout の記述で足りない点**: PR には "Both client `MCP_SKILLS=true` and server `--features=skills`/`--insiders` are required." とある。**クライアント側の opt-in も必須**ということ。`MCP_SKILLS=true` は Copilot CLI 側の設定で、Claude Code に同じ役割の設定があるのか、Claude Code の Skills extension の交渉にこのサーバーが応えるのかは分からない。trend-scout はこれを「動作確認の環境」としてしか書いておらず、「サーバー側は opt-in で返せる」だけが残ると楽観的に読める。
-- 副作用もある。有効にすると server instructions が丸ごと skills catalog に置き換わる。
-- 仕様リポジトリ名の食い違い: `modelcontextprotocol/ext-skills` も実在する（Beta、base revision 2026-07-28）。前回の根拠の `experimental-ext-skills` と同じ記述。改名・リダイレクトの記載はページにない。どちらを根拠に書いても内容は同じだが、関係は未確認のまま。
+## R2. Claude「Send files to connected apps and save files from them」beta — 参考情報（候補にしない判断は妥当）
 
-#### 判断
-- **点は 14 のまま、保留のまま。**
-  - 保留理由の本命は「Team 組織の Owner が有効にするまで OFF」。これは何も変わっていない。
-  - 「社内 MCP が skills を返すか」は、「GitHub 公式サーバーはフラグを立てれば返す。Claude Code が受け取れるかは未検証」に**文言だけ**更新する。
-- 点を上げる条件: GitHub MCP Server をローカルで `--features=skills` 付きで起動し、Claude Code 2.1.332 の `/` メニューに `github:<skill>` が出ることをリハーサルで確認できた場合。そうなれば、デモ候補を個人リポジトリ（olaservo）から公式サーバーに替えられる。参加者全員が GitHub を使うので、実務への効き 2 → 3、デモ映え 3 → 4 で **16 程度**まで上がり得る（推測）。ただし Owner の有効化が前提なのは変わらない。
-- 時期: v2.2.0 は 11/16。前回の対象期間より前で、見落としの補足という trend-scout の注記は正しい。
-
-### 2-2. `/loop` と scheduled task の上限 7 日 → 30 日（2.1.330）
-
-#### 根拠チェック
-- changelog 2.1.330（November 20, 2026）: "Changed recurring scheduled tasks and `/loop` to run up to 30 days instead of 7 while their session keeps running, and say when they end; tasks made before this release still end at 7 days"。**practitioner の引用と完全に一致する。**
-- scheduled-tasks.md "Recurring task expiry": "Recurring tasks automatically expire 30 days after creation. The task fires one final time, then deletes itself." "Before v2.1.330, the limit was 7 days, and recurring tasks created with `CronCreate` on those versions keep it." **一致する。**
-- 小さな不整合: 同じページの Limitations のリンクは、まだ `#seven-day-expiry` を指している（docs の更新漏れ）。発表には影響しない。
-
-#### 注意点
-- **対象はセッション内のタスク（`/loop` と `CronCreate`）だけ**。cloud scheduled task や Desktop scheduled task の上限の話ではない。TOP1 は前回、用語を「cloud scheduled task」に揃える条件を付けた。そこに「scheduled task が 30 日に」と書くと、cloud 側の話だと誤解される。スライドでは「`/loop`（セッション内のタスク）は最長 30 日」と書くこと。
-- 30 日動くのは**セッションが動き続けている間だけ**。ターミナルを閉じれば止まる（Limitations）。「30 日 CI を見張れる」と売り込むのは実態に合わない。CI 見張りの用途なら、数時間で十分。
-- "say when they end" の訳は、practitioner の「終了時に通知される」より「いつ終わるかを表示する」のほうが原文に近い。終了時点で通知が来るのか、作成時に終了時期を表示するのかは、原文からは判別できない。断定しないこと。
-
-#### 判断: 条件付きで可
-- TOP1 の `/loop` パートに 1 行の補足として入れてよい。点は動かさない（practitioner の判断どおり）。
-- 条件: (a)「セッション内のタスク」と明記し、cloud scheduled task と混同しない (b)「セッションが動いている間」を必ず添える (c) 2.1.330 より前に作ったタスクは 7 日のまま。デモ用のタスクは 2.1.332 で作り直す。
-
-### 2-3. runner-images #15368 の Close
-
-- critic の確認結果:
-  - 11/19 に DynastyAhri が作成（本文なし）。11/20 に "[Windows-2025-vs2026] Update LLVM to 22" に改題。
-  - **11/26 に本人が "It outdated" へ改題し、"completed" で Close**。
-  - コメントは Contributor の v-dovchar による "Take a look"（11/19）の 1 件だけ。ラベルは feature request。PR #15370 はページ上で言及されていない。
-  - 外部リポジトリ 2 件が 11/24 に「古い Clang を回避」「LLVM 22 を choco で入れる」コミットでこの issue を参照している。**利用者側で回避策を入れている状況で、イメージ側が直った証拠はない。**
-- 判断: **変更なし（15 点・次点・条件付きのまま）**。trend-scout の「直ったとは扱わない」は妥当。ただし「閉じた人がメンテナか未確認」は、**作成者本人**と確定できた。Announcement でもない要望 issue なので、今後は追跡対象から外してよい。
-
-### 2-4. claude-code-action v1.0.289 / v1.0.290
-
-- リリースページで確認した内容: v1.0.289 は #2122（ログをプレーンテキストで出し、溜めていたコメントを run step で投稿する）、v1.0.290 は #2121（`GITHUB_OUTPUT` を元に戻す）。v1.0.290 より新しい版はない。ページに年の表記はない。
-- 判断: **却下のまま**。どちらも小さな修正で、v1.0.288 の却下理由（社内利用が未確認、デモの見せ場がない）は変わらない。人間への確認事項（claude-code-action を使っているか、`pull-requests: read`）は前回から継続。
+- 事実: 11/24 のリリースノート。Pro / Max / Ultra で beta、順次展開。Team / Enterprise は Owner が有効にした場合だけ使える。対応アプリの名前はリリースノートに書かれていない。ここまでは一次情報と一致する。
+- practitioner の補足（Connectors のヘルプ）も確認した。Organization settings > Connectors > File transfers に、「File uploads to connectors」と「File downloads from connectors」の 2 つのトグルがあり、既定は OFF。どのコネクタが対応しているか（Google Drive を含むか）は書かれていない。
+- 新しさは、評価基準どおりに付けるなら 5（1 か月以内）。trend-scout の 4 は甘めの減点で、合計を 11 にしても判定は変わらない。
+- 候補にしない理由: 対応アプリが不明で、デモを組めない。Owner の判断待ちという点で Computer use と同じ。**Computer use（保留）の「Owner に確認したいこと」に 1 行足すだけでよい。**単独で backlog に載せる必要はない。Google Drive に対応していることを確認でき、Owner が有効にすれば、Workspace の利用者向けに 5 分程度の小ネタにはなる（推測）。
 
 ---
 
-## 3. 参考扱いだった項目の再検討
+## 既出の更新
 
-### 3-1. Claude アプリのリリースノート（11/20・11/24）
+### runner-images #15315 / #15314（次点・条件付き、15 点）— 書き方を直す。点数は据え置き
 
-#### 根拠チェック（release-notes.md と Computer use の設定記事を critic が取得して確認）
-- **11/20 Computer use（beta）Team / Enterprise**: 新しい Claude 体験の Claude Desktop で使える。Web / Mobile からは「Computer access」がオンのときに使える。組織ごとに段階的に展開。
-- 設定記事（中国語版。英語版は未取得）:
-  - **既定で OFF**。有効にできるのは Owner / Primary Owner。「組織設定 > 機能」で chat と Cowork の統合をオンにしたうえで、Claude Desktop の Computer use をオンにする。
-  - **Team はカスタムロールがないので、有効にすると全員に適用される**。
-  - Desktop は macOS 14 以降と Windows。Web / Mobile から使うには、対象のコンピュータで Desktop を開いておく必要がある。
-  - **Claude Code と、Cowork オプションで起動したタスクでは動かない**。
-  - **Claude と操作対象のアプリの間にサンドボックスがなく**、接続フォルダの制限も適用されない。macOS では「アクセシビリティ」と「画面収録」の権限が要る。
-  - 設定の反映には約 1 時間かかる。MDM の `computerUseEnabled` で無効にできる。
-- **11/24 Monthly recap の正式版**: 対象プランは **Free / Pro / Max / Ultra で、Team は書かれていない**。trend-scout のメモは「Team / Enterprise 向けの Computer use、Monthly recap の正式版、…」と並べていて、Team で使えるように読める。**社内では使えない可能性が高い。候補から外すこと。**
-- **11/24 artifact のアプリ化（beta）**: Mac / Windows。対象プランの記載がない。Team で使えるかは未確認。
-- **11/24 connected apps へのファイル送信・保存（beta）**: Team / Enterprise は Owner が有効にした場合だけ使える。
+- practitioner の「**今日 11/30 から適用**」は不正確。どちらの issue も「Image deployment will start on November 30, 2026 and will take 2-3 days」と書いている。正しくは「**11/30 に展開開始、2〜3 日かけて行き渡る**」。11/30 時点で全ランナーに反映済みとは言えない。
+- #15315 の対象は Windows Server 2022、Windows Server 2025 with VS 2026、Windows Desktop 11 with VS 2026（x64 と Arm64）。D: ドライブが NTFS から ReFS に変わる。Open のままで、日付の変更はない。
+- #15314 は、タイトルでは Windows 11 Arm64 に限っているが、本文の「Runner images affected」には Ubuntu / macOS まで含めたほぼ全部にチェックが入っていて、対象範囲が自己矛盾している。スライドでは**タイトルの範囲（Windows 11 Arm64）だけ**を書き、「チェックリストとは食い違っている」と添える。
+- 勉強会が 12/3 以降なら、事前の告知ではなく「変わった後に CI で何が壊れ得るか」という振り返りの話になる。社内で Windows ランナーを使っていなければ関係しない（Flutter の CI は Ubuntu か macOS が中心のはず。推測）。点数は 15 のまま。
 
-#### 既出チェック
-- 過去テーマ・backlog とは重ならない（Claude Code ではなく Claude アプリの機能）。
+### managed `extraKnownMarketplaces` の自動更新 — 事実は正しい。周知の文言だけ更新
 
-#### 時間・対象チェック
-- 4 機能を束ねると「11 月の新機能紹介」の羅列になる。うち 1 つは Team 対象外、1 つは対象が不明。束ねる形は不可。
-- Computer use 1 本なら成立する。
-  - 対象は Claude Team を使う全員で、Claude Code の候補よりむしろ広い（モバイル / Web / インフラを問わない）。
-  - 要点も 3 つに収まる: 何ができるか → 権限とリスク（サンドボックスなし、アプリの許可・ブロックリスト） → 社内でどう使うか。
-  - デモ映えは高い。
-- 一番の問題は Owner の有効化。Team では有効にした瞬間に全員に適用され、しかもサンドボックスがない。会社として有効にするかどうかの判断が先で、勉強会のネタとしてはその後になる。
+- changelog の先頭は 2.1.332（11/25）のままで、それより新しい版はない（確認済み）。2.1.331 の原文は「Changed in a future release, on or after November 30, 2026: plugin marketplaces in managed `extraKnownMarketplaces` will auto-update by default. To opt one out, set `"autoUpdate": false` on its entry」。
+- 前回のレポートの「**【急ぎ・11/30 まで】**」は期限の書き方として古くなった。「**次のリリース（2.1.333 以降）で入る可能性がある。それまでに `"autoUpdate": false` が要るかを判断する**」に直す。勉強会ネタではなく周知事項という扱いは変えない。
 
-#### 判断: 条件付き（Computer use 1 本に絞り、backlog に「保留」で登録する）
-- 形: 「Claude Team で使えるようになった Computer use（beta）: 何を任せてよく、何を任せてはいけないか」
-- 点数の見立て（critic 案）: 新しさ 5（11/20 で 1 か月以内）/ 実務への効き 2（有効化されるまで誰も使えない）/ 15 分 4 / デモ映え 2（有効化されるまで、デモは公式の説明をなぞるだけ）= **13**
-  - Owner が有効化すれば、実務への効き 3 / デモ映え 4 で **16**（推測）
-- 条件:
-  1. 人間に確認する: Owner が Computer use を有効にする（または検証用に有効にする）意思があるか。サンドボックスがないので、情報システム側の判断が要る
-  2. デモ機は macOS 14 以降、または Windows。業務アカウントでログイン済みのアプリは操作対象にしない（検証用のアプリだけを許可リストに入れる）
-  3. Monthly recap はスライドに入れない。artifact のアプリ化は Team で使えると確認できた場合だけ、おまけで 1 枚
-  4. 「Claude Code でも使える」と言わない（設定記事に、Claude Code では動かないとある）
-- 期間外（11/20・11/24）という点は、backlog で一度も検討していないので、却下の理由にはしない。
+### CocoaPods trunk read-only（12/2）— 事実は正しい。期限が切れた後の扱いを決めておく
 
-### 3-2. Claude Code 2.1.331 の managed `extraKnownMarketplaces` 自動更新（11/30 以降）
+- commit 7185b3b を確認した。変更されたのは試験停止の期間（11/1-7 から 11/2-6）と、メールアドレスの書式だけ。「December 2nd 2026」の見出しと、その日から新しい Podspec を永久に受け付けなくなるという記述は変わっていない。
+- ただし、commit ページに日付は表示されていなかった。trend-scout の「11/2 の commit」は commits 一覧の側で確認したものと思われるが、critic は再確認していない。
+- 12/2 を過ぎると、告知としての価値はなくなる。**次回（12/2 以降）の実行で、「read-only 後に `pod repo update` / 自作 pod の公開で何が起きるか」という移行ネタに組み直すか、却下に回すかを決める。**点数は 14 のまま。
 
-- 根拠チェック: changelog 2.1.331（November 23, 2026）に "Changed in a future release, on or after November 30, 2026: plugin marketplaces in managed `extraKnownMarketplaces` will auto-update by default. To opt one out, set `"autoUpdate": false` on its entry"。**practitioner の引用と一致する。**
-  - 「11/30 に変わる」ではなく「11/30 以降の、いずれかの将来のリリースで変わる」。日付は確定していない。
-- 判断: **勉強会ネタではなく周知事項**（practitioner の判断に同意）
-  - 関係するのは managed settings でマーケットプレイスを配っている管理者だけで、参加者の大半には無関係。15 分の内容も、デモの見せ場もない。
-  - 一方で、自動更新が既定になると、配っているマーケットプレイスの変更が利用者の端末に審査なしで入る。サプライチェーン上の影響はあり、期限は 3 日後。勉強会の枠を待たずに、レポートの「人間に確認したいこと」の上位に入れるべき。
-  - 確認する内容: 社内で managed settings（`extraKnownMarketplaces`）を使っているか。使っているなら、各エントリを自動更新にするか、`"autoUpdate": false` を明示するか。
-  - 「許可確認との付き合い方」（TOP3）に 1 枚足す案には**反対**。あの枠は利用者向けの設定の話で、要点がすでに 3 つある。
+### Skills over MCP（保留、14 点）— practitioner の書き方を直す
+
+- practitioner は「skills 関連の変更は Gemini plugin manifest（#3910）だけ」と書いている。しかし、v2.3.0 のリリースノートには skills という語が出てこない。#3910 のタイトルは「Add Gemini plugin manifest with initial version」。これを skills 関連と呼ぶのは根拠がない。critic は PR の本文を見ていないので、中身は不明。trend-scout の「skills の変更はない」のほうが正確。点数は据え置き。
+
+### その他
+
+- Claude Code 2.1.332、Flutter 3.50.1 / 3.51.0-0.2.pre、gh v2.106.0、claude-code-action v1.0.290、Vite v8.4.0、Firebase CLI v15.37.0 は「変化なし」のまま。critic が再確認したのは Claude Code の changelog だけで、残りは両担当の確認を信用した。
 
 ---
 
-## リードへの申し送り
+## 取得できなかった URL
 
-1. TOP3 はそのままでよい。Vite は却下。
-2. TOP1 に `/loop` の 30 日を 1 行だけ足すのは可。「セッション内のタスク」「セッションが動いている間」の 2 つの限定を必ず付けること。cloud scheduled task の話にしない。
-3. Skills over MCP は 14・保留のまま。保留理由に「クライアント側の opt-in（GitHub MCP の PR では `MCP_SKILLS=true`）が Claude Code で何に当たるか未確認」を加える。公式サーバーでリハーサルが通れば 16 まで上がり得る。
-4. Claude アプリの Computer use を、新規に**保留（13 点、Owner が有効化すれば 16）**として backlog に登録することを提案する。Monthly recap は Team 対象外なので入れない。
-5. 周知事項（急ぎ）: managed `extraKnownMarketplaces` の自動更新（11/30 以降）。前回の gh v2.106.0 と並べて、人間への確認事項にする。
-6. runner-images #15368 は追跡対象から外す。
+- https://docs.github.com/en/rest/dependabot/alerts （ENOTFOUND。セッションのネットワーク許可リストの外と推測。Dependabot alert の dismiss の理由の値、private リポジトリで GHAS なしに使えるか、を確認できていない。確認するには docs.github.com を許可リストに入れる必要がある）
+- 試していないもの: https://github.com/github/github-mcp-server/pull/3910 （本文。Gemini plugin manifest の中身）、https://github.com/github/github-mcp-server/pull/3888 / #3889 （README で代用した）
 
-## 確認した URL（critic が今回取得したもの）
+## 確認に使った URL（すべて取得できた）
 
-- https://github.com/vitejs/vite/releases/tag/v8.4.0
-- https://raw.githubusercontent.com/vitejs/vite/main/docs/config/server-options.md
-- https://github.com/vitejs/vite/pull/23972
-- https://github.com/github/github-mcp-server/pull/3685
-- https://github.com/modelcontextprotocol/ext-skills
-- https://code.claude.com/docs/en/changelog （先頭の 10 万字。2.1.330 / 2.1.331 / 2.1.332 の該当文、2.1.333 がないこと）
-- https://code.claude.com/docs/en/scheduled-tasks.md （全文）
-- https://github.com/actions/runner-images/issues/15368
-- https://github.com/anthropics/claude-code-action/releases
+- https://github.com/github/github-mcp-server/releases/tag/v2.3.0
+- https://github.com/github/github-mcp-server/pull/3887
+- https://raw.githubusercontent.com/github/github-mcp-server/main/README.md （offset 0 と 100000）
+- https://raw.githubusercontent.com/github/github-mcp-server/main/docs/remote-server.md
+- https://github.com/actions/runner-images/issues/15315
+- https://github.com/actions/runner-images/issues/15314
+- https://code.claude.com/docs/en/changelog （先頭 10 万字）
 - https://support.claude.com/en/articles/12138966-release-notes.md
-- https://support.claude.com/zh-CN/articles/18483812-为-team-和-enterprise-计划设置计算机使用 （Computer use の設定記事。中国語版）
+- https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities
+- https://github.com/vercel/next.js/releases/tag/v16.5.0-rc.0
+- https://github.com/CocoaPods/blog.cocoapods.org/commit/7185b3b
 
-検索結果で見ただけ（本文は未取得）: vite.dev/guide/api-environment-plugins（`addSafeModule` の説明）、support.claude.com/en/articles/16635803（Cowork のブラウザ使用の設定）、code.claude.com/docs/en/computer-use.md
+## 補足
 
-## 取得できなかった・試していない URL
-
-- 英語版の Computer use 設定記事 "Set up computer use for Team and Enterprise plans": 検索で URL が特定できず、未取得。代わりに中国語版（同じ記事 ID 18483812）で確認した。
-- vite.dev（`addSafeModule` の公式ガイド）: 試していない。説明は検索結果の要約のみ。
-- https://github.com/vitejs/vite/releases （create-vite@9.4.0、v8.4.0-beta.2 の日付）: critic は再確認していない。trend-scout の確認のまま。
-- https://github.com/github/github-mcp-server/releases/tag/v2.2.0 と v2.3.0: critic は再確認していない（PR #3685 で中身は確認した）。
-- changelog の 10 万字以降は読んでいない（最新 3 版の範囲は読んだ）。
-- github.blog / nulab.com / modelcontextprotocol.io: これまで ENOTFOUND だったので試していない。
-- 補足: claude-code-action のリリースページには年の表記がない。v1.0.288〜v1.0.290 の年は前後の版から推定したもの（判断には影響しない）。
+- PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）が毎回出た。レビューには影響していない。
