@@ -1,93 +1,138 @@
-# trend-scout 調査メモ 2026-12-01（JST）
+# trend-scout 調査メモ 2026-12-02（JST）
 
-- 対象期間: 前回レポート（2026-11-30 JST）以降〜2026-12-01
-- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-11-30.md / 前回の notes/trend-scout.md
-
-## 結論: 新規候補 1 件 + 既出の更新（TOP1 に関係する更新あり）
-
-- 新規候補は 1 件: **Claude の新しい Projects（Project coordinator、Team / Enterprise で beta、11/30）**
-- 既出の更新で最も重要なもの: **Claude Code 2.1.333（11/30）で、ローカルの `/code-review` が REVIEW.md を読むようになった**（TOP1 に関係）。ただし公式 docs 2 ページは「REVIEW.md は読まない」のままで、changelog と食い違っている。
-- managed `extraKnownMarketplaces` の自動更新は、2.1.333 でも入っていない（changelog に記載なし。docs も「その他のマーケットプレイスは既定 OFF」のまま）。
-- Flutter / Dart / Web / GCP には、期間内に勉強会ネタになる一次情報の新リリースはなかった。
+- 対象期間: 前回レポート（reports/2026-12-01.md、12/1 朝 JST）以降〜2026-12-02
+- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-01.md
+- 結論: **新規候補は 1 件だけ**（Claude Code 2.1.334 の cloud scheduled task 改善）。残りは既出候補の更新。無理に 5 件は埋めていない。
 
 ---
 
 ## 新規候補
 
-### N1. Claude の新しい Projects: 1 つの会話から並列スレッドに仕事を配る（Team は 12/9 から既定 ON）
+### N1. Claude Code の cloud scheduled task で「一度だけ」「cron」「PR / Issue 起点」の無人ジョブを作る
 
-- **概要**
-  - 11/30 に、Team / Enterprise プランで新しい Projects が beta になった。1 つの会話に作業をまとめて渡すと、Claude（Project coordinator）がタスクごとにスレッドを作り、並列で動かす。
-  - スレッドは、既定では Claude Code の cloud session として動く。GitHub リポジトリ上で作業し、必要なら PR を出す。Overview 画面で「レビュー待ちの PR」「人の回答待ち」が一覧できる。
-  - 既存の（classic）projects は自動では移行されず、そのまま残る。新しい版への切り替えはプロジェクトごとに任意で行う。
-- **なぜ今話す価値があるか**: Team プランの全席が対象で、12/9 から既定で ON になる（Owner が「Keep disabled」を押さない限り）。社員が触り始める前に、使いどころと注意点を共有できる。
+- **概要**: Claude Code 2.1.334（12/1）で、web の「New scheduled task」ダイアログの頻度メニューに One-time と Custom（cron）が入った。これまで Custom は「作成後の編集ダイアログ」からしか選べなかった（docs の記述。docs はまだ更新されていない）。同じ版で次の改善も入っている。
+  - GitHub イベントを trigger に追加するときの失敗が減った
+  - 一覧で「最後の実行が失敗した / 実行されなかった / 入力待ち」が見えるようになった。History で失敗の理由が見える
+  - API トークンを作り直す・削除する前に確認が出る
+  - 構成案: (1) `/loop`・Desktop・cloud の使い分け（docs の比較表がそのまま使える）(2) デモ: `/schedule tomorrow at 9am, ...` で一度だけ動くジョブを作り、web で cron（UTC で書く、1 時間未満の間隔は拒否）に変える (3) GitHub trigger（`pull_request.opened` + 「Is draft = false」フィルタ）と注意点
+- **なぜ今話す価値があるか**: 作成時から cron と一度だけの実行を選べるようになり、デモが 1 画面で完結する。このリポジトリ自体も cloud scheduled task で無人実行しているので、実例として見せられる。
+- **注意点・前提**
+  - research preview。Team では Owner が **Organization settings > Capabilities > Remote sessions** の「Scheduled tasks (Was Routines)」を ON にしている必要がある。Cloud sessions も要る。
+  - タスクは個人アカウントに属し、チームでは共有されない。PR やコミットは本人の GitHub ユーザーで作られる。
+  - run は既定で auto mode で始まる。Team で auto mode が OFF なら、起動時の permission mode のまま動く。
+  - cron 式は 5 フィールドだけで書くと **UTC**（`CRON_TZ=` を付ければそのタイムゾーン）。プリセットはローカル時刻。ここは混同しやすい。
+  - TOP1（`/code-review` + `/loop`）のおまけの `/loop` とは別物（セッションの中で動くか、クラウドで動くか）。同じ回に出すなら比較表 1 枚にまとめる。
+  - 新 Projects（保留中）のスレッドから作った scheduled task は挙動が違う（`.mcp.json` を読まない、スレッドの permission mode を引き継ぐ）。Projects とは束ねない。
+  - 機能自体は以前から routines としてあった。新しいのは UI の改善。「新機能」とは言わない。
+- **自己採点（推測）**: 新しさ 4（機能は既存、12/1 の改善）/ 実務への効き 3（Owner の設定と Cloud sessions が前提）/ 15 分 4 / デモ映え 4 = **15**。社内 Team 組織で scheduled tasks が ON だと確認できれば、実務への効き 4 で 16。
 - **根拠 URL**
-  - https://support.claude.com/en/articles/12138966-release-notes.md （2026-11-30 の項「Projects (beta) for Team and Enterprise plans」、取得できた）
-  - https://support.claude.com/en/articles/18672918 （Owner 向けの有効化手順。ページ上は「Updated today」で日付の記載なし。12/1 と 12/9 の既定 ON の記述がある。取得できた）
-  - https://code.claude.com/docs/en/claude-projects.md （利用者向けの docs。公開日の記載なし。取得できた）
-- **確認できた事実**（上の一次情報から）
-  - 有効化は Organization settings > Projects の「Project coordinator」。Team は Owner / Primary Owner だけが変更できる。
-  - 前提: Organization settings > Capabilities の「Chat and Cowork unified」が ON で、Claude Code の cloud sessions も ON であること。ローカル PC でスレッドを動かすには Remote Control が必要（既定 OFF）。
-  - コードを扱う場合は github.com 上のリポジトリに限られ、Claude GitHub App のインストールと push 権限が必要。
-  - cloud スレッドが読むのは各リポジトリの `CLAUDE.md` だけで、`.mcp.json` や `.claude/settings.json`（hooks、permission rules、env）は読まない。
-  - 「1 セッションより早く利用枠を消費する」と docs に明記されている。
-  - Projects を OFF にすると、新しい版のプロジェクトは read-only になり、その scheduled tasks も止まる。
-  - HIPAA / ZDR / CMEK / 一部の独自保持設定 / Bedrock などのサードパーティ経由の組織では使えない。
-- **自己採点**: 新しさ 5 / 実務への効き 3 / 15 分で話せるか 3 / デモ映え 3 = **14**
-  - 実務 3: 社内の Claude は Team プランなので全員が対象になり得る。ただし Owner の有効化、GitHub App のインストール、利用枠の消費という壁があり、すぐに全員が使えるわけではない。
-  - 15 分 3: 前提の説明（Owner 設定、cloud session、GitHub App、classic との違い）が多い。classic との違いと「何をスレッドに任せるか」の 2 点に絞れば 4 になり得る。
-  - デモ 3: 有効化済みなら、サンプルリポジトリに小さなタスクを 2〜3 個投げ、Overview で PR が並ぶところを見せられる。cloud スレッドの完了待ちが長いので、事前に走らせた結果を見せる形が現実的（推測）。有効化されていなければスクリーンショットだけになり、1〜2 点。
-  - Owner が有効化し（または 12/9 の既定 ON を受け入れ）、リハーサルが通れば 16 相当（推測）。
-- **懸念点**
-  - 社内の Owner の判断次第で、使えるかどうかが決まる。12/9 より前に Owner が「Keep disabled」を選ぶ可能性もある。
-  - 利用枠の消費が速い。デモや社内展開で枠を使い切るリスクがある。
-  - `CLAUDE.md` 以外の repo 設定（hooks、permission rules）が cloud スレッドに効かない。TOP3「許可確認との付き合い方」と話がつながる一方で、誤解も招きやすい。同じ回にやるなら注意が要る。
-  - Flutter のアプリをスレッドで扱うには、cloud environment に Flutter SDK を入れられるかの確認が必要（未確認）。デモは Flutter 以外のリポジトリにするのが無難。
-  - 過去テーマ「Claude を使った Flutter モバイル開発の実践」とは、軸（並列タスク管理）が違うので重複しないと判断した。
-  - 「Chat and Cowork unified」が Team では 12/1 から既定 ON になる、という記述は 18672918 の記事にしかなかった。リリースノート本体では確認できていない。
+  - https://code.claude.com/docs/en/changelog （2.1.334。"[Claude Code on the web] Added One-time and Custom to the frequency menu in the New scheduled task dialog, so a cloud Claude Code task can run once or on a cron schedule" ほか）
+  - https://code.claude.com/docs/en/routines.md （Custom は作成後の編集ダイアログから選ぶ、という旧記述のまま。cron は UTC、1 時間未満は拒否、hourly limit の表）
+  - https://code.claude.com/docs/en/scheduled-tasks.md （`/loop`・Desktop・cloud の比較表）
 
 ---
 
 ## 既出の更新
 
-| 対象 | 確認結果（2026-12-01 時点） | 根拠 URL（取得できたか） |
+### Claude Code 2.1.334（2026-12-01）: 2.1.333 より新しい版あり
+
+changelog の先頭は 2.1.334（12/1）→ 2.1.333（11/30）→ 2.1.332（11/25）。2.1.334 の中で、既出候補に関係するものは次のとおり。
+
+1. **TOP1 `/code-review`**: "Added folder-level REVIEW.md support to `/code-review`: local reviews also follow REVIEW.md files in folders above a committed change"。
+   - 2.1.333 の「default branch ルートの REVIEW.md」に続いて、**フォルダごとの REVIEW.md** にも従うようになった。
+   - 一方、code-review-local.md は今日（12/2）取得した時点でも "It doesn't read `REVIEW.md`" のまま。changelog と docs の食い違いが広がっている。
+   - デモの版の固定（2.1.332 固定か、2.1.334 以上で再リハーサル）はいっそう重要になった。2.1.334 以上で行うなら、デモ用リポジトリのサブフォルダにも REVIEW.md がないかを確かめる。
+   - あわせて VS Code の new look で、`/code-review` の指摘が 1 件 1 行・ファイルリンク付きで表示されるようになった（VS Code でデモするなら見せ場になる）。
+2. **VS Code 拡張（次点）**: new look に機能がまとめて入った。
+   - Mermaid 図の表示
+   - 「Review Session Changes」（セッションで Claude が編集したファイルを 1 つの diff タブで開く）
+   - キュー中のメッセージの編集・削除・Send now
+   - エラー後の Try again、Quote / Side question
+   - 1 枚スライドに追記できる程度。new look が既定かどうかは changelog からはわからない（"Turn off new look…" が追加されたので、既定 ON の環境がある、と推測）。
+3. **許可確認（TOP3）**: 直接の変更なし。関連するのは次の 2 つ。
+   - managed `PostToolUse` hooks で書き換えが使えないとき、Claude にエラーが返るようになった
+   - `Cd(...)` の deny ルールに出ていた誤警告が直った
+   - managed `extraKnownMarketplaces` の自動更新は、2.1.334 にも見当たらない（先頭 10 万字の範囲で確認）。
+4. **周知向け（勉強会ネタではない）**
+   - **auto-compact の自動設定が、1M モデルの多くで約 400K に変わる**（"rolling out"、`-p` と SDK も対象）。`/config` に Auto-compact window の行が入った。長いセッションの compact のタイミングが早まる可能性がある（推測）。却下済みの「`/usage` 改善と idle compaction」に近いので、候補にはしない。
+   - **Claude Code on the web の Git providers 設定**（既定 OFF）。Team / Enterprise の Owner が、組織に紐付けられる GitHub org・個人アカウントを制限できる。Owner 確認事項に足せる。
+   - 2.1.333 で再発した Code Mode のサブエージェントの "Agent stalled" が修正された。
+
+### Flutter / Dart
+
+- Flutter: stable は 3.50.1（11/19）、beta は 3.51.0-0.2.pre（11/18）のまま。新しいタグはない。
+- Dart: **3.14.2（2026-12-01）**。パッチ 1 件だけ。macOS 26 より前の macOS で、相対パス（`/` を含み、`workingDirectory` 基準で解決されるもの）を `Process.start` / `Process.run` に渡すと `ENOENT` で失敗する問題の修正（issue #64956）。Flutter 3.50 候補には影響しない。Flutter 3.50.2 が出て、これを同梱したら 1 行触れる程度。単独の枠にはしない。
+- dev は 3.15.0-201.0.dev（12/2）まで進んでいる。
+
+### CocoaPods trunk read-only（12/2）
+
+- **予定日は変わっていない**。ブログリポジトリの最新コミットは今も 7185b3b（11/2 "Update dates"）。投稿本文は "December 2nd 2026: I will switch trunk to not accept new Podspecs permanently."（米国の Thanksgiving 明けの水曜日）。
+- **実際に read-only になったかは、一次情報では確認できていない。**
+  - CocoaPods/Specs の master には、12/1 付けで CocoaPodsBot の `[Add]` コミットが続いている（AEPBrandConcierge 5.11.0、DittoFlutter 4.14.8-rc.1 など）。GitHub の表示に時刻がないので、最後の追加がいつかは特定できない。
+  - 今は 12/2 JST。米国時間ではまだ 12/1〜12/2 の早朝なので、切り替えはこれからの可能性が高い（推測）。
+  - 切り替え後の告知記事やコミットは、ブログリポジトリにまだない。
+- 既存の Pod と CDN は動き続ける、ビルドは壊れない、と投稿にある（"Making the switch will not break builds"）。trunk 経由の依存は更新されなくなる。
+- backlog の決定事項「12/2 以降は『SwiftPM 移行』へ組み直すか却下」は、**次回（12/3）に Specs への `[Add]` コミットが止まったかを確かめてから**決めるのが安全（提案）。
+
+### GitHub MCP Server / gh CLI / Backlog MCP Server / claude-code-action
+
+| 対象 | 最新 | 前回からの変化 |
 |---|---|---|
-| Claude Code changelog | **2.1.333（2026-11-30）が出た。** 関係する項目は下の表を参照 | https://code.claude.com/docs/en/changelog （取得できた。先頭 10 万字を確認） |
-| managed `extraKnownMarketplaces` の自動更新 | **2.1.333 にも入っていない。** 2.1.333 のマーケットプレイス関連項目は、Windows での再試行と、同時ダウンロードの失敗の修正だけ。docs（plugins/loading.md「Which marketplaces and plugins auto-update」）の既定も「Anthropic 公式は ON、その他は OFF」のまま。2.1.331 の「on or after November 30, 2026 のリリースで既定化」は、まだ反映されていない。次のリリース（2.1.334 以降）で入る可能性がある（推測）。周知は引き続き急ぎ | https://code.claude.com/docs/en/changelog （取得できた）<br>https://code.claude.com/docs/en/plugins/loading.md （取得できた）<br>https://code.claude.com/docs/en/plugins/org.md （取得できた） |
-| TOP1 `/code-review`（2.1.333） | **追加:「Added REVIEW.md support to `/code-review`: local reviews now follow the root REVIEW.md on your repository's default branch」**。ただし docs は 2 ページとも古い記述のまま。code-review-local.md には「It doesn't read `REVIEW.md`」、code-review-customize.md には「The `/code-review` command ... reads your `CLAUDE.md` files and not `REVIEW.md`」とある。**changelog と docs が食い違っている。** スライドで「REVIEW.md も効く」と言うなら、2.1.333 で実際に挙動を確かめてからにする。確認できるまでは、TOP1 のデモは CLAUDE.md だけで組むのが安全。読むのは「default branch のルートの REVIEW.md」で、作業ブランチの変更は効かないと読める（changelog の文言からの推測）。点数は据え置きでよい。リハーサルで確認できれば、「CLAUDE.md と REVIEW.md の使い分け」を 1 枚足せる | https://code.claude.com/docs/en/changelog （取得できた）<br>https://code.claude.com/docs/en/code-review-local.md （取得できた）<br>https://code.claude.com/docs/en/code-review-customize.md （取得できた） |
-| TOP1 のデモ版の指定 | backlog の「デモは 2.1.332 推奨」は、REVIEW.md を使うなら 2.1.333 以上に変える必要がある。2.1.333 は 163 件のバグ修正を含む大きなリリースなので、デモの版を上げるならリハーサルし直す | 同上 |
-| 2.1.333 の破壊的変更（周知候補） | 「Changed `--allowedTools` and `--tools` to stop the launch on some lists given as several values; put the list in one value, such as `--allowedTools "Read,Edit,Write"`」。CI や無人実行で複数の値に分けて渡している場合、**起動しなくなる可能性がある**。cloud scheduled task や CI のスクリプトを要確認（このリポジトリの無人実行も含む） | https://code.claude.com/docs/en/changelog （取得できた） |
-| 2.1.333 のその他（参考） | workflow の 1 エージェントだけを止める機能、VS Code の `claudeCode.newLook`、`/plugin` の Built-in タブ、mod の OpenTelemetry 記録など。単独のネタにはならない。VS Code 拡張の候補（次点）には、`claudeCode.newLook` や held messages の Deny / Deliver ボタンを補足できる程度 | 同上 |
-| Flutter stable / beta | **新しいタグなし。** stable 3.50.1（11/19）、beta 3.51.0-0.2.pre（11/18）のまま | https://github.com/flutter/flutter/tags （取得できた） |
-| Dart SDK | dev タグ（3.15.0-185〜194.0.dev、11/26〜11/30）だけ。stable / beta はない | https://github.com/dart-lang/sdk/tags （取得できた） |
-| gh CLI | **新しいリリースなし。** v2.106.0（11/25）が Latest のまま。`gh event` は preview のまま | https://github.com/cli/cli/releases （取得できた） |
-| CocoaPods trunk read-only（12/2） | **新しい告知なし。** ブログリポジトリの最新コミットは 11/2 の「Update dates」（7185b3b）のまま。12/2 は明日。12/2 を過ぎたら、次回「SwiftPM 移行」に組み直すか却下するかを決める | https://github.com/CocoaPods/blog.cocoapods.org/commits/master （取得できた） |
-| GitHub MCP Server | **新しいリリースなし。** v2.3.0（11/24）が Latest のまま | https://github.com/github/github-mcp-server/releases （取得できた） |
-| GitHub Actions runner-images | 11/27 以降に新しい Announcement はない。#15373 は、VS 2026 ラベル（`windows-2025-vs2026` / `windows-11-vs2026-arm`）の非推奨化が **12/1（今日）開始**。削除日の記載なし。11/27 以降にメンテナのコメントはない。11/25 に「`windows-2025` の clang-cl が STL エラーで失敗する」というユーザー報告がある（メンテナ未対応）。前回の「記述が自己矛盾」の評価は変えない | https://github.com/actions/runner-images/issues （取得できた）<br>https://github.com/actions/runner-images/issues/15373 （取得できた） |
-| claude-code-action | v1.0.291（11/30）が出たが、リリースノートは空（compare リンクだけ）。中身は未確認 | https://github.com/anthropics/claude-code-action/releases （取得できた） |
-| Claude の Computer use（保留） | 11/30 のリリースノートは Projects の 1 件だけ。Computer use に変化はない。Owner に確認する事項へ「Projects（12/9 既定 ON）」と「Chat and Cowork unified（12/1 既定 ON と記事に記載）」を足すとよい | https://support.claude.com/en/articles/12138966-release-notes.md （取得できた） |
-| Next.js（11/30 却下） | v16.5.0-rc.1（11/30）が出たが、まだ RC。却下理由は変わらない | https://github.com/vercel/next.js/releases （取得できた） |
-| Vite / Firebase CLI / Gemini CLI（却下済み） | 新しいリリースなし。Vite v8.4.0、firebase-tools v15.37.0、Gemini CLI v0.71.1 のまま（nightly を除く） | https://github.com/vitejs/vite/releases / https://github.com/firebase/firebase-tools/releases / https://github.com/google-gemini/gemini-cli/releases （いずれも取得できた） |
-| Anthropic news | 11/20 の IPO 関連以降、タイトルのある新しい記事はない。一覧には「Dec 1, 2026 / Announcements」の行があるが、タイトルとリンクが出ておらず中身は不明 | https://www.anthropic.com/news （取得できた）<br>https://www.anthropic.com/news/announcements （取得できた。12/1 の項目は出ていない） |
+| GitHub MCP Server | v2.3.0（11/24） | なし |
+| gh CLI | v2.106.0（11/25） | なし（`gh event` は preview のまま） |
+| Backlog MCP Server | v0.24.0（11/30） | なし |
+| claude-code-action | **v1.0.292（12/1）** | リリースノートが空（compare リンクのみ）。v1.0.291 と同じ扱いで候補にしない |
 
----
+### support.claude.com リリースノート（12/1 以降）
 
-## 参考（候補にしないもの）
+- **12/1 "Time spent in your monthly recap"**: Settings の Reflect ページの月次まとめに、Claude と過ごした時間の推定が入った（11/22 以降の日が対象）。Monthly recap は以前の確認で Team 対象外とされている。今回の記事に Team 対象の記述はない。候補にしない。
+- **12/1 "Claude for Apple Watch"**: Apple Watch から音声で会話できる。全プランで使えるが、Enterprise は既定 OFF。開発の勉強会ネタではないので候補にしない。
+- 11/30 の Projects（beta）の項目は前回のとおり（12/9 から既定 ON。Owner が無効化を選ばない限り）。
 
-- **Gemini Code Assist**: 検索結果の要約では、最新のリリースノートは 10/8 で、10/9 以降は Standard / Enterprise の新規購入ができない（Antigravity を推奨）。対象期間外で、一次情報（docs.cloud.google.com）も取得できない環境なので候補にしない。根拠は検索結果だけ（ページ本体は未取得）。
-- **Flutter / Dart の 12 月の発表**: 検索しても見つからなかった。3.50 / Dart 3.14（11/11）が最新。
+### Web フロントエンド・その他（候補なし）
+
+- Vite: v8.4.0（11/26）が最新。却下済み。
+- Next.js: v16.5.0-rc.4（12/1）まで進んだが、まだ RC。却下理由は変わらない。
+- TypeScript: 新しいリリースはない（最新の pre-release は 7.1 Beta、10/20）。
+- Node.js: v26.14.0 / v24.23.0 LTS（11/30）。定例のマイナーリリースで、中身は未確認。候補にしない。
+- Firebase AI Logic で「12/1 から Gemini のモデルが変わる」という話が、検索結果（ページ監視サービスの要約）にだけあった。一次情報の firebase.google.com が ENOTFOUND で確認できないので、候補にしない（SNS・まとめのみが根拠、の扱い）。
 
 ---
 
 ## 取得できなかった URL
 
-- https://github.blog/changelog/ （ENOTFOUND。ネットワークの許可リストに入っていないためと推測。GitHub 本体の変更は確認できていない）
-- https://cloud.google.com/release-notes （301 で https://docs.cloud.google.com/release-notes に転送される。転送先は前回 ENOTFOUND で、今回は「ENOTFOUND が出たら他のサイトを試さない」という指示に従い再取得していない。GCP の 11/30〜12/1 の変更は未確認）
+- https://firebase.google.com/support/release-notes/js （ENOTFOUND。ネットワークの許可リストにないためと推測）
+- 以下は、前回までに ENOTFOUND だったので今回は試していない: github.blog / docs.github.com / docs.cloud.google.com（GCP リリースノート）/ blog.cocoapods.org / nulab.com / developer.nulab.com / modelcontextprotocol.io / Google Workspace 系
 
-前回までに ENOTFOUND で、今回は試していないもの: blog.cocoapods.org（GitHub のブログリポジトリで代替した）/ docs.cloud.google.com / nulab.com / modelcontextprotocol.io / workspaceupdates.googleblog.com / workspace.google.com / support.google.com / docs.github.com
+## 一部だけ確認したもの
 
-## 調査上の注意
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.334 の項目は全部この範囲に入っていた）
+- https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md （先頭 10 万字。3.14.2 / 3.14.1 の項目を確認）
+- https://github.com/nodejs/node/releases （先頭 10 万字。版名と日付だけ）
 
-- changelog（約 148 万字）は先頭 10 万字だけを確認した。2.1.333 の項目は、キーワードに一致したものを取得ツールに逐語で抜き出させた。全文を目で見たわけではない。
-- 検索結果に出た 2 次情報（verygood.ventures、LinkedIn、lilachbullock.com など）は根拠にしていない。
-- PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）が毎回出たが、調査には影響していない。
+## 参照した一次情報 URL
+
+- https://code.claude.com/docs/en/changelog
+- https://code.claude.com/docs/en/routines.md
+- https://code.claude.com/docs/en/scheduled-tasks.md
+- https://code.claude.com/docs/en/code-review-local.md
+- https://support.claude.com/en/articles/12138966-release-notes.md
+- https://github.com/flutter/flutter/tags
+- https://github.com/dart-lang/sdk/tags
+- https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md
+- https://github.com/CocoaPods/blog.cocoapods.org/commits/master
+- https://github.com/CocoaPods/blog.cocoapods.org/commit/7185b3b
+- https://raw.githubusercontent.com/CocoaPods/blog.cocoapods.org/master/_posts/2024-11-30-CocoaPods-Specs-Repo.markdown
+- https://github.com/CocoaPods/Specs/commits/master
+- https://github.com/github/github-mcp-server/releases
+- https://github.com/cli/cli/releases
+- https://github.com/nulab/backlog-mcp-server/releases
+- https://github.com/anthropics/claude-code-action/releases
+- https://github.com/vitejs/vite/releases
+- https://github.com/vercel/next.js/releases
+- https://github.com/microsoft/TypeScript/releases
+- https://github.com/nodejs/node/releases
+
+## 運用メモ
+
+- 今回も、ツール実行のたびに PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。調査には影響していない。
