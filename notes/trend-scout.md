@@ -1,137 +1,177 @@
-# trend-scout 調査メモ 2026-12-02（JST）
+# trend-scout 調査メモ 2026-12-03（JST）
 
-- 対象期間: 前回レポート（reports/2026-12-01.md、12/1 朝 JST）以降〜2026-12-02
-- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-01.md
-- 結論: **新規候補は 1 件だけ**（Claude Code 2.1.334 の cloud scheduled task 改善）。残りは既出候補の更新。無理に 5 件は埋めていない。
+- 対象期間: 前回レポート（reports/2026-12-02.md、12/2 朝 JST）以降〜2026-12-03
+- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-02.md / 前回の notes/trend-scout.md
+- 結論: **新規候補はなし。** 新しく出た一次情報は既出候補の更新と、却下済み候補の再評価条件に当たるものだけだった。無理に枠は埋めていない。
+  - いちばん重要なのは **TOP2（Flutter 3.50 移行）のデモに直接効く gen-l10n の不具合**（下記 U1）。
+  - Claude Code は 2.1.334（12/1）が最新のまま。support.claude.com も 12/2・12/3 付けの項目はない。
 
 ---
 
 ## 新規候補
 
-### N1. Claude Code の cloud scheduled task で「一度だけ」「cron」「PR / Issue 起点」の無人ジョブを作る
+なし。
 
-- **概要**: Claude Code 2.1.334（12/1）で、web の「New scheduled task」ダイアログの頻度メニューに One-time と Custom（cron）が入った。これまで Custom は「作成後の編集ダイアログ」からしか選べなかった（docs の記述。docs はまだ更新されていない）。同じ版で次の改善も入っている。
-  - GitHub イベントを trigger に追加するときの失敗が減った
-  - 一覧で「最後の実行が失敗した / 実行されなかった / 入力待ち」が見えるようになった。History で失敗の理由が見える
-  - API トークンを作り直す・削除する前に確認が出る
-  - 構成案: (1) `/loop`・Desktop・cloud の使い分け（docs の比較表がそのまま使える）(2) デモ: `/schedule tomorrow at 9am, ...` で一度だけ動くジョブを作り、web で cron（UTC で書く、1 時間未満の間隔は拒否）に変える (3) GitHub trigger（`pull_request.opened` + 「Is draft = false」フィルタ）と注意点
-- **なぜ今話す価値があるか**: 作成時から cron と一度だけの実行を選べるようになり、デモが 1 画面で完結する。このリポジトリ自体も cloud scheduled task で無人実行しているので、実例として見せられる。
-- **注意点・前提**
-  - research preview。Team では Owner が **Organization settings > Capabilities > Remote sessions** の「Scheduled tasks (Was Routines)」を ON にしている必要がある。Cloud sessions も要る。
-  - タスクは個人アカウントに属し、チームでは共有されない。PR やコミットは本人の GitHub ユーザーで作られる。
-  - run は既定で auto mode で始まる。Team で auto mode が OFF なら、起動時の permission mode のまま動く。
-  - cron 式は 5 フィールドだけで書くと **UTC**（`CRON_TZ=` を付ければそのタイムゾーン）。プリセットはローカル時刻。ここは混同しやすい。
-  - TOP1（`/code-review` + `/loop`）のおまけの `/loop` とは別物（セッションの中で動くか、クラウドで動くか）。同じ回に出すなら比較表 1 枚にまとめる。
-  - 新 Projects（保留中）のスレッドから作った scheduled task は挙動が違う（`.mcp.json` を読まない、スレッドの permission mode を引き継ぐ）。Projects とは束ねない。
-  - 機能自体は以前から routines としてあった。新しいのは UI の改善。「新機能」とは言わない。
-- **自己採点（推測）**: 新しさ 4（機能は既存、12/1 の改善）/ 実務への効き 3（Owner の設定と Cloud sessions が前提）/ 15 分 4 / デモ映え 4 = **15**。社内 Team 組織で scheduled tasks が ON だと確認できれば、実務への効き 4 で 16。
-- **根拠 URL**
-  - https://code.claude.com/docs/en/changelog （2.1.334。"[Claude Code on the web] Added One-time and Custom to the frequency menu in the New scheduled task dialog, so a cloud Claude Code task can run once or on a cron schedule" ほか）
-  - https://code.claude.com/docs/en/routines.md （Custom は作成後の編集ダイアログから選ぶ、という旧記述のまま。cron は UTC、1 時間未満は拒否、hourly limit の表）
-  - https://code.claude.com/docs/en/scheduled-tasks.md （`/loop`・Desktop・cloud の比較表）
+（検討して新規にしなかったもの）
+- Flutter 3.51.0-0.3.pre（12/2）: cherry-pick 3 件だけ。中身は U1 と周知 1 件に回した。
+- Next.js v16.5.0 stable（12/2）: 却下済み候補なので新規には数えない。U3 に書いた。
+- Vite v8.4.1（12/2）: 依存更新と小さな修正。`server.fs.strict: 'extended'` の関連 PR #24206 は入っていない。却下理由は変わらない。
 
 ---
 
 ## 既出の更新
 
-### Claude Code 2.1.334（2026-12-01）: 2.1.333 より新しい版あり
+### U1. 【TOP2 Flutter 3.50 移行】`material_ui` に移行したアプリで gen-l10n の生成コードが壊れる。stable の修正はまだ出ていない
 
-changelog の先頭は 2.1.334（12/1）→ 2.1.333（11/30）→ 2.1.332（11/25）。2.1.334 の中で、既出候補に関係するものは次のとおり。
+- **事実（一次情報）**
+  - flutter/flutter#191072「gen-l10n should support Standalone UI packages」。`material_ui` / `cupertino_ui` に移行しても、`flutter gen-l10n` が生成する `app_localizations.dart` は `flutter_localizations` を import し、固定の delegate リストを使う。
+    - 3.47.0 で "No MaterialLocalizations found." のクラッシュが報告された。
+    - 3.50 では `GlobalMaterialLocalizations` / `GlobalCupertinoLocalizations` が非推奨になったので、生成ファイルに `flutter analyze` の警告が出る。
+    - 3.50.0 + `material_ui` 1.11.0 で、英語以外のロケールがウィジェットテストで失敗するという報告がある（"a migrated app breaks for every locale except English"）。これはコメント欄の報告で、メンテナの再現確認までは読めていない。
+  - 修正は master で #194500（11/23 マージ）。cherry-pick は 2 本。
+    - beta 向け #197318（11/24 マージ）は **3.51.0-0.3.pre（12/2 タグ）に入った**（compare 0.2.pre...0.3.pre で確認）。
+    - stable 向け #197319 は `flutter-3.50-candidate.0` に 11/24 マージ済み。ただし **stable ブランチの最新コミットは 3.50.1 の changelog（11/19）のままで、3.50.2 は出ていない。** 3.50.1 にこの修正は入っていない。
+  - 回避策（#197318 の本文）: アプリ側で `...GlobalMaterialLocalizations.delegates` などを手で追加し、生成された `app_localizations.dart` を静的解析の対象から外す。
+- **TOP2 への影響**
+  - 構成案のデモは「l10n 入りのサンプルアプリで `dart fix` → `flutter pub add material_ui` → ビルド」。**3.50.1 のままだと、この流れで生成コードの警告と、英語以外のロケールでの不具合を踏む可能性が高い**（推測。リハーサルで要確認）。
+  - 対応案は 3 つ。
+    - (a) デモを l10n なしのアプリに変える
+    - (b) 3.50.2 が出てからデモを作る
+    - (c) あえて「踏むもの」の 3 つ目としてこの不具合と回避策を見せる（候補タイトルの趣旨に合う）
+  - (c) なら落とし穴 3 つ（`ambiguous_import`、共通パッケージの major bump、gen-l10n）で要点 3 つに収まる。ただし 3.50.2 が出たら「3.50.2 に上げる」の 1 行で済む話になる。
+  - 自己採点の変化（推測）: 据え置き 17。(c) で見せ場が増える一方、3.50.2 の時期が読めず、デモの準備が不安定になる。
+- **根拠 URL**
+  - https://github.com/flutter/flutter/issues/191072
+  - https://github.com/flutter/flutter/pull/197318
+  - https://github.com/flutter/flutter/pull/197319
+  - https://github.com/flutter/flutter/compare/3.51.0-0.2.pre...3.51.0-0.3.pre
+  - https://github.com/flutter/flutter/commits/stable
+  - https://github.com/flutter/flutter/tags
 
-1. **TOP1 `/code-review`**: "Added folder-level REVIEW.md support to `/code-review`: local reviews also follow REVIEW.md files in folders above a committed change"。
-   - 2.1.333 の「default branch ルートの REVIEW.md」に続いて、**フォルダごとの REVIEW.md** にも従うようになった。
-   - 一方、code-review-local.md は今日（12/2）取得した時点でも "It doesn't read `REVIEW.md`" のまま。changelog と docs の食い違いが広がっている。
-   - デモの版の固定（2.1.332 固定か、2.1.334 以上で再リハーサル）はいっそう重要になった。2.1.334 以上で行うなら、デモ用リポジトリのサブフォルダにも REVIEW.md がないかを確かめる。
-   - あわせて VS Code の new look で、`/code-review` の指摘が 1 件 1 行・ファイルリンク付きで表示されるようになった（VS Code でデモするなら見せ場になる）。
-2. **VS Code 拡張（次点）**: new look に機能がまとめて入った。
-   - Mermaid 図の表示
-   - 「Review Session Changes」（セッションで Claude が編集したファイルを 1 つの diff タブで開く）
-   - キュー中のメッセージの編集・削除・Send now
-   - エラー後の Try again、Quote / Side question
-   - 1 枚スライドに追記できる程度。new look が既定かどうかは changelog からはわからない（"Turn off new look…" が追加されたので、既定 ON の環境がある、と推測）。
-3. **許可確認（TOP3）**: 直接の変更なし。関連するのは次の 2 つ。
-   - managed `PostToolUse` hooks で書き換えが使えないとき、Claude にエラーが返るようになった
-   - `Cd(...)` の deny ルールに出ていた誤警告が直った
-   - managed `extraKnownMarketplaces` の自動更新は、2.1.334 にも見当たらない（先頭 10 万字の範囲で確認）。
-4. **周知向け（勉強会ネタではない）**
-   - **auto-compact の自動設定が、1M モデルの多くで約 400K に変わる**（"rolling out"、`-p` と SDK も対象）。`/config` に Auto-compact window の行が入った。長いセッションの compact のタイミングが早まる可能性がある（推測）。却下済みの「`/usage` 改善と idle compaction」に近いので、候補にはしない。
-   - **Claude Code on the web の Git providers 設定**（既定 OFF）。Team / Enterprise の Owner が、組織に紐付けられる GitHub org・個人アカウントを制限できる。Owner 確認事項に足せる。
-   - 2.1.333 で再発した Code Mode のサブエージェントの "Agent stalled" が修正された。
+### U2. 【保留 Backlog MCP Server】v0.24.1（12/2）で `get_issue_context` が既定の issue toolset に入った
 
-### Flutter / Dart
+- **事実（一次情報）**
+  - v0.24.1 のリリースノートは 2 行。"Add opt-in get_issue_context tool"（#304）と "Remove the get_issue_context feature flag"（#305）。どちらも 12/2 にマージ。
+  - #304: 状況やブロッカーを聞かれたとき用の read-only ツール。課題本体・最新コメント 5 件・関連課題（最大 10 件）・出典リンクを 1 回でまとめて返す。本文のないコメントは変更履歴として短く残す。最初は `EXPERIMENTAL_ISSUE_CONTEXT=true` で有効化する opt-in だった。
+  - #305: 実験用の環境変数を削除して、既定の issue toolset に入れた（"feat: include get_issue_context in the default issue toolset"）。issue toolset を外すと出てこない。
+  - README（main）にはまだ `get_issue_context` の記載がない。
+- **候補への影響**
+  - 「Claude に Backlog 課題の状況を聞く」デモが、ツール 1 回の呼び出しで済むようになった。デモ映えは少し上がる。
+  - 新しさは「12/2 の追加」で 1 → 3 程度に上げられる（推測。ただしサーバー自体は 2025-04 からある定番）。
+  - 自己採点（推測）: 新しさ 3 / 実務への効き 5 / 15 分 4 / デモ映え 4 = **16**（現行 14）。条件は従来どおり、API キー発行と外部 MCP 利用の社内許可。
+  - 「toolset の絞り方」と組み合わせるなら、「issue toolset だけ有効にして `get_issue_context` を使う」が最小構成になる（`ENABLE_TOOLSETS` / `--enable-toolsets`）。
+  - Dependabot 候補（GitHub MCP の toolset 話）と重なる点は変わらない。
+- **根拠 URL**
+  - https://github.com/nulab/backlog-mcp-server/releases/tag/v0.24.1
+  - https://github.com/nulab/backlog-mcp-server/pull/304
+  - https://github.com/nulab/backlog-mcp-server/pull/305
+  - https://raw.githubusercontent.com/nulab/backlog-mcp-server/main/README.md
 
-- Flutter: stable は 3.50.1（11/19）、beta は 3.51.0-0.2.pre（11/18）のまま。新しいタグはない。
-- Dart: **3.14.2（2026-12-01）**。パッチ 1 件だけ。macOS 26 より前の macOS で、相対パス（`/` を含み、`workingDirectory` 基準で解決されるもの）を `Process.start` / `Process.run` に渡すと `ENOENT` で失敗する問題の修正（issue #64956）。Flutter 3.50 候補には影響しない。Flutter 3.50.2 が出て、これを同梱したら 1 行触れる程度。単独の枠にはしない。
-- dev は 3.15.0-201.0.dev（12/2）まで進んでいる。
+### U3. 【却下済み Next.js v16.5.0-rc.0】stable の v16.5.0 が 12/2 に出た（再評価条件の半分を満たした）
 
-### CocoaPods trunk read-only（12/2）
+- **事実（一次情報）**
+  - v16.5.0（12/2、"Latest"）。リリースノートは細かい変更の列挙だけで、見出しの機能紹介はない。目に付くものは次のとおり。
+    - 実験的な custom webpack 対応の再導入
+    - Turbopack GC を無効にできる
+    - Request Insights（フィルタ・一時停止・セッション履歴）
+    - route handler のレスポンス自動圧縮
+    - lazy dynamic import（同じリリース内で有効化して revert）
+  - 削除: `experimental.lockDistDir` の opt-out、`staticInfo.rsc`、`--no-lint` フラグ（移行ガイドあり）。`NODE_ENV=development` だと build が早期に失敗する。
+  - 公式ブログ（nextjs.org）は ENOTFOUND で、16.5 の記事があるか確認できていない。
+- **判断（提案）**: 却下のまま。再評価の条件は「stable が出て、**社内で使っていれば**」で、後半が未確認。リリースノートに軸になる機能がなく、15 分の構成が組めない。社内で Next.js を使っているなら、「16.5 に上げるときの確認点（`--no-lint` 削除、`NODE_ENV` チェック）」として 13 程度（推測）。
+- **根拠 URL**
+  - https://github.com/vercel/next.js/releases/tag/v16.5.0
+  - https://github.com/vercel/next.js/releases
 
-- **予定日は変わっていない**。ブログリポジトリの最新コミットは今も 7185b3b（11/2 "Update dates"）。投稿本文は "December 2nd 2026: I will switch trunk to not accept new Podspecs permanently."（米国の Thanksgiving 明けの水曜日）。
-- **実際に read-only になったかは、一次情報では確認できていない。**
-  - CocoaPods/Specs の master には、12/1 付けで CocoaPodsBot の `[Add]` コミットが続いている（AEPBrandConcierge 5.11.0、DittoFlutter 4.14.8-rc.1 など）。GitHub の表示に時刻がないので、最後の追加がいつかは特定できない。
-  - 今は 12/2 JST。米国時間ではまだ 12/1〜12/2 の早朝なので、切り替えはこれからの可能性が高い（推測）。
-  - 切り替え後の告知記事やコミットは、ブログリポジトリにまだない。
-- 既存の Pod と CDN は動き続ける、ビルドは壊れない、と投稿にある（"Making the switch will not break builds"）。trunk 経由の依存は更新されなくなる。
-- backlog の決定事項「12/2 以降は『SwiftPM 移行』へ組み直すか却下」は、**次回（12/3）に Specs への `[Add]` コミットが止まったかを確かめてから**決めるのが安全（提案）。
+### U4. 【保留 SwiftPM 移行】CocoaPods trunk の read-only は、12/2 付けではまだ確認できない
 
-### GitHub MCP Server / gh CLI / Backlog MCP Server / claude-code-action
+- CocoaPods/Specs の master には、**12/2 付けで CocoaPodsBot の `[Add]` コミットがまだある**（HyperSDK 2.2.10.1、HyperUPI 2.2.10.1、BjcaSignSDK 4.2.2、BonreeRUM 8.35.2 など）。PrimerSDK の `[Deprecate]` も多数。12/3 付けのコミットはまだない。
+- ブログリポジトリの最新は今も 7185b3b（11/2 "Update dates"）。切り替えの告知記事はない。
+- GitHub の表示に時刻がないので、「12/2 のどこかで止まった」のか「まだ受け付けている」のかは区別できない（推測: 米国時間の 12/2 中に切り替える予定なら、JST 12/3 の今はまだ作業中か直後）。
+- **次回の確認方法（提案）**: Specs の master に 12/3 以降の `[Add]` があるか。なければ「止まった」とみなしてよい。あれば延期の可能性がある。
+- 候補の点（13）は変わらない（前回の判断どおり、read-only の有無で変わるのは冒頭 1 枚だけ）。
+- **根拠 URL**
+  - https://github.com/CocoaPods/Specs/commits/master
+  - https://github.com/CocoaPods/blog.cocoapods.org/commits/master
+
+### U5. 【TOP1 `/code-review`】docs は今日も「REVIEW.md を読まない」のまま
+
+- code-review-local.md は 12/3 取得時点でも "It doesn't read `REVIEW.md`." のまま。changelog（2.1.333 / 2.1.334）との食い違いは解消していない。2.1.334 より新しい版もない。
+- 「デモは 2.1.332 固定・REVIEW.md 不使用」の推奨は変わらない。点も 18 のまま。
+- **根拠 URL**
+  - https://code.claude.com/docs/en/code-review-local.md
+  - https://code.claude.com/docs/en/changelog
+
+### 変化なし（確認済み）
 
 | 対象 | 最新 | 前回からの変化 |
 |---|---|---|
-| GitHub MCP Server | v2.3.0（11/24） | なし |
+| Claude Code | 2.1.334（12/1） | なし（先頭 10 万字を確認） |
+| support.claude.com リリースノート | 12/1 の 2 項目 | 12/2・12/3 の項目なし |
+| Flutter stable | 3.50.1（11/19） | なし。3.50.2 の stable コミットもまだない |
+| Flutter beta | **3.51.0-0.3.pre（12/2）** | cherry-pick 3 件（U1 と下の周知） |
+| Dart | stable 3.14.2（12/1） | stable はなし。dev は 3.15.0-206.0.dev（12/3）まで |
+| GitHub MCP Server | v2.3.0（11/24） | なし（skills の変更もなし） |
 | gh CLI | v2.106.0（11/25） | なし（`gh event` は preview のまま） |
-| Backlog MCP Server | v0.24.0（11/30） | なし |
-| claude-code-action | **v1.0.292（12/1）** | リリースノートが空（compare リンクのみ）。v1.0.291 と同じ扱いで候補にしない |
+| runner-images | Announcement は #15397（11/23）が最新 | 11/30 以降に Announcement ラベルの issue はない |
+| claude-code-action | v1.0.292（12/1） | なし |
 
-### support.claude.com リリースノート（12/1 以降）
+---
 
-- **12/1 "Time spent in your monthly recap"**: Settings の Reflect ページの月次まとめに、Claude と過ごした時間の推定が入った（11/22 以降の日が対象）。Monthly recap は以前の確認で Team 対象外とされている。今回の記事に Team 対象の記述はない。候補にしない。
-- **12/1 "Claude for Apple Watch"**: Apple Watch から音声で会話できる。全プランで使えるが、Enterprise は既定 OFF。開発の勉強会ネタではないので候補にしない。
-- 11/30 の Projects（beta）の項目は前回のとおり（12/9 から既定 ON。Owner が無効化を選ばない限り）。
+## 周知向け（勉強会ネタではない）
 
-### Web フロントエンド・その他（候補なし）
-
-- Vite: v8.4.0（11/26）が最新。却下済み。
-- Next.js: v16.5.0-rc.4（12/1）まで進んだが、まだ RC。却下理由は変わらない。
-- TypeScript: 新しいリリースはない（最新の pre-release は 7.1 Beta、10/20）。
-- Node.js: v26.14.0 / v24.23.0 LTS（11/30）。定例のマイナーリリースで、中身は未確認。候補にしない。
-- Firebase AI Logic で「12/1 から Gemini のモデルが変わる」という話が、検索結果（ページ監視サービスの要約）にだけあった。一次情報の firebase.google.com が ENOTFOUND で確認できないので、候補にしない（SNS・まとめのみが根拠、の扱い）。
+- **flutter_tools が git remote URL に埋め込まれた認証情報をそのまま保持する問題**（flutter/flutter#197400、"Found to occur in 3.50"）。
+  - `git remote get-url` の出力・`bin/cache/flutter.version.json`・`VersionUpstreamValidator` / `FlutterValidator` が整形する URL に、`https://user:token@...` のような userInfo が残る。`flutter doctor` の出力に出る可能性がある（推測。issue は明言していない）。
+  - 修正は master（#197219）→ beta（3.51.0-0.3.pre に収録）→ stable 向け cherry-pick（f09877c、12/2）。**stable のリリース（3.50.2）はまだ。** セキュリティアドバイザリの記載はない。
+  - 社内で Flutter SDK を「認証情報入りの URL で clone した fork」から使っている場合や、`FLUTTER_GIT_URL` にトークンを入れている場合は、`flutter doctor` の出力を Issue や Slack に貼るときに注意する、という周知で足りる（推測）。
+  - 根拠: https://github.com/flutter/flutter/issues/197400 / https://github.com/flutter/flutter/compare/3.51.0-0.2.pre...3.51.0-0.3.pre
+- 3.51.0-0.3.pre のもう 1 件は `flutter test --platform=chrome` がスイートごとにテスト用アセットを再ダウンロードする問題の修正（#196896、#195700）。Web テストを回しているチーム向けの 1 行情報。
 
 ---
 
 ## 取得できなかった URL
 
-- https://firebase.google.com/support/release-notes/js （ENOTFOUND。ネットワークの許可リストにないためと推測）
-- 以下は、前回までに ENOTFOUND だったので今回は試していない: github.blog / docs.github.com / docs.cloud.google.com（GCP リリースノート）/ blog.cocoapods.org / nulab.com / developer.nulab.com / modelcontextprotocol.io / Google Workspace 系
+- https://workspaceupdates.googleblog.com/search/label/Gemini （ENOTFOUND。ネットワークの許可リストにないためと推測）
+- https://nextjs.org/blog （ENOTFOUND。同上）
+- 以下は、前回までに ENOTFOUND だったので今回は試していない: github.blog / docs.github.com / docs.cloud.google.com（GCP リリースノート）/ blog.cocoapods.org / nulab.com / developer.nulab.com / modelcontextprotocol.io / firebase.google.com / flutter.dev
+- Gemini / Google Workspace の 12 月の更新は、一次情報で確認できていない。Web 検索でも 2026 年 12 月付けの告知は見つからなかった（検索結果は 2025 年以前や 2026 年 4 月などの記事のみ）。
 
 ## 一部だけ確認したもの
 
-- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.334 の項目は全部この範囲に入っていた）
-- https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md （先頭 10 万字。3.14.2 / 3.14.1 の項目を確認）
-- https://github.com/nodejs/node/releases （先頭 10 万字。版名と日付だけ）
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。先頭が 2.1.334 であることを確認）
+- https://raw.githubusercontent.com/flutter/flutter/beta/CHANGELOG.md （先頭 10 万字。3.51 の項目はなく、先頭は 3.47 系。3.51 beta の中身は compare で確認した）
+- https://github.com/vercel/next.js/releases/tag/v16.5.0 （先頭 10 万字）
+- PR #197319 / #197318 / #305 は本文を確認したが、diff は表示されていない。要約はコミットメッセージと PR 本文に基づく
 
 ## 参照した一次情報 URL
 
 - https://code.claude.com/docs/en/changelog
-- https://code.claude.com/docs/en/routines.md
-- https://code.claude.com/docs/en/scheduled-tasks.md
 - https://code.claude.com/docs/en/code-review-local.md
 - https://support.claude.com/en/articles/12138966-release-notes.md
 - https://github.com/flutter/flutter/tags
+- https://github.com/flutter/flutter/commits/stable
+- https://github.com/flutter/flutter/compare/3.51.0-0.2.pre...3.51.0-0.3.pre
+- https://raw.githubusercontent.com/flutter/flutter/beta/CHANGELOG.md
+- https://github.com/flutter/flutter/issues/191072
+- https://github.com/flutter/flutter/pull/197318
+- https://github.com/flutter/flutter/pull/197319
+- https://github.com/flutter/flutter/issues/197400
 - https://github.com/dart-lang/sdk/tags
-- https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md
-- https://github.com/CocoaPods/blog.cocoapods.org/commits/master
-- https://github.com/CocoaPods/blog.cocoapods.org/commit/7185b3b
-- https://raw.githubusercontent.com/CocoaPods/blog.cocoapods.org/master/_posts/2024-11-30-CocoaPods-Specs-Repo.markdown
 - https://github.com/CocoaPods/Specs/commits/master
-- https://github.com/github/github-mcp-server/releases
+- https://github.com/CocoaPods/blog.cocoapods.org/commits/master
 - https://github.com/cli/cli/releases
+- https://github.com/github/github-mcp-server/releases
 - https://github.com/nulab/backlog-mcp-server/releases
+- https://github.com/nulab/backlog-mcp-server/releases/tag/v0.24.1
+- https://github.com/nulab/backlog-mcp-server/pull/304
+- https://github.com/nulab/backlog-mcp-server/pull/305
+- https://raw.githubusercontent.com/nulab/backlog-mcp-server/main/README.md
+- https://github.com/actions/runner-images/issues
 - https://github.com/anthropics/claude-code-action/releases
-- https://github.com/vitejs/vite/releases
 - https://github.com/vercel/next.js/releases
-- https://github.com/microsoft/TypeScript/releases
-- https://github.com/nodejs/node/releases
+- https://github.com/vercel/next.js/releases/tag/v16.5.0
+- https://github.com/vitejs/vite/releases
+- https://github.com/vitejs/vite/releases/tag/v8.4.1
 
 ## 運用メモ
 

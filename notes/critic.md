@@ -1,254 +1,140 @@
-# critic レビュー 2026-12-02（JST）
+# critic レビュー 2026-12-03（JST）
 
-- レビュー対象: notes/trend-scout.md（N1・既出の更新）、notes/practitioner.md（P1・P2・既出の更新）
-- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-01.md
-- 一次情報は今回すべて取得し直して確認した（末尾の URL 一覧を参照）。
+- 対象: notes/trend-scout.md（新規なし、更新 U1〜U5 と周知）、notes/practitioner.md（新規なし、Backlog MCP の更新と事実確認）
+- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-02.md
+- 両担当とも新規候補を無理に出さなかった。この判断は妥当。
 
 ## 判定サマリ
 
-| 対象 | 判定 | 推奨点（新/実/15/デ） | 合計 | 担当の自己採点 |
+| # | 対象 | 判定 | 推奨スコア（新しさ/実務/15分/デモ） | 一言 |
 |---|---|---|---|---|
-| 1. cloud scheduled task（N1 + P2 を統合） | **保留**（条件付きで 15） | 3 / 3 / 3 / 4 | **13** | 15 / 15 |
-| 2. Flutter アプリの SwiftPM 移行（P1、CocoaPods 候補の組み直し） | **組み直しは採用（旧エントリと置き換える）。状態は保留** | 3 / 3 / 4 / 3 | **13** | 15 |
-| 3a. TOP1 `/code-review` + `/loop` | 据え置き | 5 / 4 / 4 / 5 | 18 | 変更なし |
-| 3b. VS Code 拡張（次点） | 据え置き | 変更なし | 16 | 変更なし |
-| 3c. TOP3 許可確認 | 据え置き | 5 / 3 / 4 / 4 | 16 | 変更なし |
+| 1 | TOP2 Flutter 3.50 移行 × gen-l10n 不具合（#191072） | **据え置き 17（構成は変更が必須）** | 5 / 4 / 4 / 4 = 17 | 案 (c) を採用。3 つ目の落とし穴を gen-l10n にし、ja ロケールで再現させて回避策を見せる。3.50.1 に固定する |
+| 2 | Backlog MCP Server × v0.24.1 `get_issue_context` | **条件付き（保留のまま 16 に上げる）** | 3 / 5 / 4 / 4 = 16 | 既定で issue toolset に入る（コードで確認）。practitioner の構成案 3 番目の「read-only 運用」は事実誤認なので直す |
+| 3a | Next.js v16.5.0 stable | **却下（据え置き）** | 参考 2 / 2 / 3 / 3 = 10 | stable にはなったが、社内で使っているか未確認。軸になる機能もない |
+| 3b | CocoaPods trunk read-only | **据え置き（未確認のまま）** | SwiftPM 移行候補は 13 のまま | 12/2 付けの `[Add]` が残っている。12/3 付けのコミットはない。切り替わったとは書かない |
+| 3c | flutter_tools #197400（git remote URL の認証情報） | **候補にしない（周知のみ）** | — | stable のリリースはまだ。アドバイザリもない。「脆弱性」と書かない |
 
 ---
 
-## 1. cloud scheduled task の One-time / Custom(cron) と失敗表示（trend-scout N1 = practitioner P2）
-
-### 判定: 保留（13 点）。条件を満たせば 15 点
-
-両担当とも 15 点をつけているが、高すぎる。今回の更新は UI の小さな改善で、ネタの本体は 8 か月ほど前からある機能の紹介になる。社内でデモできるかどうかも確認できていない。
+## 1. TOP2「Flutter 3.50 に上げるときに踏むもの」と flutter/flutter#191072
 
 ### 一次情報で確認した事実
+- #191072「gen-l10n should support Standalone UI packages」は、**11/23 に #194500 でクローズ（completed）**。3.47.0 で起票され、P1。メンバーの mbcorona が "The gen-l10n template hardcodes the flutter_localizations import and a fixed delegate list" と、ソースから確認している。
+- **英語以外のロケールで失敗する件は、コメント欄の報告だけではない。公式の breaking-changes ドキュメント（TOP2 の根拠 URL そのもの）に「Apps that use gen-l10n」の節があり、明記されている。**
+  - 3.50 の `flutter gen-l10n` は、まだ `flutter_localizations` を import する。`flutter analyze` で `deprecated_member_use` が出る。
+  - 非推奨の delegate は `material_ui` の `MaterialLocalizations` を提供しない。英語は既定値にフォールバックするので動くが、"non-English locales fail at runtime if you use `AppLocalizations.localizationsDelegates`"。
+  - 回避策は 2 つ。(1) `AppLocalizations.delegate` と `GlobalMaterialLocalizations.delegates`（material_ui 側）で delegate リストを組む。(2) `l10n.yaml` の `header` で `deprecated_member_use` を無視して再生成する（修正版に上げたら外す）。
+  - "Until Issue 191072 (PR 194500) lands in a stable release" とあり、修正の入る版数は書かれていない。
+  - → trend-scout の「メンテナの再現確認までは読めていない」は、公式ドキュメントで裏付けが取れた。**前回までのレビュー（critic を含む）は、TOP2 の根拠 URL にこの節があることを見落としていた。**
+- 修正の取り込み状況
+  - beta: #197318 が 11/24 にマージされ、**3.51.0-0.3.pre に収録**（compare で確認。3 コミットのうちの 1 件）。
+  - stable: #197319 が `flutter-3.50-candidate.0` に 11/24 にマージ（200ca52）。**stable ブランチの先頭は今も "[3.50] Changelog for 3.50.1"（11/19、ae9b586）で、3.50.2 は出ていない。**
+  - candidate ブランチには 12/2 にも cherry-pick が 5 件入っている（Dart DEPS 更新、認証情報の除去 f09877c、Xcode の一時ディレクトリでのクラッシュ修正 c8466c6 など）。3.50.2 は近いと推測する。ただし日付の根拠はない。
 
-- **changelog 2.1.334（December 1, 2026）の原文**（取得して確認）
-  - "Added One-time and Custom to the frequency menu in the New scheduled task dialog, so a cloud Claude Code task can run once or on a cron schedule"
-  - "Improved scheduled task status: the list can say a cloud task's last run failed, didn't run or needs input, and History can say why a run failed"
-  - "Improved adding a GitHub event to a cloud scheduled task: Claude now knows the request's fields and events, so fewer attempts fail"
-  - "Added a confirmation before regenerating or deleting a scheduled task's API token"
-  - **両担当とも書いていない項目が 3 つある**
-    - "Fixed a one-time scheduled task's time resetting to 9:00 AM when you edit it to repeat daily or weekly"
-    - "Fixed a scheduled task losing the GitHub trigger you had just added when saved with a blank filter condition; Save now stops at the blank condition"
-    - "Changed cloud scheduled tasks you set up manually on claude.ai/code without a repository: most new ones are now Claude Code tasks that open there, not Chat tasks"
-    - 3 つ目は、デモで作成画面を開いたときの挙動に関わる。リハーサルの確認項目に入れること。
-- **docs と changelog の食い違い**（routines.md を確認。web-scheduled-tasks.md も同じ本文を返す）
-  - docs の原文は "Custom intervals: for a cadence the presets lack, create the task and select **Custom** in its edit dialog"。2.1.334 の「作成ダイアログで選べる」とは食い違っている。両担当の指摘は正しい。
-  - **ただし One-time は新機能ではない。** docs には、編集ダイアログで "select **One-time** or **Once**, whichever label your dialog shows" とある。CLI の `/schedule tomorrow at 9am, ...` による一回限りの実行も、以前から docs に載っている。新しいのは「作成ダイアログのメニューにも出るようになった」ことだけ。
-  - 「History で失敗の理由が見える」について。docs には既に "Warnings under History" の表（"The last run failed." など 8 行）がある。docs のほうは更新済みとみられる（推測）。この点は食い違いではない。
-- **Team の前提**（docs で確認）
-  - 原文: "one scheduled tasks toggle at Organization settings > Capabilities > Remote sessions must be on"。トグル名は "Scheduled tasks (Was Routines)" または "Routines"。
-  - Cloud sessions が組織のポリシーで OFF なら、`/schedule` は "Cloud sessions are disabled by your organization's policy" を返す。
-  - 両担当の記述は正しい。
-- **個人所有・auto mode・cron の規則**（docs で確認）
-  - タスクは個人アカウントに属し、共有されない。実行は自分の使用量を消費する。commit や PR は自分の GitHub ユーザーで作られる。
-  - auto mode が使えない場合は、起動時の permission mode のまま動く。
-  - cron 式を 5 フィールドだけで書くと UTC になる。`CRON_TZ=` を付ければそのタイムゾーンになる。1 時間に 1 回より細かい間隔は拒否される。プリセットの時刻はローカル時刻。
-  - `matches regex` はフィールド全体に一致させる。
-  - 正時ちょうどの実行は数分遅れることがある（9:07 の例）。
-  - いずれも両担当の記述どおり。
+### 判定: 据え置き 17。ただし構成の変更は必須
+- **案 (c) を採る。(a) と (b) は採らない。**
+  - (a) l10n なしのアプリにすると、社内アプリにいちばん効く落とし穴を隠すことになる。社内アプリは日本語ロケールのはずなので、英語以外で失敗するのは「ほぼ全員が踏む」話になる（推測。社内アプリが gen-l10n を使っているかは未確認）。
+  - (b) 3.50.2 の時期は読めない。待つ理由もない。3.50.2 が出たら「上げれば直る」を最後に 1 行足すだけで済む。
+- **構成案（修正版）**
+  1. （3 分）3.44 → 3.47 → 3.50 の経緯。「今は非推奨の警告だけでビルドは壊れない。**ただし l10n を使うアプリは別**」まで言う
+  2. （8 分）デモ: **3.50.1 に固定**した、l10n 入り（ja / en）のサンプルアプリで `dart fix` → `flutter pub add material_ui` → `flutter gen-l10n` → ビルド。英語では動き、ja では Material のローカライズで失敗する様子を見せる。その後、公式の回避策 (1) で直す
+  3. （4 分）落とし穴 3 つ: `ambiguous_import` / 共通パッケージの major bump / gen-l10n（修正は 3.50.2 以降の予定。版数は出てから書く）
+- **削るもの**: 3.50.1 の Android ビルド修正 2 件は、「3.50.0 は使わず 3.50.1 以上にする」の 1 行にまとめる。要点を 3 つに収めるためで、残すと 15 分を超える。
+- **必ずやること・言わないこと**
+  - ja ロケールで何が起きるか（例外、警告ログ、表示の崩れのどれになるか）は**リハーサルで確認する**。ドキュメントは "fail at runtime" としか書いていない。issue の Hebrew の例は warning ログ。「クラッシュする」とは断定しない。
+  - 発表日までに 3.50.2 が出ていたら、デモは 3.50.1 で見せたうえで「3.50.2 に上げて回避策を外す」を最後の 1 枚にする。3.50.2 に修正が入ったかは、そのリリースノートで確かめてから書く（candidate ブランチに入っていても、リリースへの収録は確定ではない）。
+  - 回避策 (2)（lint を黙らせる header）だけで済ませない。警告は消えても、ロケールの失敗は直らない（issue で BiAksoy も指摘している）。
+- **スコア**: 新しさ 5 / 実務 4 / 15 分 4 / デモ 4 = **17**
+  - 実務は 4 のまま。参加者全体ではモバイルは一部なので 5 にはしない。
+  - デモ映えは「失敗して直す」が見せ場になるのでプラス要素はある。ただ、再現の仕方がまだリハーサル前なので 4 に留める。
 
-### 誤り・誇張の指摘
-
-1. **新しさを高く見積もりすぎている。**
-   - API の beta ヘッダーは `experimental-cc-routine-2026-04-01` で、機能自体は 2026 年 4 月ごろからあると推測できる。
-   - 12/1 の変更は「作成ダイアログに 2 項目が増えた」「状態表示が増えた」という UI の改善。
-   - trend-scout の新しさ 4 は過大。3 が妥当。practitioner の 3 は妥当。
-2. **practitioner の実務への効き 4（「GitHub で PR を出す人ほぼ全員」）は誇張。** 実際に使うには、次の 3 つがすべて要る。
-   - Owner の Scheduled tasks トグル
-   - Cloud sessions
-   - GitHub トリガーを使うなら、対象リポジトリへの Claude GitHub App のインストール（GitHub org の管理者の承認が要る可能性がある。推測）
-
-   さらに、タスクは個人所有でチームで共有できず、実行は自分の利用枠を消費する。前提が確認できていない今は 3。
-3. **「このリポジトリが cloud scheduled task で動いているから、社内で ON の可能性が高い」（P2）は、根拠として弱い。**
-   - CLAUDE.md には「Cloud のスケジュールタスクから無人で実行される前提」としか書かれていない。
-   - 社内 Team 組織のアカウントで動いているのか、個人の Pro / Max アカウントで動いているのかは不明。
-   - 「推測」と書いてあるので捏造ではない。ただし、採点の根拠にはしないこと。
-4. **15 分の構成が詰め込みすぎ（P2）。**
-   - 3 パート目の「実務の注意点」が 7 項目あり、4 分では終わらない。
-   - 1 パート目でも 3 方式を比べるので、前提の説明が重い。
-   - 自己採点の 4 は過大で、3 が妥当。注意点を 3 つ（UTC の cron、個人所有、Succeeded は「完了」の意味ではない）に絞れば 4。
-5. **デモの画面が人によって違う可能性がある。**
-   - docs 自体が、作成画面の分岐を 4 通り書いている（ボタンが "New routine"、Desktop の Local / Cloud メニュー、Create with Claude / Set up manually のメニュー、全画面のフォーム）。
-   - 発表者のアカウントで「New scheduled task ダイアログ + One-time / Custom」が出ることを、リハーサルで必ず確認する。
-   - trend-scout の「デモが 1 画面で完結する」は、確認できるまで言わないこと。
-6. **trend-scout の構成 (3)、GitHub トリガーのデモはリスクが高い。**
-   - App のインストール、実際の PR 作成、1 時間あたりの上限が絡む。
-   - 15 分の中でライブで見せるものではない。録画か、事前に実行した History で見せる。
-
-### 重複の確認
-
-- **TOP1（`/code-review` + `/loop`）**: TOP1 はおまけの 3 分で `/loop` に触れ、「cloud scheduled task と混同しない」と注記している。本候補とは実質的に別物。ただし、同じ回で両方を採ると、比較表（scheduled-tasks.md の Compare scheduling options）を 2 回出すことになる。どちらか一方にだけ載せる。
-- **新しい Projects（保留）**: 別機能。ただし docs には「Projects から作った scheduled task は Projects の Scheduled tasks ビューに出る」「Projects 内のタスクは `.mcp.json` を読まない」「スレッドの permission mode を引き継ぐ」とある。束ねないという trend-scout の判断は妥当。
-- **過去テーマ・却下済みとの重複**: なし。
-
-### 対象チェック
-
-- 「AI 活用の具体例」「無人実行」は、好まれる傾向に合う。
-- インフラ担当には、GitHub トリガーよりも **API トリガー（CD パイプラインからの `/fire`）** のほうが刺さる（推測）。構成の 3 パート目を API トリガーに差し替えれば、モバイル / Web / インフラ混在の参加者に広く当たる。
-
-### 推奨点
-
-- 現時点: 新しさ 3 / 実務への効き 3 / 15 分 3 / デモ映え 4 = **13（保留）**
-- 次の 2 つを満たせば、実務への効き 4・15 分 4 で **15**
-  - (a) 社内 Team 組織で Scheduled tasks トグルと Cloud sessions が ON だと確認できる
-  - (b) 注意点を 3 つに絞る
-- **15 を超える根拠はない。** 新しさは 3 が上限。今回の変更は UI の改善なので。
-- (a) が OFF なら、デモ映えは 1〜2 に落ちる。却下相当になる。
+### 根拠 URL
+- https://github.com/flutter/flutter/issues/191072
+- https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/release/breaking-changes/material-ui-and-cupertino-ui.md （「Apps that use gen-l10n」の節）
+- https://github.com/flutter/flutter/pull/197318
+- https://github.com/flutter/flutter/pull/197319
+- https://github.com/flutter/flutter/compare/3.51.0-0.2.pre...3.51.0-0.3.pre
+- https://github.com/flutter/flutter/commits/stable
+- https://github.com/flutter/flutter/commits/flutter-3.50-candidate.0
 
 ---
 
-## 2. Flutter アプリの SwiftPM 移行（P1、CocoaPods 候補の組み直し）
+## 2. Backlog MCP Server v0.24.1 `get_issue_context`
 
-### 判定: 組み直しは採用する（旧エントリ「CocoaPods trunk read-only（12/2）と Flutter の SwiftPM 対応」と置き換える）。状態は保留、13 点
+### 「opt-in」の食い違いへの結論: 既定で有効になる（コードで確認）
+- Releases の本文の "Add opt-in get_issue_context tool" は、**#304 の PR タイトルを自動で並べたもの**にすぎない。同じリリースに入った #305 で opt-in は撤廃されている。
+- #305 のコミット 5d474ca の変更内容（10 ファイル、+68 / −55）を確認した。
+  - `src/index.ts` から `EXPERIMENTAL_ISSUE_CONTEXT` のチェックを削除
+  - `src/utils/toolsetUtils.ts` で、`issue` toolset が常に `getIssueContextTool` を含むようになった
+  - テストでは `issue` と `all` に登録され、`wiki` には登録されない
+  - `.env.example`、`README.md`、`README.ja.md` から「Experimental issue context tool」の節を削除
+- `ENABLE_TOOLSETS` の既定は `all`（v0.24.1 の README）。**何も設定しなければ `get_issue_context` は有効**になる。
+- README（v0.24.1 タグ）の issue toolset 一覧には `get_issue_context` がない。#304 で足した Experimental の節を #305 で消し、一覧への追加はしなかった。担当 2 人の「docs が追いついていない」は正しい。発表で「README を見て」とは言えない。
 
-- backlog の決定事項は「12/2 以降は、組み直すか却下するかを必ず決める」。今回決めるべき。
-- trend-scout の「12/3 に Specs を見てから決める」には反対する。read-only になったかどうかは、冒頭の 1 枚の言い方を変えるだけで、移行手順という中身には影響しない。決定を先送りする理由にならない。
+### practitioner の構成案の誤り（直すこと）
+- 3 番目の「read-only のツールだけで使う運用」は、**toolset だけでは実現できない**。v0.24.1 の README の issue toolset には `add_issue` / `update_issue` / `delete_issue` / `add_issue_comment` などの書き込み系が入っている。README に read-only モードの記載もない。`ENABLE_TOOLSETS=issue` で絞っても、課題の削除はできてしまう。
+  - 直し方（提案）: 「toolset で絞っても書き込み系は残る。クライアント側（Claude Code の permissions の deny）で `delete_issue` などを止める」と言う。Claude Code の MCP ツールの deny 書式は今回確認していないので、リハーサル前に docs で確かめる（推測）。
+  - TOP3（許可確認の付き合い方）と同じ回にやるなら、deny の説明は TOP3 側に寄せる。
+- 「v0.24.0 の document 本文置換は toolset で外す」は、document が別の toolset なので成り立つ（README の toolset の区分による）。
 
-### 一次情報で確認した事実
+### スコア判定
+- **新しさ 3**: 両担当とも 3 で一致していて、妥当。12/2 の新ツールだが、製品は 2025-04 からある定番で、追加は 1 ツールだけ。
+- **実務 5（practitioner の 4 は採らない）**: 下げた理由の「API キー前提」は前回 5 を付けたときにも既にあった条件で、新しい事実ではない。Backlog は社内の主要ツール。実施できるかどうかは状態（保留）の側で管理する。
+- **15 分 4 / デモ 4**: 1 回の呼び出しで課題・コメント・関連課題・出典リンクが返るので、見せ場ははっきりした。ただ README に載っていないので、リハーサルで最初にツール一覧を確かめる前提になる。5 にはしない。
+- **合計 16（trend-scout の 16 と同じ、practitioner の 15 より 1 点高い）。状態は保留のまま**
+  - 理由: API キー発行と外部 MCP 利用の社内許可が未確認。TOP3 と同点だが、条件が未解決なので TOP3 には入れない。
+  - Dependabot 候補（GitHub MCP の toolset の話）とはどちらかに寄せる、という方針は継続する。
 
-- **警告文は実在する**（flutter_tools stable の darwin_dependency_management.dart を確認）
-  - `_printCocoapodOnlyPluginsWarning` に、`'The following plugins do not support Swift Package Manager for ${platform.name}:\n'` と `'This will become an error in a future version of Flutter. Please contact the plugin '` がある。
-  - `_printRemoveCocoapodIntegrationMessage` に、`'All plugins found for ${platform.name} are Swift Packages, but your project still has CocoaPods integration. ...'` と `"Removing CocoaPods integration will improve the project's build time."` がある。
-  - practitioner の主張は裏付けられた。
-  - **ただし「ビルド時に自動で出る」は確認できていない。** 2 つの関数は `validatePluginSupport` から呼ばれる。どのコマンドの流れでこれが呼ばれるかは、このファイルからはわからない（`setUp` からは呼ばれない）。practitioner 自身も「推測」と書いており、正直ではある。しかし、backlog の「デモは手作業」を「自動で一覧が出る」に書き換える根拠としては不十分。
-  - Podfile 削除の勧めが出る条件は 3 つすべて。プロジェクトが SwiftPM を使っている、CocoaPods のみのプラグインがない、Podfile が残っている。
-- **Flutter docs**（for-app-developers.md を確認）
-  - "As of the 3.44 release, Flutter's Swift Package Manager (SwiftPM) support is on by default."
-  - "the CocoaPods registry permanently becomes read-only on December 2, 2026"
-  - 削除の手順は、`pod deintegrate`、Podfile・Podfile.lock・Pods/・.symlinks/ の削除、`Pods/Target Support Files` を参照する `#include` 行の削除。Pre-action（Run Prepare Flutter Framework Script）と `FlutterGeneratedPluginSwiftPackage` の確認、Minimum Deployments → `flutter build ios --config-only` の記述もある。どれも practitioner の記述どおり。
-  - **docs にはプラグインを一覧で出す警告の記述はない**（"Flutter falls back to CocoaPods if any of your project dependencies do not support Swift Package Manager." のみ）。
-- **CocoaPods の 12/2 read-only**
-  - ブログの投稿（raw）は "December 2nd 2026: I will switch trunk to not accept new Podspecs permanently." で、日付は変わっていない。最新コミットは 7185b3b（11/2 "Update dates"）。
-  - "Making the switch will not break builds" / "This will keep all existing builds working" / "no new versions or pods will be added to trunk" も確認した。
-  - **同じ投稿に "These dates are not set in stone." とある。** 両担当とも触れていない。
-  - CocoaPods/Specs の master は、上位 15 件がすべて "Commits on Dec 1, 2026" で、12/2 付けのコミットはまだない。read-only になったかは、一次情報では**確認できない**。
-
-### 誤り・誇張の指摘
-
-1. **flutterfire #18315 は、デモ用の「非対応プラグインの実例」として不適切（重大）。**
-   - この issue は Closed で、ラベルは "resolution: invalid"。メンテナは "The FlutterFire plugins mentioned already include SPM support." と書いている。原因は Flutter 側とされ、flutter/flutter#162196 に移された。
-   - つまり、firebase_crashlytics / firebase_analytics が一覧に出たのは、プラグインが非対応だったからではない可能性が高い。
-   - practitioner の「**現在も非対応かは未確認**」は、確認すればわかることを確認していない。この例をスライドに出すと、誤った情報を広めることになる。
-   - 根拠 URL から外すか、「誤検知の例」として扱うこと。
-2. **flutter/flutter#162196 は、むしろ「落とし穴」の一次情報として使える。**
-   - タイトルは "[SwiftPM] Xcode build does not update the generated package's supported platforms"。Open で、11/30 に #162072 の重複とされた。
-   - Minimum Deployments を上げても、生成された Package.swift に反映されない。回避策は `flutter build ios --config-only`。
-   - P1 の 3 パート目「最低 OS を上げたら `--config-only`」の裏付けになる。こちらを根拠に入れる。
-3. **タイトルと概要の「今日 12/2 に受け付けなくなる」「read-only になった日」は、断定しすぎ。** 投稿自体が "not set in stone" と書いている。Specs にも、切り替えを示す痕跡はまだない。タイトルは「CocoaPods trunk の read-only 化（12/2 予定）に備える」くらいにする。
-4. **docs の引用が違う。** practitioner は「docs は無効化を "generally discouraged" としている」と書いたが、docs の原文は "In general, don't do this."。スライドに引用符付きで書くなら、原文に合わせる。
-5. **新しさ 4 は過大。**
-   - 移行手順の中身は、3.44（2026 年 5 月ごろ。flutterfire #18315 が 2026-05-26 に 3.44.0 で起票されていることから推測）以来のもの。
-   - 新しいのは read-only の日付だけで、それも未確認。3 が妥当。
-6. **実務への効き 4 は過大。**
-   - 対象は「Flutter で iOS / macOS アプリをビルドする人」で、参加者（モバイル / Web / インフラ混在）の半数以上にはならない。
-   - TOP2（Flutter 3.50）の実務への効き 4 は「Flutter の全員」が対象だった。本候補はその一部なので 3。
-   - 社内アプリに Podfile が残っていることが確認できれば、モバイル担当には強く効く。ただし、それでも半数以上にはならない。
-7. **デモ映え 3 は妥当か、やや甘い。**
-   - Mac と Xcode が必要。
-   - 現在 SwiftPM に非対応のプラグインを、一次情報で 1 つも特定できていない。
-   - 警告が出るコマンドも特定できていない。
-
-### デモ条件の妥当性と、直し方
-
-- 「非対応プラグインの一覧の警告」を見せ場にする案は、成立が不確か（上記 1・7）。
-- **代わりに「Podfile 削除の勧め」（`_printRemoveCocoapodIntegrationMessage`）を見せ場にする。**
-  - 3.44 より前に作られ、Podfile が残っていて、全プラグインが SwiftPM 対応のアプリを用意する。
-  - その状態でビルドすると「All plugins found for ios are Swift Packages, but your project still has CocoaPods integration」が出るはず（推測。出るコマンドはリハーサルで特定する）。
-  - そこから docs の手順で Podfile を外す。
-  - これは社内アプリの実際の移行手順そのものなので、持ち帰れるものも大きい。
-- 準備に 30 分以内という見込みは、Mac と Podfile 入りの古いサンプルがある前提でのみ成り立つ（推測）。
-
-### Flutter 3.50 枠（TOP2）との重複
-
-- 内容は重複しない（TOP2 は material_ui / cupertino_ui と Android のビルド修正。本候補は iOS の依存管理）。
-- backlog の「CocoaPods は同じ枠に入れない」とも矛盾しない。
-- ただし、次の 2 点に注意する。
-  - P1 は「3.50.1 に上げてから移行する」を前提にしている。TOP2 と同じ回に出すなら、TOP2 → P1 の順にする。
-  - 1 回の勉強会に Flutter の枠が 2 つあると、参加者が偏る。同じ回に並べるのは避けたほうがよい（推奨）。
-
-### 推奨点
-
-- 新しさ 3 / 実務への効き 3 / 15 分 4 / デモ映え 3 = **13（保留）**
-- 次の 2 つを満たせば、デモ映え 4 で **14**
-  - (a) 社内の Flutter アプリに Podfile が残っている
-  - (b) Podfile 削除の勧めが出るコマンドをリハーサルで特定できる
-- 旧エントリ（14）より下がるが、旧エントリの点は「12/2 の直前」という新しさに支えられていた。その根拠は今日で切れる。
+### 根拠 URL
+- https://github.com/nulab/backlog-mcp-server/releases/tag/v0.24.1
+- https://github.com/nulab/backlog-mcp-server/pull/304
+- https://github.com/nulab/backlog-mcp-server/pull/305
+- https://github.com/nulab/backlog-mcp-server/commit/5d474ca
+- https://github.com/nulab/backlog-mcp-server/compare/v0.24.0...v0.24.1
+- https://raw.githubusercontent.com/nulab/backlog-mcp-server/v0.24.1/README.md
 
 ---
 
-## 3. 既出候補の更新
+## 3. その他
 
-### 3a. TOP1 `/code-review`: 2.1.334 のフォルダ単位の REVIEW.md 対応
+### 3a. Next.js v16.5.0 stable — 却下（据え置き）
+- 確認できたこと: 12/2 公開で "Latest"。見出しになる機能紹介はない。
+  - 変更: custom webpack の再導入（experimental、#99234）、`turbopackGc` を無効にできる（#100067。既定は ON、#101591）、Request Insights（#96924 / #97795）、route handler の自動圧縮（#101220）
+  - 削除・挙動の変更: `--no-lint` 削除の移行ガイド（#102190）、`NODE_ENV=development` で build が早期に失敗（#102671）
+- 却下理由
+  - 再評価の条件（stable + 社内で使っている）のうち、後半が未確認。
+  - Web 限定。15 分の軸になる機能もない。
+  - 社内で使っていても「上げるときの確認点 2 つ」程度で、1 枠にならない。trend-scout の「13 程度」は高すぎると見る（参考 10〜12）。
+  - 社内で Next.js を使っていると確認できたら、勉強会の枠ではなく `--no-lint` / `NODE_ENV` の 2 点を周知するのが妥当。
+- 根拠: https://github.com/vercel/next.js/releases/tag/v16.5.0 （先頭 10 万字のみ確認）
 
-- **changelog の原文**: "Added folder-level REVIEW.md support to `/code-review`: local reviews also follow REVIEW.md files in folders above a committed change"
-- **docs は 2 ページとも古いまま**（今日取得して確認）
-  - code-review-local.md: "the review follows your `CLAUDE.md` ... It doesn't read `REVIEW.md`."
-  - code-review-customize.md: "The `/code-review` command ... reads your `CLAUDE.md` files and not `REVIEW.md`."
-  - 食い違いは確かに広がっている。両担当の指摘は正しい。
-- **誤り・誇張の指摘**
-  - practitioner の「変更があったファイルより上の階層にある REVIEW.md に従う」は、原文の **"committed change"** を落としている。コミット前の作業ツリーの変更に、フォルダ単位の REVIEW.md が効くかどうかは原文からはわからない。スライドやメモで「変更」と一般化しないこと。
-  - trend-scout の「VS Code で `/code-review` の指摘が 1 件 1 行・ファイルリンク付き」について。原文は "`/code-review` findings get a row each with a file link"（new look のみ）。「1 行」ではなく「1 件ずつ行（row）になる」。誇張というほどではないが、表現を直すこと。
-- **採点への影響: なし（18 のまま）。**
-  - 版ごとに挙動が 3 通りある（2.1.332 は読まない、2.1.333 は default branch のルート、2.1.334 はコミット済みの変更より上のフォルダ）。docs も食い違っている。発表で説明すれば「15 分」に響く。
-  - そこで、**発表では REVIEW.md に触れず、「ルールは CLAUDE.md に書く」の 1 行で済ませる**ことを条件に、15 分は 4 のまま据え置く。
-  - デモの版の固定（2.1.332、または 2.1.334 以上でどの階層にも REVIEW.md がないことを確認）は前回の条件のまま。
-  - VS Code で表示が良くなった点は、デモ映え 5 をさらに上げるものではない（上限が 5）。
+### 3b. CocoaPods trunk の read-only — 据え置き（未確認）
+- CocoaPods/Specs master の最新は 12/2 付けで、`[Add] HyperCardScan / HyperBiometric / HyperUPI / HyperSDK 2.2.10.1` と PrimerSDK の `[Deprecate]` が多数。12/3 付けのコミットはない。
+- 時刻とタイムゾーンが表示されないので、「止まった」か「その日の終わりまで受け付けていた」かは区別できない（推測）。告知の新しい記事も、ブログリポジトリでは前回と同じく見当たらない（今回は再取得していない。担当の確認に依拠）。
+- SwiftPM 移行候補は 13・保留のまま。レポートでは「read-only 化は 12/2 予定、切り替えは未確認」の書き方を続ける。次回、12/3 以降の `[Add]` がなければ「止まったと見られる」と書いてよい（trend-scout の確認方法に同意）。
+- 根拠: https://github.com/CocoaPods/Specs/commits/master
 
-### 3b. VS Code 拡張（次点）
+### 3c. flutter_tools #197400 — 候補にしない（周知のみ）
+- 正式タイトルは「[flutter_tools] Strip embedded credentials from SDK repository URLs」。P1、"found in release: 3.50"。
+- `FlutterVersion.repositoryUrl` を解決するときや `FLUTTER_GIT_URL` を読むときに、userInfo やクエリが残る。出どころは `git remote get-url`、`bin/cache/flutter.version.json`、`VersionUpstreamValidator` / `FlutterValidator` の整形。
+- 修正は master が #197219。beta は #197401 で 3.51.0-0.3.pre に収録。stable 向けは #197402（f09877c、12/2）が candidate ブランチにあるが、**リリースはまだ**。
+- `flutter doctor` の出力に出るかは issue に明記されていない。trend-scout が推測と書いている点は適切。
+- 周知文は「認証情報入りの URL で SDK を clone している人だけが対象。`flutter doctor -v` の出力を貼る前に URL を確認する」にとどめる。セキュリティアドバイザリはないので、「脆弱性」とは呼ばない。
+- 単独で 15 分の枠にはならない。TOP2 にも入れない。要点 3 つの枠を圧迫するため。
+- 根拠: https://github.com/flutter/flutter/issues/197400 / https://github.com/flutter/flutter/commits/flutter-3.50-candidate.0
 
-- 2.1.334 の各項目は、changelog の原文で確認した。
-  - Mermaid
-  - "Review Session Changes"
-  - キュー中のメッセージの Remove / Edit / Send now
-  - Try again
-  - Quote / Side question
-  - "Turn off new look…"
-  - 許可カードの理由表示
-- **new look が既定かどうかは、changelog に記述がない**（確認した）。trend-scout の「既定 ON の環境がある、と推測」は推測として扱うのが妥当。
-- **採点への影響: なし（16 のまま）。**
-  - どれも new look 限定で、本題（Fix with Claude Code / Resolve Merge Conflicts）とは別の機能。
-  - 足すなら 1 枚まで。たくさん足すと、15 分が下がる。
-
-### 3c. TOP3 許可確認: `Cd(...)` deny の誤警告の修正
-
-- **原文**: "Fixed a false "matches no known tool" warning for `Cd(...)` deny rules (anthropics/claude-code#104546)"
-- 次の項目も原文で確認した。
-  - managed `PostToolUse` hooks の変更（"when a tool can't use a rewrite, Claude gets an error that says so"）
-  - VS Code の許可カードの改善
-- managed `extraKnownMarketplaces` の自動更新は、2.1.334 にも**見当たらない**（changelog の先頭 10 万字の範囲で確認）。
-- **採点への影響: なし（16 のまま）。**
-- **デモへの注意**: TOP3 のデモは「`/permissions` に誤った deny ルールを入れて、拒否と理由の表示を見せる」。誤ったルールの例に `Cd(...)` を使うと、2.1.334 以上では警告が出なくなる。例は別のものにすること（推奨）。
-
-### その他（両担当の周知向けの項目）
-
-- 原文で確認したもの: auto-compact が約 400K になる（rolling out）、Git providers 設定（既定 OFF）、Code Mode の "Agent stalled" の修正、macOS sandbox の git と社内 CA の修正。どれも記述どおり。勉強会ネタにしない判断も妥当。
-- Dart 3.14.2、Node.js、Next.js などの記述は、今回の critic では確認していない（レビュー対象外）。
+### その他の更新（U5 など）
+- TOP1 の `/code-review`（docs は REVIEW.md を読まないまま）は、担当の確認に依拠して 18 で据え置く。今回は再取得していない。
+- 3.51.0-0.3.pre の Web テストのアセット再ダウンロードの修正（#196896）は、1 行の周知で足りる。
 
 ---
 
-## 取得できなかった URL / 試していない URL
-
-- 今回の critic の取得で失敗したものはない。
-- 部分取得: https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.334 の項目はすべてこの範囲に入っていた）
-- 試していない
-  - https://flutter.dev/blog/saying-goodbye-to-cocoapods-swift-package-manager-is-soon-the-default-in-flutter （practitioner で ENOTFOUND）
-  - blog.cocoapods.org（代わりに GitHub のブログリポジトリを使った）
-
-## 参照した一次情報 URL
-
-- https://code.claude.com/docs/en/changelog
-- https://code.claude.com/docs/en/routines.md
-- https://code.claude.com/docs/en/web-scheduled-tasks.md （routines.md と同じ本文）
-- https://code.claude.com/docs/en/scheduled-tasks.md
-- https://code.claude.com/docs/en/code-review-local.md
-- https://code.claude.com/docs/en/code-review-customize.md
-- https://raw.githubusercontent.com/flutter/flutter/stable/packages/flutter_tools/lib/src/macos/darwin_dependency_management.dart
-- https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
-- https://raw.githubusercontent.com/CocoaPods/blog.cocoapods.org/master/_posts/2024-11-30-CocoaPods-Specs-Repo.markdown
-- https://github.com/CocoaPods/blog.cocoapods.org/commits/master
-- https://github.com/CocoaPods/Specs/commits/master
-- https://github.com/firebase/flutterfire/issues/18315 （二次的な根拠。結論は "resolution: invalid"）
-- https://github.com/flutter/flutter/issues/162196
+## 取得できなかった URL / 未確認事項
+- 今回の critic の取得は、すべて成功した。nextjs.org / workspaceupdates.googleblog.com などの ENOTFOUND 系は、担当が既に失敗しているので再試行していない。
+- 一部だけ確認したもの: https://github.com/vercel/next.js/releases/tag/v16.5.0 （先頭 10 万字。残り約 1 万字は未読）
+- 未確認のもの
+  - ja ロケールでの具体的な失敗の仕方（要リハーサル）
+  - 3.50.2 の公開日と収録内容
+  - Claude Code の MCP ツールの deny 書式
+  - CocoaPods の切り替えの実時刻
+- 運用メモ: 今回も、ツール実行のたびに PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が出た。レビューには影響していない。
