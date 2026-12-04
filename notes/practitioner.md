@@ -1,16 +1,8 @@
-# practitioner メモ 2026-12-03（JST）
+# practitioner 調査メモ（2026-12-04 JST 実行分）
 
-- 対象: reports/2026-12-02.md（12/2 朝）以降
-- 結論: **新規候補はなし**。既出の更新は 1 件（Backlog MCP Server v0.24.1）と周知向けの事実確認 2 件。
-- 確認した範囲（12/2 朝以降の新リリースの有無）
-  - Claude Code changelog: 最新は 2.1.334（12/1）のまま。2.1.335 以降なし（先頭 10 万字で確認）
-  - Claude support リリースノート: 最新は 12/1（Apple Watch / monthly recap）のまま
-  - gh: v2.106.0（11/25）のまま / GitHub MCP Server: v2.3.0（11/24）のまま
-  - claude-code-action: v1.0.292（12/1、ノート空）のまま
-  - **Backlog MCP Server: v0.24.1（12/2）が出た** → 既出の更新へ
-  - Flutter: stable は 3.50.1 のまま。beta タグ 3.51.0-0.3.pre（12/2）が追加
-  - actions/runner-images: 12/1〜12/2 に起票された issue は #15441 / #15448 の 2 件で、どちらも Announcement ではない
-  - Gemini / Google Workspace: 検索では 12 月の発表は見つからない（最新は 11/10 の Gemini in Gmail 拡大）。公式ブログは ENOTFOUND
+- 対象期間: reports/2026-12-03.md（12/3 朝 JST）以降
+- 結論: **新規候補 0 件。** 12/3 以降の一次情報は Claude Code 2.1.335 / 2.1.336（ともに 12/3）が中心で、単独で 15 分の「持ち帰れる」枠になるものはなかった。既出候補の更新が 6 件ある。
+- 定番 Tips での穴埋めはしていない。
 
 ---
 
@@ -18,53 +10,79 @@
 
 なし。
 
-（実務寄りの定番 Tips を埋め合わせで出すことも考えたが、新しさ 1〜2 で 13 点を超えない見込み。backlog に既に予備枠〔Backlog MCP 最小構成〕があるので、新規は出さない。）
+### 見送った新情報（参考スコアと理由）
+
+| 情報 | 日付 | 根拠 | 参考スコア（新/実/15/デモ） | 見送り理由 |
+|---|---|---|---|---|
+| `claude mcp add --web`（リモート MCP サーバーを claude.ai のコネクタとして端末から追加、有料プラン） | 12/3（2.1.335） | changelog | 5/2/3/2 = 12 | changelog の 1 行のみ。mcp.md 内に `--web` の説明は見つからなかった（ページが長く全文は確認しきれていない）。Team / Enterprise では custom connector の追加は Owner のみ、という記述が検索結果の要約にあったが、support の記事本文は取得していない（未確認）。Team の一般メンバーが使えるかが不明でデモ不成立の恐れ |
+| `/claude-api harness-audit`（旧モデル向けに書いたエージェント実装の点検と diff 提案） | 12/3（2.1.335） | changelog | 5/1/3/3 = 12 | API で自前エージェントを書いている人だけが対象。社内にそういうコードがあるか不明 |
+| 2.1.335 / 2.1.336 の操作改善（fullscreen でファイルパスをクリックして横に表示、`/help` 検索、`/model` などの Tab 補完、`src/**/*.ts` 形式の Glob 高速化、WebFetch の 30 秒無応答で打ち切り） | 12/3 | changelog | 5/3/2/3 = 13 | 小粒の寄せ集めで軸がない。定番 Tips 枠と同じ扱いで見送り |
+| `Interrupt` hook event（ターン中断時に誰が止めたかを返す） | 12/3（2.1.335） | changelog | — | 単独では薄い。許可確認の枠（TOP3）とも主題が違うので入れない |
+| Claude: Team / Enterprise の Owner がモバイルアプリからのアクセスを制限・ブロックできる | 12/2 | claude.com/changelog | — | 管理設定で勉強会ネタではない。Owner 確認事項に足すかはリード判断 |
 
 ---
 
 ## 既出の更新
 
-### U1. Backlog MCP Server を Claude に繋ぐ最小構成と toolset の絞り方（backlog 14 点・保留）— v0.24.1（12/2）で `get_issue_context` 追加
+### 1. TOP1 `/code-review` + `/loop`（デモ手順に影響あり）
+- **`--fix` の後は `/rewind` で戻さない。** docs（code-review-local.md）に「ターミナルでは review はバックグラウンドの subagent で動き、`--fix` の編集は checkpoint の外で行われる。`/rewind` で戻るのは会話中に Claude が編集したファイルだけで、review が編集した他のファイルは残るので git で戻す」とある。デモのやり直しは `git checkout .` / `git stash` で行う段取りにする。いつ docs に入った記述かは未確認。
+- 2.1.336（12/3）: VS Code で、`/code-review` など subagent で動く skill の結果がウィンドウのリロード後に消える不具合を修正。デモ版を 2.1.332 に固定するなら、**VS Code ではデモ中にリロードしない（またはターミナルでデモする）**。2.1.332 にこの不具合があるかは推測（修正が 2.1.336 なので残っている可能性が高い）。
+- 2.1.335（12/3）: 「変更に触れていないフォルダにだけ REVIEW.md がある repo で、対象なしの `/code-review` が "REVIEW.md wasn't followed" と出す」不具合を修正。changelog 側は REVIEW.md を扱う前提の記述が続いている一方、docs は今日も「It doesn't read `REVIEW.md`.」のまま。**デモは 2.1.332 固定・REVIEW.md 不使用の方針を維持**でよい。
+- 参考: docs 上、ルールは CLAUDE.md に書く、`-p` 実行でも CLAUDE.md に従う、の記述は変わらず。
 
-- **一次情報で確認できた事実**
-  - v0.24.1 が 12/2 に公開（Releases で "Latest"）。中身は PR #304 と #305 の 2 件だけ。
-  - PR #304（12/2 マージ）: `get_issue_context` を追加した。説明は "a read-only tool for questions about an issue's status or blockers"。課題本体、最新のコメント 5 件、関連課題を最大 10 件、ソースへのリンクを 1 回で返す。本文のないコメントは、短い変更履歴として残る。情報の付け足しに失敗した場合は、「関連が 0 件」とは区別して報告する。当初は `EXPERIMENTAL_ISSUE_CONTEXT=true` と issue toolset の両方が必要だった。
-  - PR #305（12/2 マージ）: "Remove the experimental environment variable for get_issue_context"。コミットのタイトルは "feat: include get_issue_context in the default issue toolset"。issue toolset を外していれば、このツールも出ない。
-- **食い違い・未確認**
-  - Releases の本文は #304 を "opt-in" と書いているが、同じリリースに入った #305 で環境変数のフラグは消えている。**v0.24.1 では issue toolset を有効にしていれば使える**と読める。ただし、実機では未確認。
-  - main の README には、12/3 の時点で `get_issue_context` が載っていない（issue toolset の一覧にない）。docs の更新が追いついていない。
-- **候補への効き（推測を含む）**
-  - 「最小構成と toolset の絞り方」の話と相性がよい。issue toolset だけを有効にして、「この課題、何で止まってる？」と聞くと、1 回のツール呼び出しで課題・コメント・関連課題がまとまって返る。デモの見せ場になる（推測）。
-  - 新しさは 1 → 3 に上げてよいと考える（12/2 の新ツール。ただし製品の初版は 2025-04 で、追加は 1 ツールだけ）。
-  - **15 分構成案（更新版）**
-    1. （4 分）Backlog MCP Server の最小構成（API キー、`ENABLE_TOOLSETS` で toolset を絞る理由。既定は all）
-    2. （7 分）デモ: `ENABLE_TOOLSETS=issue` だけで起動し、Claude に「課題 XXX-123 が止まっている理由を、コメントと関連課題から要約して」と聞く。`get_issue_context` が 1 回で呼ばれる様子と、出典リンク付きの回答を見せる
-    3. （4 分）注意点: API キーの権限と社内許可、read-only のツールだけで使う運用、v0.24.0 の document 本文置換（`update_document_content`）は書き込み系なので toolset で外す
-  - **30 分以内のデモ準備**: 可（推測）。前提は 2 つ。Backlog の API キー発行が社内で許可されていること、デモ用の課題にコメントと関連課題が数件あること。v0.24.1 を `npx` か Docker で起動し、Claude Code（または Claude Desktop）に登録する。リハーサルで `get_issue_context` がツール一覧に出るかを最初に確認する（README に載っていないため）。
-  - **自己採点（参考）**: 新しさ 3 / 実務への効き 4（Backlog は社内の主要ツール）/ 15 分 4 / デモ映え 4 = **15**（前回 14 = 1/5/4/4。実務への効きは、使う人が限られる API キー前提を考えて 4 に下げた）
-- **根拠 URL**
-  - https://github.com/nulab/backlog-mcp-server/releases （v0.24.1、12/2）
-  - https://github.com/nulab/backlog-mcp-server/pull/304
-  - https://github.com/nulab/backlog-mcp-server/pull/305
-  - https://github.com/nulab/backlog-mcp-server/compare/v0.24.0...v0.24.1 （4 コミット。diff は表示がタイムアウトし、ファイル単位では未確認）
-  - https://raw.githubusercontent.com/nulab/backlog-mcp-server/main/README.md （`get_issue_context` の記載なし、`ENABLE_TOOLSETS` / `--enable-toolsets`、既定は all）
+### 2. TOP3 許可確認との付き合い方（MCP の deny 書式が一次情報で確認できた）
+- permissions.md「Tool name wildcards」: **deny / ask ルールはツール名の位置に glob を書ける**（例: `"mcp__*"` で全 MCP ツールを拒否）。**allow の glob は `mcp__<server>__` の後ろだけ**（例: `mcp__github__get_*`）。`"*"` や `"mcp__*"` のような allow は無視され何も許可しない。
+- 同ページ「What a Bash rule doesn't match」の表（`Bash(rm *)` は `/bin/rm` や `bash -c 'rm …'` を止めない、deny は security boundary ではない、厳密に止めるなら sandbox）は「deny を書く理由」パートの注意として 1 枚入れると誤解を防げる。
+- 2.1.336: auto mode がより多くの Bash / PowerShell コマンドを審査するよう変更（auto mode は社内で有効な場合のみ触れる方針のまま）。VS Code の「allow all edits」の文言が「削除も許可する」と明示するよう変更。
+- 2.1.335: `Interrupt` hook event 追加。本枠には入れない。
 
-### その他（候補の点は変わらない）
+### 3. Backlog MCP Server（保留のまま）
+- v0.24.2（12/3）は「`get_issue_context` の tool factory を export（#306）」のみ。利用者から見た変化はないと推測（PR 本文は未確認）。
+- **未確認だった「書き込み抑止の deny 書式」が解決**: 上記のとおり deny はツール名 glob が使える。例として `"mcp__backlog__add_*"`, `"mcp__backlog__update_*"`, `"mcp__backlog__delete_*"` を deny に入れる形になる。ただし `backlog` 部分は `claude mcp add` で付けたサーバー名、`add_` / `update_` / `delete_` は README のツール名の接頭辞に依存するので、リハーサルで `/mcp` のツール一覧と突き合わせること（ツール名の網羅は未確認）。
+- 点は据え置き（社内許可が前提のまま）。
 
-- **Flutter 3.50 移行（TOP2）/ SwiftPM 移行（保留）**: 3.51.0-0.3.pre のタグが 12/2 に付いた。beta ブランチの CHANGELOG に 3.51 の項目はなく、中身は確認できない。stable は 3.50.1 のまま。点への影響なし。
-- **CocoaPods trunk の read-only（周知事項）**: CocoaPods/Specs の master には、**12/2 付けで新しい Pod の追加コミット（"[Add] HyperSDK 2.2.10.1" など）が少なくとも 4 件**ある。12/2 の時点では、まだ read-only に切り替わっていないように見える（タイムゾーンの差の可能性もある。推測）。12/2 のレポートの「切り替わったことはまだ確認できていない」を継続する。SwiftPM 移行候補の冒頭 1 枚で「12/2 に止まった」と断定しない。
-- `/code-review`・許可確認・VS Code 拡張・cloud scheduled task: 2.1.334 以降のリリースがないので更新なし。
-- GitHub Actions ランナーイメージ: 新しい Announcement なし。
-- Skills over MCP / Dependabot（GitHub MCP v2.3.0）/ `gh event listen`（gh v2.106.0）/ Computer use / Projects: 更新なし。
+### 4. VS Code 拡張「Fix with Claude Code」「Resolve Merge Conflicts」（スクリーンショットの作り直しに注意）
+- 2.1.335: new look のモードメニューで「Edit automatically」→「Accept edits」に改名。`claudeCode.newLook` がチェックボックスに。Windows のショートカットが Alt+Y / Shift+Alt+Y に変更。
+- 2.1.336: 提案 diff の各変更のゴミ箱アイコンが折りたたみ（シェブロン）に変更、Claude ボタンが前回のセッションタブに戻るよう変更 ほか多数。
+- 既存スライドに旧 UI のスクリーンショットや「Edit automatically」の文言があれば差し替え。機能自体の変更は見当たらない。
+
+### 5. cloud scheduled task の One-time / Custom（保留のまま）
+- 2.1.335: cloud session が repo の `.claude/skills` にある plugin / mod を読み込むようになった（`../` で plugin フォルダの外を参照する hook は失敗し、シェルコマンドをブロックし得る）。`/schedule` が組織の self-hosted 環境を一覧に出さない不具合の修正。
+- 2.1.336: `/schedule` で作った cloud scheduled task が夏時間の切替で 1 時間ずれる不具合を修正（日本は夏時間なし。海外拠点のタイムゾーンで作る人がいなければ触れなくてよい）。web 版でタスクの GitHub トリガー編集時のリポジトリメニュー改善。`BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` 追加。
+- 「cloud スレッドには permission rules / hooks が効かない」とした backlog の記述（Projects 枠）と、「cloud session が repo の `.claude/skills` を読む」は別の話。混同させない。
+
+### 6. GitHub Actions ランナーイメージ（次点・条件付きのまま）
+- runner-images #15456（12/3 起票）: `macos-15` 系（`macos-15`, `-xlarge`, `-intel`, `-large`）の非推奨化を告知。非推奨開始 2027-08-02、ブラウンアウト 2027-11-01〜11-25 に計 8 回、廃止 2027-11-29。移行先は `macos-26` / `macos-latest`（`macos-latest` は OS が変わり得るので固定推奨の注記あり）。Flutter の iOS ビルドを `macos-15` で回している場合に関係するが、期限が遠いので 1 行の補足に留める。
+
+### 変化なし（確認済み）
+- Flutter: stable CHANGELOG の最新は 3.50.1。3.50.2 は未リリース（TOP2 の構成は 12/3 決定のまま）。
+- gh: v2.106.0 のまま（`gh event` は preview のまま）。
+- GitHub MCP Server: v2.3.0 のまま。
+- claude-code-action: v1.0.292（12/1）、v1.0.293 / v1.0.294（12/3）が出たがリリースノートなし。中身は未確認。
 
 ---
 
-## 取得できなかった URL
+## 根拠 URL（実際に取得できたもの）
+- https://code.claude.com/docs/en/changelog （2.1.335 / 2.1.336、先頭 10 万字）
+- https://code.claude.com/docs/en/code-review-local.md
+- https://code.claude.com/docs/en/permissions.md （「Tool name wildcards」「What a Bash rule doesn't match」）
+- https://code.claude.com/docs/en/mcp.md （一部。`--web` の記述は見つからず）
+- https://claude.com/changelog （support.claude.com/en/articles/12138966-release-notes からのリダイレクト先）
+- https://github.com/nulab/backlog-mcp-server/releases
+- https://github.com/actions/runner-images/issues/15456
+- https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+sort%3Acreated-desc
+- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 10 万字）
+- https://github.com/cli/cli/releases
+- https://github.com/github/github-mcp-server/releases
+- https://github.com/anthropics/claude-code-action/releases
 
-- https://workspaceupdates.googleblog.com/ — ENOTFOUND（許可リスト外と推測）。Gemini / Workspace の 12 月の更新は確認できない
-- 前回までに ENOTFOUND で、今回は試していないもの: github.blog / docs.github.com、docs.cloud.google.com、blog.cocoapods.org、nulab.com / developer.nulab.com、modelcontextprotocol.io、flutter.dev、firebase.google.com、workspace.google.com / support.google.com
-- 部分取得:
-  - https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.334 より新しい版はこの範囲になかった）
-  - https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md / beta/CHANGELOG.md （先頭 10 万字）
-  - https://github.com/nulab/backlog-mcp-server/compare/v0.24.0...v0.24.1 （diff の表示がタイムアウト）
-- 備考: 今回も PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が毎回出た。調査には影響していない。
+## 取得できなかった URL / 確認できなかったこと
+- https://github.blog/changelog/ （ENOTFOUND。ネットワーク許可リスト外と推測）
+- https://github.com/flutter/flutter/releases （取得はできたが 2024 年の beta しか表示されず役に立たない。CHANGELOG で代替）
+- https://github.com/dart-lang/sdk/releases （「リリースなし」と表示。Dart の更新は未確認）
+- `claude mcp add --web` の docs 記述（mcp.md・cli-reference.md の取得範囲では見つからず）
+- support.claude.com の custom connector 記事本文（検索結果の要約のみ。本文は未取得）
+- 前回までに ENOTFOUND だったため今回試していない: workspaceupdates.googleblog.com、docs.github.com、docs.cloud.google.com、nextjs.org、blog.cocoapods.org、nulab.com / developer.nulab.com、modelcontextprotocol.io、firebase.google.com / flutter.dev（Google Workspace / Gemini の 12 月の更新は今回も確認できていない）
+
+## 運用メモ
+- 今回も全ツール呼び出しで PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。調査への影響はなし。

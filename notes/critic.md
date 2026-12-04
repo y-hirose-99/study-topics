@@ -1,140 +1,151 @@
-# critic レビュー 2026-12-03（JST）
+# critic レビュー 2026-12-04（JST）
 
-- 対象: notes/trend-scout.md（新規なし、更新 U1〜U5 と周知）、notes/practitioner.md（新規なし、Backlog MCP の更新と事実確認）
-- 前提として読んだもの: CLAUDE.md / backlog.md / reports/2026-12-02.md
-- 両担当とも新規候補を無理に出さなかった。この判断は妥当。
-
-## 判定サマリ
-
-| # | 対象 | 判定 | 推奨スコア（新しさ/実務/15分/デモ） | 一言 |
-|---|---|---|---|---|
-| 1 | TOP2 Flutter 3.50 移行 × gen-l10n 不具合（#191072） | **据え置き 17（構成は変更が必須）** | 5 / 4 / 4 / 4 = 17 | 案 (c) を採用。3 つ目の落とし穴を gen-l10n にし、ja ロケールで再現させて回避策を見せる。3.50.1 に固定する |
-| 2 | Backlog MCP Server × v0.24.1 `get_issue_context` | **条件付き（保留のまま 16 に上げる）** | 3 / 5 / 4 / 4 = 16 | 既定で issue toolset に入る（コードで確認）。practitioner の構成案 3 番目の「read-only 運用」は事実誤認なので直す |
-| 3a | Next.js v16.5.0 stable | **却下（据え置き）** | 参考 2 / 2 / 3 / 3 = 10 | stable にはなったが、社内で使っているか未確認。軸になる機能もない |
-| 3b | CocoaPods trunk read-only | **据え置き（未確認のまま）** | SwiftPM 移行候補は 13 のまま | 12/2 付けの `[Add]` が残っている。12/3 付けのコミットはない。切り替わったとは書かない |
-| 3c | flutter_tools #197400（git remote URL の認証情報） | **候補にしない（周知のみ）** | — | stable のリリースはまだ。アドバイザリもない。「脆弱性」と書かない |
+- 読んだもの: CLAUDE.md / backlog.md / reports/2026-12-03.md / notes/trend-scout.md / notes/practitioner.md
+- 今回 critic が自分で取得した一次情報: code.claude.com の changelog（先頭 10 万字、2.1.335 / 2.1.336）、code-review-local.md、checkpointing.md、permissions.md、hooks.md（先頭 10 万字）、claude.com/changelog、claude.com/docs/connectors/custom/add-unlisted.md、runner-images #15456、CocoaPods/Specs commits
+- 結論の要約
+  - 新規候補 `claude mcp add --web` は **却下**（参考 10 点）。Team プランでは custom connector を追加できるのは Owner だけ、と公式 docs にある。一般メンバーはデモできない
+  - **TOP3 は 18 / 17 / 16 のまま据え置き。入れ替えは不要**
+  - 更新内容の誤りや言い過ぎ: **(a) VS Code の日本語 IME「2 件修正」は言い過ぎ**（1 件は「最大 20 秒待てば戻る」という変更で、直ったわけではない。new look 向けの修正は 2.1.336 にもう 1 件ある）。**(b) TOP1 の「ターミナルでは `/rewind` で戻らない」は、バックグラウンドで動いたときに限る**（フォアグラウンドなら戻る）。**(c) TOP3 の MCP deny には、docs に書かれた落とし穴が 2 つある**（括弧付きのルールは読み飛ばされる / ツール名の打ち間違いに警告が出ない）
 
 ---
 
-## 1. TOP2「Flutter 3.50 に上げるときに踏むもの」と flutter/flutter#191072
+## 1. 新規候補の判定
 
-### 一次情報で確認した事実
-- #191072「gen-l10n should support Standalone UI packages」は、**11/23 に #194500 でクローズ（completed）**。3.47.0 で起票され、P1。メンバーの mbcorona が "The gen-l10n template hardcodes the flutter_localizations import and a fixed delegate list" と、ソースから確認している。
-- **英語以外のロケールで失敗する件は、コメント欄の報告だけではない。公式の breaking-changes ドキュメント（TOP2 の根拠 URL そのもの）に「Apps that use gen-l10n」の節があり、明記されている。**
-  - 3.50 の `flutter gen-l10n` は、まだ `flutter_localizations` を import する。`flutter analyze` で `deprecated_member_use` が出る。
-  - 非推奨の delegate は `material_ui` の `MaterialLocalizations` を提供しない。英語は既定値にフォールバックするので動くが、"non-English locales fail at runtime if you use `AppLocalizations.localizationsDelegates`"。
-  - 回避策は 2 つ。(1) `AppLocalizations.delegate` と `GlobalMaterialLocalizations.delegates`（material_ui 側）で delegate リストを組む。(2) `l10n.yaml` の `header` で `deprecated_member_use` を無視して再生成する（修正版に上げたら外す）。
-  - "Until Issue 191072 (PR 194500) lands in a stable release" とあり、修正の入る版数は書かれていない。
-  - → trend-scout の「メンテナの再現確認までは読めていない」は、公式ドキュメントで裏付けが取れた。**前回までのレビュー（critic を含む）は、TOP2 の根拠 URL にこの節があることを見落としていた。**
-- 修正の取り込み状況
-  - beta: #197318 が 11/24 にマージされ、**3.51.0-0.3.pre に収録**（compare で確認。3 コミットのうちの 1 件）。
-  - stable: #197319 が `flutter-3.50-candidate.0` に 11/24 にマージ（200ca52）。**stable ブランチの先頭は今も "[3.50] Changelog for 3.50.1"（11/19、ae9b586）で、3.50.2 は出ていない。**
-  - candidate ブランチには 12/2 にも cherry-pick が 5 件入っている（Dart DEPS 更新、認証情報の除去 f09877c、Xcode の一時ディレクトリでのクラッシュ修正 c8466c6 など）。3.50.2 は近いと推測する。ただし日付の根拠はない。
+### N1. `claude mcp add --web` — **却下**
 
-### 判定: 据え置き 17。ただし構成の変更は必須
-- **案 (c) を採る。(a) と (b) は採らない。**
-  - (a) l10n なしのアプリにすると、社内アプリにいちばん効く落とし穴を隠すことになる。社内アプリは日本語ロケールのはずなので、英語以外で失敗するのは「ほぼ全員が踏む」話になる（推測。社内アプリが gen-l10n を使っているかは未確認）。
-  - (b) 3.50.2 の時期は読めない。待つ理由もない。3.50.2 が出たら「上げれば直る」を最後に 1 行足すだけで済む。
-- **構成案（修正版）**
-  1. （3 分）3.44 → 3.47 → 3.50 の経緯。「今は非推奨の警告だけでビルドは壊れない。**ただし l10n を使うアプリは別**」まで言う
-  2. （8 分）デモ: **3.50.1 に固定**した、l10n 入り（ja / en）のサンプルアプリで `dart fix` → `flutter pub add material_ui` → `flutter gen-l10n` → ビルド。英語では動き、ja では Material のローカライズで失敗する様子を見せる。その後、公式の回避策 (1) で直す
-  3. （4 分）落とし穴 3 つ: `ambiguous_import` / 共通パッケージの major bump / gen-l10n（修正は 3.50.2 以降の予定。版数は出てから書く）
-- **削るもの**: 3.50.1 の Android ビルド修正 2 件は、「3.50.0 は使わず 3.50.1 以上にする」の 1 行にまとめる。要点を 3 つに収めるためで、残すと 15 分を超える。
-- **必ずやること・言わないこと**
-  - ja ロケールで何が起きるか（例外、警告ログ、表示の崩れのどれになるか）は**リハーサルで確認する**。ドキュメントは "fail at runtime" としか書いていない。issue の Hebrew の例は warning ログ。「クラッシュする」とは断定しない。
-  - 発表日までに 3.50.2 が出ていたら、デモは 3.50.1 で見せたうえで「3.50.2 に上げて回避策を外す」を最後の 1 枚にする。3.50.2 に修正が入ったかは、そのリリースノートで確かめてから書く（candidate ブランチに入っていても、リリースへの収録は確定ではない）。
-  - 回避策 (2)（lint を黙らせる header）だけで済ませない。警告は消えても、ロケールの失敗は直らない（issue で BiAksoy も指摘している）。
-- **スコア**: 新しさ 5 / 実務 4 / 15 分 4 / デモ 4 = **17**
-  - 実務は 4 のまま。参加者全体ではモバイルは一部なので 5 にはしない。
-  - デモ映えは「失敗して直す」が見せ場になるのでプラス要素はある。ただ、再現の仕方がまだリハーサル前なので 4 に留める。
+| チェック | 結果 |
+|---|---|
+| 既出 | 過去テーマとは重ならない。ただし保留中の Backlog MCP（16）、Skills over MCP（14）、Projects（13）と話題が近い |
+| 根拠 | changelog 2.1.335（12/3）に 1 行だけある: "Added `claude mcp add --web` to add a remote MCP server as a claude.ai connector from your terminal, on paid plans"。critic も原文を確認した。docs（mcp.md / cli-reference.md）での説明は、担当 2 人とも見つけられていない。critic の Web 検索でも `--web` の docs は出てこなかった |
+| 時間 | 前提（MCP の置き場所 3 種、claude.ai のコネクタ、Team の権限）の説明に 4〜5 分かかる。肝心のデモが Owner 次第になる |
+| 対象 | 狭い。**決め手になったのは、claude.com の公式 docs（add-unlisted.md）の次の記述**: "On Team and Enterprise plans, an Owner adds the connector for the organization" / "If you're a member without one of those roles, you can't add a custom connector yourself, so ask an Owner to add it." 社内は Team プランなので、Owner 以外の発表者は、Web UI ではまずデモできない。`--web` がこの制限を迂回できるとは考えにくい（推測）。さらに、コネクタは Anthropic のインフラから port 443 で到達できる必要がある。ローカル（stdio）で動かす Backlog MCP はそのままでは載らない |
 
-### 根拠 URL
-- https://github.com/flutter/flutter/issues/191072
-- https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/release/breaking-changes/material-ui-and-cupertino-ui.md （「Apps that use gen-l10n」の節）
-- https://github.com/flutter/flutter/pull/197318
-- https://github.com/flutter/flutter/pull/197319
-- https://github.com/flutter/flutter/compare/3.51.0-0.2.pre...3.51.0-0.3.pre
-- https://github.com/flutter/flutter/commits/stable
-- https://github.com/flutter/flutter/commits/flutter-3.50-candidate.0
+- 参考スコア: 新しさ 5 / 実務への効き 1 / 15 分で話せるか 3 / デモ映え 1 = **10**
+  - 実務を 1 にした理由: 一般メンバーには使えない機能で、社内に公開リモート MCP の需要があるかも確認できていない
+  - デモを 1 にした理由: Owner でなければ実演できない。Owner が実演しても、追加したコネクタは組織全員に表示される副作用がある（docs: "makes it appear in members' lists of connectors"）
+- trend-scout の 13、practitioner の 12 はどちらも甘い。実務 2・デモ 2〜3 は、Team の制限が docs に明記されている時点で成り立たない
+- 再評価の条件: (1) Owner が勉強会のために組織コネクタを 1 つ追加してよいと了承する、(2) docs に `--web` の Team での挙動が載る。両方そろえば、Backlog MCP 枠の補足スライド 1 枚としてなら可。単独枠にはしない
 
 ---
 
-## 2. Backlog MCP Server v0.24.1 `get_issue_context`
+## 2. 既出の更新の裏取り（優先 1・2・9 から）
 
-### 「opt-in」の食い違いへの結論: 既定で有効になる（コードで確認）
-- Releases の本文の "Add opt-in get_issue_context tool" は、**#304 の PR タイトルを自動で並べたもの**にすぎない。同じリリースに入った #305 で opt-in は撤廃されている。
-- #305 のコミット 5d474ca の変更内容（10 ファイル、+68 / −55）を確認した。
-  - `src/index.ts` から `EXPERIMENTAL_ISSUE_CONTEXT` のチェックを削除
-  - `src/utils/toolsetUtils.ts` で、`issue` toolset が常に `getIssueContextTool` を含むようになった
-  - テストでは `issue` と `all` に登録され、`wiki` には登録されない
-  - `.env.example`、`README.md`、`README.ja.md` から「Experimental issue context tool」の節を削除
-- `ENABLE_TOOLSETS` の既定は `all`（v0.24.1 の README）。**何も設定しなければ `get_issue_context` は有効**になる。
-- README（v0.24.1 タグ）の issue toolset 一覧には `get_issue_context` がない。#304 で足した Experimental の節を #305 で消し、一覧への追加はしなかった。担当 2 人の「docs が追いついていない」は正しい。発表で「README を見て」とは言えない。
+### 更新 1: TOP1 `/code-review` — 概ね正しい。ただし条件を省いている
 
-### practitioner の構成案の誤り（直すこと）
-- 3 番目の「read-only のツールだけで使う運用」は、**toolset だけでは実現できない**。v0.24.1 の README の issue toolset には `add_issue` / `update_issue` / `delete_issue` / `add_issue_comment` などの書き込み系が入っている。README に read-only モードの記載もない。`ENABLE_TOOLSETS=issue` で絞っても、課題の削除はできてしまう。
-  - 直し方（提案）: 「toolset で絞っても書き込み系は残る。クライアント側（Claude Code の permissions の deny）で `delete_issue` などを止める」と言う。Claude Code の MCP ツールの deny 書式は今回確認していないので、リハーサル前に docs で確かめる（推測）。
-  - TOP3（許可確認の付き合い方）と同じ回にやるなら、deny の説明は TOP3 側に寄せる。
-- 「v0.24.0 の document 本文置換は toolset で外す」は、document が別の toolset なので成り立つ（README の toolset の区分による）。
+- **確認できたこと（code-review-local.md, "What the review reads and edits"）**: "a background review applies its `--fix` edits outside your session's checkpoints. After one, `/rewind` restores only the files Claude had already edited in your conversation. The review's edits to other files stay, so use git to revert them. **When the review runs in the foreground, it edits your working tree during your own turn, so `/rewind` restores its edits as usual.**"
+  - checkpointing.md の「Subagent edits not restored」にも、同じことが書かれている（"a background `/code-review --fix` run"）。
+- **指摘（言い過ぎ）**: practitioner の「ターミナルでは checkpoint 外」は、正確には「**バックグラウンドで動いたとき（ターミナルの既定）**は checkpoint 外」。`-p`、`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`、レビュー中にもう一度実行した場合はフォアグラウンドで動くので、`/rewind` で戻る。スライドに「ターミナルでは戻らない」と断定して書かない。
+- **さらに注意**: `/rewind` は「会話の中で Claude が既に編集したファイル」は戻す。デモの前に、仕込んだバグを Claude に書かせていると、戻るファイルと戻らないファイルが混ざって混乱する。**デモでは `/rewind` を一切使わず、やり直しは `git stash` / `git checkout .` に統一する**ことを推奨する。VS Code で `/rewind` すると `/loop` が止まる、という既存の注意とも矛盾しない。
+- この記述が docs にいつ入ったかは不明。デモで固定している 2.1.332 でも同じ挙動かは未確認（同じだろうという推測）。リハーサルで `--fix` の後に `git status` を見て確かめる。
+- 2.1.336 の "[VSCode] Fixed the result of `/code-review` and other skills that run in a sub-agent disappearing after a reload" は、原文どおりで確認した。2.1.332 に固定するなら、**デモはターミナルで行う**（VS Code ならリロード禁止）。
+- 2.1.335 の REVIEW.md 誤メッセージ修正も原文どおり（"Fixed `/code-review` with no target printing "REVIEW.md wasn't followed" …"）。docs は 12/4 時点でも "It doesn't read `REVIEW.md`." のまま。食い違いは続いている。
+- 担当 2 人とも挙げていない関連項目:
+  - 2.1.335 "Fixed `/rewind` leaving out the row of a stopped `context: fork` skill …"（`/code-review` は forked subagent で動く）
+  - 2.1.336 "[VSCode] Fixed Rewind saying the code had not changed after commands or agents changed it"
+  - どちらも「デモで `/rewind` を使わない」方針をさらに支える材料。スライドには載せなくてよい。
+- **点: 18 据え置き。** 構成 3 パート目の「チームのルールの書き方」に「`--fix` の後は git で戻す」を 1 行足すのは可。足すなら、そのぶん何かを削る。
 
-### スコア判定
-- **新しさ 3**: 両担当とも 3 で一致していて、妥当。12/2 の新ツールだが、製品は 2025-04 からある定番で、追加は 1 ツールだけ。
-- **実務 5（practitioner の 4 は採らない）**: 下げた理由の「API キー前提」は前回 5 を付けたときにも既にあった条件で、新しい事実ではない。Backlog は社内の主要ツール。実施できるかどうかは状態（保留）の側で管理する。
-- **15 分 4 / デモ 4**: 1 回の呼び出しで課題・コメント・関連課題・出典リンクが返るので、見せ場ははっきりした。ただ README に載っていないので、リハーサルで最初にツール一覧を確かめる前提になる。5 にはしない。
-- **合計 16（trend-scout の 16 と同じ、practitioner の 15 より 1 点高い）。状態は保留のまま**
-  - 理由: API キー発行と外部 MCP 利用の社内許可が未確認。TOP3 と同点だが、条件が未解決なので TOP3 には入れない。
-  - Dependabot 候補（GitHub MCP の toolset の話）とはどちらかに寄せる、という方針は継続する。
+### 更新 2: TOP3 許可確認 — 正しい。ただし docs にある落とし穴を 2 つ見落としている
 
-### 根拠 URL
-- https://github.com/nulab/backlog-mcp-server/releases/tag/v0.24.1
-- https://github.com/nulab/backlog-mcp-server/pull/304
-- https://github.com/nulab/backlog-mcp-server/pull/305
-- https://github.com/nulab/backlog-mcp-server/commit/5d474ca
-- https://github.com/nulab/backlog-mcp-server/compare/v0.24.0...v0.24.1
-- https://raw.githubusercontent.com/nulab/backlog-mcp-server/v0.24.1/README.md
+- **確認できたこと（permissions.md "Tool name wildcards"）**
+  - "Deny and ask rules also accept glob patterns in the tool-name position … `"mcp__*"` matches every MCP tool across all servers"
+  - "Allow rules accept tool-name globs only after a literal `mcp__<server>__` prefix … `mcp__github__get_*` matches its `get_` tools. An unanchored allow glob such as `"*"`, `"B*"`, or `"mcp__*"` is skipped and doesn't auto-approve anything."
+  - practitioner の要約は正確。
+- **確認できたこと（"What a Bash rule doesn't match"）**: "a deny or ask rule covers the invocation Claude usually produces and **isn't a security boundary around the program**"。表は `Bash(curl *)` / `Bash(rm *)` / `Bash(git push *)` の 3 行。強制力が必要なら sandbox、コマンド全文を検査するなら PreToolUse hook、という案内。
+  - 「Bash deny は security boundary ではない」という表現は、ほぼ原文どおり。ただし原文の主語は「Bash の deny / ask ルール」で、「deny 全般」ではない。Read / Edit の deny にも別の限界の記述がある（`grep -r` やスクリプト経由で読める）。
+- **見落とし 1（重要）**: 同じページの "Match by input parameter" に、"When Claude Code loads a settings file, **it skips any `mcp__` rule that has parentheses**." とある。MCP ツールに括弧付きのルール（`mcp__x__y(...)`）を settings に書いても効かない。デモの例では、括弧付きの MCP ルールを使わない。
+- **見落とし 2（重要）**: "A deny or ask rule whose tool name matches no known tool produces a startup warning … **Tool names containing `_` or `*` are exempt from the check**"。つまり `mcp__backlog__delet_*` のような打ち間違いをしても、**警告が出ないまま何も止めない**。practitioner の Backlog の例（`mcp__backlog__add_*` など）を使うなら、リハーサルで「実際に拒否されること」を確かめる。`/mcp` でツール名を見るだけでは足りない。
+- **構成への影響**: 構成 1 パート目の「無人実行で deny を書く理由」は、上の原文に照らすと「deny を書けば安全」と聞こえかねない。「deny は Claude がふつうに書くコマンドの形を止めるもので、境界ではない。境界が必要なら sandbox」を 1 枚入れるべき。**ただし時間は増やせないので、2.1.333 の `--allowedTools` の 1 行と入れ替える**（あの 1 行は CI 担当以外には響かない）。
+- 2.1.336 "Changed auto mode to review more Bash and PowerShell commands" は原文どおり。どれだけ増えたかは書かれていない。数字や具体的なコマンドを言わない。auto mode は社内で有効なときだけ触れる方針のまま。
+- 2.1.335 の `Interrupt` hook は changelog で確認した。hooks.md の event 表（33 件）には無い（critic が確認できたのは先頭 10 万字まで）。**紹介しない**という担当の判断は妥当。
+- 2.1.336 の VS Code「allow all edits は削除も許す」という文言変更は原文どおり。VS Code でデモする場合だけ使える。
+- **点: 16 据え置き。** 落とし穴 2 つを反映すると話は厚くなるが、15 分の枠は厳しくなる。プラスマイナスゼロ。
+
+### 更新 9: claude.com changelog — 正しい。ただし 11/30 の 2 項目を拾っていない
+
+- **確認できたこと**
+  - 12/1「Claude Design has moved into Claude」: "The standalone site at claude.ai/design will close on December 14, so move or download your projects before then." 対象のプランやロールは書かれていない。
+  - 12/2「Control mobile app access for your organization」: "Owners on Team and Enterprise plans can restrict or block access to their organization from the Claude mobile apps."
+  - support.claude.com/en/articles/12138966-release-notes は claude.com/changelog への **302** だった（critic も確認）。
+- **日付の食い違い**: 「Claude auto-connect is now generally available」は、critic が取得した一覧では **Dec 1** と表示された。trend-scout は本文を見て 11/30 と読んでいる。どちらとも決められない。レポートでは日付を書かないか、「11/30〜12/1」とする。
+- **拾われていない項目**（11/30 付け。前回レポートにも載っていない）
+  - 「**Claude Sonnet 4.5 is now retired**」: API や CI でモデル ID を固定している人がいれば周知が要る（社内に影響があるかは推測で、未確認）。本文は未取得。
+  - 「**Plugins page starts rolling out to Team plans**」: Team 向けなので、Owner 確認事項に関係する可能性がある。本文は未取得。
+  - 対象期間（12/3 朝以降）からは外れる。ただ前回までに漏れているので、リードの判断で周知欄に 1 行入れることを推奨する。
+- モバイルアプリのアクセス制限は Claude のモバイルアプリの話で、Flutter とは無関係。Owner 確認事項に足すだけでよい。勉強会ネタにはならない。
+
+### 更新 3: VS Code 拡張 — **言い過ぎあり**
+
+- 2.1.335 の「Edit automatically → Accept edits」は原文で確認した（"as in Desktop and the terminal"。ターミナルでは以前から Accept edits）。
+- **日本語 IME の「2 件修正」は不正確。** 2.1.335 の原文は次の 2 件。
+  1. **Changed**: "[VSCode] Changed permission prompts that wait for an unfinished Japanese or Chinese word to take keys again **once the wait of up to 20 seconds is over**" → 直ったのではなく、「最大 20 秒待てば操作を受け付ける」になった。
+  2. **Fixed**: "[VSCode] Fixed a garbled first Korean, Japanese or Chinese word after picking a model or mode **in the new look** … ; click the message box to type there" → new look だけの修正。
+  - さらに **2.1.336** にも "[VSCode] Fixed a word typed with an input method right after closing the mode or model menu changing the mode or model, or answering a permission request, in the new look" がある。
+  - → 周知の書き方を直す。「日本語入力中に permission prompt が反応しなくなる不具合が直った」ではなく、「**2.1.335 以降は最大 20 秒待てば戻る。new look を使うなら 2.1.336 以上を推奨**」とする。trend-scout の「2.1.335 以上が安全」は「2.1.336 以上」に改める。
+- 点: 16 据え置き、次点のまま。
+
+### 更新 4: cloud scheduled task — 正しい
+
+- 2.1.335 "Added support for cloud sessions loading the plugins and mods in a repository's `.claude/skills`; a hook that reaches out of its plugin's folder with `../` fails there and can block shell commands" は原文どおり。2.1.336 の DST 修正（"Fixed new cloud scheduled tasks made with `/schedule` moving an hour when daylight saving starts or ends"）も原文どおり。
+- 「plugin 同梱の hook の話で、repo の settings の hooks が cloud で読まれるようになったわけではない」という、担当 2 人の注意は妥当。Projects 枠の注意書きは変えない。
+- 13 据え置き、保留のまま。
+
+### 更新 6: runner-images #15456 — 正しい
+
+- 12/3 起票。deprecation 開始は 2027-08-02、brownout は 2027-11 に 8 回（UTC）、廃止は 2027-11-29。critic も確認した。
+- 「Runner images affected」に Ubuntu / Windows / macOS 26 / Xcode 27 まで並んでいて、本文と矛盾している点も確認した。タイトルの範囲（macOS 15）だけを書く、という判断は妥当。
+- 15 据え置き。1 年近く先の話なので、補足 1 行で十分。
+
+### 更新 7: CocoaPods/Specs — 正しい
+
+- 12/3 付けは "[Delete] BeiZiSDK-iOS 5.6.0.2" の 1 件だけ。`[Add]` の最後は 12/2（HyperSDK など 4 件）。12/4 付けは無い。critic も確認した。
+- 「read-only 化された可能性が高い」は推測のまま。1 日しか空いていないし、`[Delete]` が通っていることの意味（read-only でも削除は通るのか）も分からない。**断定しない、という扱いを維持する。**
+
+### 更新 5・8: Backlog MCP v0.24.2 / Flutter 3.50.2・gh・GitHub MCP Server
+
+- critic は今回これらを取得していない（未検証）。担当 2 人の報告は一致しており、TOP3 には影響しない。
+- Backlog MCP について: practitioner は「書き込み抑止の deny 書式が解決した」と書いているが、上の見落とし 2（打ち間違いに警告が出ない）があるので、「**書式は確認できた。効いているかはリハーサルで拒否されることを見て確かめる**」に改める。社内許可が取れていないという前提は変わらないので、16 で保留のまま。
 
 ---
 
-## 3. その他
+## 3. TOP3 の据え置き可否
 
-### 3a. Next.js v16.5.0 stable — 却下（据え置き）
-- 確認できたこと: 12/2 公開で "Latest"。見出しになる機能紹介はない。
-  - 変更: custom webpack の再導入（experimental、#99234）、`turbopackGc` を無効にできる（#100067。既定は ON、#101591）、Request Insights（#96924 / #97795）、route handler の自動圧縮（#101220）
-  - 削除・挙動の変更: `--no-lint` 削除の移行ガイド（#102190）、`NODE_ENV=development` で build が早期に失敗（#102671）
-- 却下理由
-  - 再評価の条件（stable + 社内で使っている）のうち、後半が未確認。
-  - Web 限定。15 分の軸になる機能もない。
-  - 社内で使っていても「上げるときの確認点 2 つ」程度で、1 枠にならない。trend-scout の「13 程度」は高すぎると見る（参考 10〜12）。
-  - 社内で Next.js を使っていると確認できたら、勉強会の枠ではなく `--no-lint` / `NODE_ENV` の 2 点を周知するのが妥当。
-- 根拠: https://github.com/vercel/next.js/releases/tag/v16.5.0 （先頭 10 万字のみ確認）
+| 順位 | 候補 | 点 | 判定 |
+|---|---|---|---|
+| 1 | `/code-review` + `/loop` | 18 | **据え置き可**。直す点: `--fix` の後は git で戻す（`/rewind` はデモで使わない）。「ターミナルでは戻らない」と断定しない（バックグラウンド時に限る）。デモはターミナルで、2.1.332 に固定 |
+| 2 | Flutter 3.50 移行 | 17 | **据え置き可**（今回は変化なし。3.50.2 は未リリースと担当 2 人が報告。critic は再取得していない） |
+| 3 | 許可確認との付き合い方 | 16 | **据え置き可、条件付き**。「Bash deny は境界ではない」の 1 枚を、`--allowedTools` の 1 行と入れ替えて入れる。MCP の例を出すなら、括弧付きルールは読み飛ばされること・打ち間違いに警告が出ないことに注意する。`Interrupt` hook は出さない |
 
-### 3b. CocoaPods trunk の read-only — 据え置き（未確認）
-- CocoaPods/Specs master の最新は 12/2 付けで、`[Add] HyperCardScan / HyperBiometric / HyperUPI / HyperSDK 2.2.10.1` と PrimerSDK の `[Deprecate]` が多数。12/3 付けのコミットはない。
-- 時刻とタイムゾーンが表示されないので、「止まった」か「その日の終わりまで受け付けていた」かは区別できない（推測）。告知の新しい記事も、ブログリポジトリでは前回と同じく見当たらない（今回は再取得していない。担当の確認に依拠）。
-- SwiftPM 移行候補は 13・保留のまま。レポートでは「read-only 化は 12/2 予定、切り替えは未確認」の書き方を続ける。次回、12/3 以降の `[Add]` がなければ「止まったと見られる」と書いてよい（trend-scout の確認方法に同意）。
-- 根拠: https://github.com/CocoaPods/Specs/commits/master
-
-### 3c. flutter_tools #197400 — 候補にしない（周知のみ）
-- 正式タイトルは「[flutter_tools] Strip embedded credentials from SDK repository URLs」。P1、"found in release: 3.50"。
-- `FlutterVersion.repositoryUrl` を解決するときや `FLUTTER_GIT_URL` を読むときに、userInfo やクエリが残る。出どころは `git remote get-url`、`bin/cache/flutter.version.json`、`VersionUpstreamValidator` / `FlutterValidator` の整形。
-- 修正は master が #197219。beta は #197401 で 3.51.0-0.3.pre に収録。stable 向けは #197402（f09877c、12/2）が candidate ブランチにあるが、**リリースはまだ**。
-- `flutter doctor` の出力に出るかは issue に明記されていない。trend-scout が推測と書いている点は適切。
-- 周知文は「認証情報入りの URL で SDK を clone している人だけが対象。`flutter doctor -v` の出力を貼る前に URL を確認する」にとどめる。セキュリティアドバイザリはないので、「脆弱性」とは呼ばない。
-- 単独で 15 分の枠にはならない。TOP2 にも入れない。要点 3 つの枠を圧迫するため。
-- 根拠: https://github.com/flutter/flutter/issues/197400 / https://github.com/flutter/flutter/commits/flutter-3.50-candidate.0
-
-### その他の更新（U5 など）
-- TOP1 の `/code-review`（docs は REVIEW.md を読まないまま）は、担当の確認に依拠して 18 で据え置く。今回は再取得していない。
-- 3.51.0-0.3.pre の Web テストのアセット再ダウンロードの修正（#196896）は、1 行の周知で足りる。
+- 入れ替えは不要。同じ 16 点の VS Code 拡張は、今回 IME の補足が増えただけで、機能自体は変わっていない。Backlog MCP は社内許可待ちのまま。`--web` は却下。
 
 ---
 
-## 取得できなかった URL / 未確認事項
-- 今回の critic の取得は、すべて成功した。nextjs.org / workspaceupdates.googleblog.com などの ENOTFOUND 系は、担当が既に失敗しているので再試行していない。
-- 一部だけ確認したもの: https://github.com/vercel/next.js/releases/tag/v16.5.0 （先頭 10 万字。残り約 1 万字は未読）
-- 未確認のもの
-  - ja ロケールでの具体的な失敗の仕方（要リハーサル）
-  - 3.50.2 の公開日と収録内容
-  - Claude Code の MCP ツールの deny 書式
-  - CocoaPods の切り替えの実時刻
-- 運用メモ: 今回も、ツール実行のたびに PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が出た。レビューには影響していない。
+## 4. 周知欄への提案（勉強会ネタではない）
+
+1. claude.ai/design の単体サイトが 12/14 に閉鎖（原文で確認済み）
+2. VS Code 拡張の日本語入力: 「直った」ではなく「2.1.335 以降は最大 20 秒待てば戻る。new look なら 2.1.336 以上」
+3. （拾われていない）Claude Sonnet 4.5 の retire（11/30）。API や CI でモデル ID を固定していないか確認する。本文は未取得で、社内への影響は推測
+
+---
+
+## 5. 取得できなかった URL / 未確認のこと
+
+- https://code.claude.com/docs/en/changelog — 全 156 万字のうち、critic が読んだのは先頭 10 万字だけ（2.1.335 / 2.1.336 は全体が範囲内）
+- https://code.claude.com/docs/en/hooks.md — 先頭 10 万字だけ。`Interrupt` が無いと確かめられたのは event 表の範囲まで
+- https://code.claude.com/docs/en/mcp.md / cli-reference.md — critic は取得していない。`--web` の docs 記述の有無は未確認のまま
+- claude.com/changelog の「Claude Sonnet 4.5 is now retired」「Plugins page starts rolling out to Team plans」「Claude auto-connect」の本文（一覧のタイトルと日付だけ確認した）
+- `claude mcp add --web` を Team の一般メンバーが実行したときの実際の挙動（docs に記載なし。Owner 限定になるというのは推測）
+- Backlog MCP v0.24.2、Flutter stable、gh、GitHub MCP Server — critic は今回は再取得していない
+- workspaceupdates.googleblog.com など、前回までに ENOTFOUND だったドメインは試していない
+
+## 参照した一次情報 URL
+
+- https://code.claude.com/docs/en/changelog
+- https://code.claude.com/docs/en/code-review-local.md
+- https://code.claude.com/docs/en/checkpointing.md
+- https://code.claude.com/docs/en/permissions.md
+- https://code.claude.com/docs/en/hooks.md
+- https://claude.com/changelog （https://support.claude.com/en/articles/12138966-release-notes からの 302 リダイレクト先）
+- https://claude.com/docs/connectors/custom/add-unlisted.md
+- https://github.com/actions/runner-images/issues/15456
+- https://github.com/CocoaPods/Specs/commits/master
