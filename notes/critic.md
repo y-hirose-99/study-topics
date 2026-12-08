@@ -1,182 +1,137 @@
-# critic レビュー 2026-12-07（JST）
+# critic レビュー（2026-12-08 JST 実行分）
 
-- 読んだもの: CLAUDE.md / backlog.md / reports/2026-12-04.md / notes/trend-scout.md / notes/practitioner.md
-- critic が今回自分で取得した一次情報（下の「参照した URL」に全件）: Flutter の stable CHANGELOG・tags・releases_linux.json・PR #197319・Issue #191072・breaking-changes ページ、Claude Code changelog（2.1.337 全文）、code-review-local.md、plugins 関連 docs 4 ページ（discover-plugins.md / plugins/cli-reference.md / plugins/loading.md / settings.md）、terraform-provider-anthropic README、claude.com/changelog と個別エントリ 3 件、CocoaPods/Specs commits
-- 結論の要約
-  - **新規 2 件はどちらも TOP3 に入らない。** Terraform provider は **却下**（参考 11）。plugin 配布は **保留**（参考 11。主張の柱「`/plugin install <git アドレス>`」は、現行の docs に**逆のこと**が書かれている）
-  - **TOP3 は 18 / 17 / 16 のまま据え置き。** TOP2 の構成変更（3.50.1 で失敗 → 3.50.2 で直る）は**条件付きで可**
-  - **Flutter 3.50.2 の日付は両方正しい。** 指しているものが違う: **タグは 12/4**（GitHub tags）、**stable の公開は 2026-12-05T00:07Z = JST 12/5 09:07**（releases_linux.json）
-  - **周知の訂正: Sonnet 4.6 が model selector から外れる件は、Team プランは対象外と原文に明記されている。** 社内向けの周知は不要
+対象: notes/trend-scout.md / notes/practitioner.md（新規 2 件 + 既出への 2.1.339 の影響）
+確認した一次情報: changelog 2.1.339 節（全文）、remote-control.md（全文）、permission-modes.md（Server-side classifier review 節）、hooks.md（「PreToolUse `updatedInput` in auto mode」節）、vs-code.md（先頭 10 万字）、discover-plugins.md（全文）
 
----
+## 結論（先に）
 
-## 1. 新規候補の判定
-
-### N1（trend-scout）Anthropic Terraform provider（beta、12/3）— **却下**
-
-| チェック | 結果 |
-|---|---|
-| 既出 | 過去テーマや backlog とは重ならない |
-| 根拠 | 一次情報で確認できた。claude.com/changelog/manage-claude-platform-with-terraform（Dec 3、beta、"Resource types and arguments can change during the beta."）。対象リソースは、組織（workspaces / service accounts / WIF issuers と rules）と Managed Agents（agents / environments / vaults / skills）。README には "Set `ANTHROPIC_API_KEY` to an Admin API key" とあり、`organization_id`（Claude Console の組織 ID）も必須。Releases・タグはなく、コミットは 1 件だけ。エントリのタグは「API」アカウント種別と Engineering 部門。**claude.ai の Team プラン（メンバー・コネクタ）の管理については、README にも changelog にも記述がない** |
-| 時間 | Terraform を知らないモバイル・Web 勢に、provider / state / Admin API key / Console 組織の説明をすると 5 分以上かかる。`terraform apply` は 1 行で終わるので、見せ場もない |
-| 対象 | ごく狭い。社内の Claude は Team プラン（claude.ai）。Console の組織と Admin API key を持つ人がいるかは不明で、Managed Agents の利用も確認されていない。モバイル（Flutter）勢には関係しない |
-
-- 参考スコア: 新しさ 5 / 実務への効き 1 / 15 分で話せるか 3 / デモ映え 2 = **11**（trend-scout の 12 から、デモを 1 点下げた）
-  - デモを 2 にした理由: Admin API key は組織全体を操作できる鍵。勉強会のために実組織で workspace を作って消すデモは、権限面でも副作用の面でも勧められない。beta なので、`~> 0.1.0` の書き方が当日までに変わる可能性もある
-- 再評価の条件: 社内のインフラ担当が API の組織を Terraform で管理したいと言い出したら、インフラ分科会向けとして出し直す。全体の勉強会向けには戻さない
-
-### practitioner: チームの Claude Code の道具を plugin にまとめ、リポジトリ単位で配る — **保留**（このままの形では却下相当）
-
-| チェック | 結果 |
-|---|---|
-| 既出 | 過去テーマとは重ならない。ただし **TOP3「許可確認」の構成 3「チームでの配り方」と、題材（hook をチームに配る）が正面から重なる**。backlog の cloud scheduled task 枠のメモ（2.1.335 で cloud session が repo の `.claude/skills` の plugin を読む）とも接している |
-| 根拠 | 下の 3 点。**一番の問題は、きっかけとして挙げた機能が docs と矛盾していること** |
-| 時間 | 3 つのスコープ、marketplace、workspace trust、clone ごとの install を説明するだけで 6〜7 分かかる。デモには private の marketplace リポジトリと clone 2 つが要る。15 分に収めるのは厳しい |
-| 対象 | Claude Code を使う人全員が対象になり得る。ただ、「社内で配りたい skill / hook がもうある」が前提で、それが確認できていない |
-
-**根拠チェックの詳細**
-
-1. **`/plugin install <git アドレス>`（2.1.337）は、現行の docs が否定している。**
-   - changelog 2.1.337（原文で確認）: "Added `/plugin install <git address>` in the terminal: type or paste a `git@`, `https://` or `owner/repo` address to install a plugin and use it right away"
-   - ところが plugins/cli-reference.md の「/plugin in a session」の表には、こう書かれている: "`/plugin install <source>` … Reports a marketplace not found error and installs nothing when the target is a path, URL, or `owner/repo`, even a source you've already added."
-   - つまり docs は 2.1.337 より前の挙動のまま。git アドレスを直接 install したとき、plugin 単体として入るのか、marketplace として登録されるのか、scope を選ぶ画面が出るのかは、**どの一次情報にも書かれていない**。practitioner の「docs 未記載」という報告は、実際には「**docs には逆のことが書かれている**」が正しい。trend-scout が却下側に置いた判断のほうが妥当
-2. **`--scope project` の落とし穴は docs で裏が取れた。ただし practitioner のデモ手順には、さらに穴がある。**
-   - discover-plugins.md: "Committing that entry turns the plugin on for your collaborators but doesn't download it to their machines. Each collaborator also runs `claude plugin install <name>@<marketplace> --scope project` once per clone"（裏付けあり）
-   - **見落とし（デモ手順 4）**: 同じページに、`--marketplace` で marketplace をその場で追加して install する場合について、こう書かれている: "is declared in your user settings even when you pass `--scope project`"。practitioner の手順（`claude plugin install team-helper --marketplace <org>/<repo> --scope project`）では、marketplace がリポジトリの `.claude/settings.json` に入らない。チームメイトの手元には marketplace の情報が届かないので、各自が marketplace を探して追加する羽目になる。リポジトリで配るなら、`claude plugin marketplace add <src> --scope project` を別に実行して、`extraKnownMarketplaces` もコミットする必要がある（plugins/cli-reference.md の例）
-   - settings.md: `extraKnownMarketplaces` は、各自がフォルダを trust するまで効かない（"apply only after each teammate trusts the folder"）
-   - loading.md: "Claude Code fetches a plugin with an external source only when one of these sources sets the plugin to `true`"（user settings / git 管理外の local / `--settings` / managed）。**project の `.claude/settings.json` で `true` にしても、外部ソースの plugin は取得されない**
-3. **もっと単純な配り方が見落とされている。** loading.md には "To share a plugin through a repository, list it under `enabledPlugins` in `.claude/settings.json` or place it under `.claude/skills/`" とある。リポジトリの `.claude/skills/<name>/`（`.claude-plugin/plugin.json` 付き）に置けば、trust した後に install なしで読み込まれる（`@skills-dir`）。ただし制約がある。MCP bundle（`.mcpb`）は読み飛ばされ、background monitor は読み込まれず、MCP サーバーには `.mcp.json` と同じ承認が要る。さらに、managed settings の `strictKnownMarketplaces` / `strictPluginOnlyCustomization` があると、エラーを出さずに読み飛ばされる
-   - なお `claude plugin init` の雛形は、リポジトリではなく `~/.claude/skills/<name>/` に作られる（cli-reference.md: "The command has no flag for another location"）。デモ手順 2 の「init で作ってリポジトリで配る」は、そのままではつながらない
-
-- 参考スコア: 新しさ 2 / 実務への効き 3 / 15 分で話せるか 3 / デモ映え 3 = **11**（practitioner の 14 は甘い）
-  - 新しさを 2 にした理由: 新しい要素は、docs と矛盾する changelog の 1 行だけ。仕組みの大半は既存。根拠のルール上、一次情報同士が食い違っている要素を加点には使えない
-  - 15 分を 3 にした理由: 上の落とし穴（marketplace の宣言先、trust、clone ごとの install、外部ソースの取得条件）を正しく話すと、前提の説明が厚くなる
-  - デモを 3 にした理由: 一番の見せ場（git アドレスを貼るだけで入る）の挙動が docs で保証されていない。リハーサルで動いたとしても、「docs と違う挙動」をデモすることになる
-- **直し方（再提出の条件）**
-  1. 軸を「git アドレスで入る」から「**リポジトリに skill / hook を置いてチームに配る 2 つの方法（`.claude/skills/` に置く / project scope + `extraKnownMarketplaces`）と落とし穴**」に変える。2.1.337 の git アドレスは、docs に反映されるまで触れない
-  2. 社内に配りたい skill / hook が実在することを確認する（無ければ却下）
-  3. TOP3 と同じ回に出すなら、TOP3 の構成 3「チームでの配り方」は「settings.json の deny / hook をコミットする」の 1 枚にとどめ、plugin の話はこちらに寄せる
-  4. Owner 確認事項（Computer use 保留枠）に「managed settings で plugin / marketplace を制限しているか」「claude.ai の Plugins ページ（Team に 11/30 から順次、"rolling out to Team plans, with Enterprise plans to follow"）の方針」を加える
-  - 3 つ揃えば 2/4/4/3 = 13 程度（推測）。TOP3 入りの見込みは薄い
-- 補足（2.1.337 の、この候補に関係する項目で、担当が拾っていないもの）: "Improved plugins installed by `claude plugin install` in another terminal or by a SessionStart hook: an open session can now load them without `/reload-plugins`"、"[VSCode] Changed plugin installs to ask only for required options that have no default"、"Fixed removing a marketplace in `/plugin` turning off its plugins when the removal was refused …"
-
----
-
-## 2. 既出の更新の検証
-
-### 2-1. Flutter 3.50.2（TOP2）
-
-**日付（確定）**
-
-| 版 | タグ（GitHub tags） | stable の公開（releases_linux.json `release_date`） | Dart |
+| 候補 | 仮採点 | critic の採点 | 判定 |
 |---|---|---|---|
-| 3.50.2 | **Dec 4, 2026**（commit 7ba05dd "Update CHANGELOG for 3.50.2"） | **2026-12-05T00:07:12Z**（JST 12/5 09:07） | 3.14.2 |
-| 3.50.1 | Nov 19, 2026（ae9b586） | 2026-11-20T00:24:27Z | 3.14.0 |
-| 3.50.0 | Nov 9, 2026（ab29120） | 2026-11-11T19:05:47Z | 3.14.0 |
+| Remote Control + スマホへの push 通知（practitioner） | 3/3/4/5 = 15 | **2/2/4/4 = 12**（Owner が ON にしていれば 2/4/4/4 = 14、推測） | **保留（条件付き）**。TOP3 には届かない |
+| auto mode の安全チェックがサーバー側の審査に移る（trend-scout） | 4/2/3/2 = 11 | **3/1/2/1 = 7** | **却下**。TOP3 に 1 行足す案も勧めない |
 
-- trend-scout（12/4）と practitioner（12/5）は、どちらも誤りではない。**タグ付けと公開の違い**。3.50.0 を「告知 11/11（タグ 11/9）」と書いた backlog の流儀に合わせて、**「3.50.2（12/5 公開、タグ 12/4）」と書く**ことを推奨する。`flutter upgrade` で手に入るようになったのは公開時刻から（推測。ただし releases_linux.json の current_release stable が 7ba05dd を指していることは確認した）
-- 3.50.1 のタグは 11/19。backlog に 3.50.1 の日付は書かれていないので、訂正は不要
-
-**CHANGELOG の中身（確定）**: stable の CHANGELOG.md の `### [3.50.2]` 節には 8 項目ある。**flutter/191072（gen-l10n が standalone の `material_ui` / `cupertino_ui` を使うアプリで誤った delegate を import する）と、flutter/197400（flutter_tools がリポジトリ URL に埋め込まれた認証情報を保持する）は、どちらも 3.50.2 に入っている。** 残りの 196618 / 195700 / 101591・196529 / 195495 / 195906 / 197799（Dart 3.14.2）も、担当の要約どおり。取得ツールの引用制限のため、critic も原文の一字一句ではなく要約で確認した
-
-**公式 breaking-changes ページ（確定）**: material-ui-and-cupertino-ui.md は 12/7 時点でも "Until [Issue 191072][] ([PR 194500][]) lands in a stable release, you can work around both issues:" のまま。3.50.2 への言及はない。"non-English locales fail at runtime if you use `AppLocalizations.localizationsDelegates`" の記述も残っている。**docs はまだ「未修正」の前提で書かれている**ので、スライドで docs を引用するときは注意
-
-**「実行時の失敗まで直る」と言えるか → 「PR の説明では確認されている。ja は未確認」まで**
-- PR #197319（stable 向け、base は `flutter-3.50-candidate.0`、11/24 マージ）の説明には、"`en`/`es` `AppLocalizations` and `MaterialLocalizations` runtime resolution" を確認したこと、`gen_l10n_test.dart` に `material_ui: ^1.1.0` 向けの integration test を追加したことが書かれている。**英語以外（es）の実行時解決は、PR の説明とテストで裏付けがある。**
-- 一方、Issue #191072 では、11/14 に報告された実行時失敗（he ロケールで "A MaterialLocalizations delegate that supports the he locale was not found."）について、修正後に「直った」と確認したコメントがない。3.50.2 への言及もない
-- practitioner の「CHANGELOG の記述は import の誤りで、実行時の失敗が直ることは PR の説明からの推測」という書き方は、半分だけ正しい。PR の説明そのものに実行時解決の確認が書かれているので、「推測」より強い。ただし **ja で直るかは、どの一次情報にもない**
-- スライドでは「3.50.2 で gen-l10n の修正が入った（PR では es の実行時解決をテストで確認）」までにとどめる。「ja も直る」はリハーサルの結果としてのみ言う
-
-**TOP2 の構成変更案（3.50.1 で ja が失敗 → 3.50.2 で再生成して直る）→ 条件付きで妥当**
-- 妥当な点: 新しさが保たれる（12/5 公開）。回避策 (1) を手で組むより、デモの準備が楽になる。「上げるなら 3.50.2」という持ち帰りがはっきりする
-- 条件:
-  1. **ja が直ることをリハーサルで確認できなければ、元の構成（3.50.1 固定 + 回避策 (1)）に戻す。** 本番で「上げたのに直らない」は最悪の展開
-  2. SDK の切り替え（FVM など）と `flutter gen-l10n` の再実行を、手順に明示する。PR の説明では `pubspec.yaml` が入力として追跡されるが、**Flutter SDK を上げただけで再生成されるかは、一次情報にない**（推測で語らない）
-  3. 修正は「`pubspec.yaml` が `material_ui` / `cupertino_ui` に依存している」ことを手がかりに動く。`flutter pub add material_ui` を実行した後に生成することが前提。テストされているのは `material_ui: ^1.1.0`
-  4. 「踏むもの 3 つ」のうち gen-l10n は「3.50.2 で修正済み、3.50.1 以前の人だけが踏む」に変わるので、話の山は弱くなる。そのぶん、`ambiguous_import` と共通パッケージの major bump に時間を回す
-  5. 回避策 (2) の header（`// ignore_for_file: deprecated_member_use`）について、docs は "Remove this header once you upgrade to a Flutter release that includes the `gen-l10n` fix." と書いている。「3.50.2 に上げたら外す」は docs と合っている。回避策 (1) を残したまま 3.50.2 に上げたときの挙動は未確認
-- 点: **17 据え置き**（新しさ 5 / 実務 4 / 15 分 4 / デモ 4）。デモが楽になるぶんと、山が弱くなるぶんで相殺される
-- 周知: 「3.50 系を使っているなら 3.50.2 へ」は一次情報どおり。#197400 は 3.50.2 で修正済み（確定）。**gen-l10n は「修正が入った」とだけ書き、「ja の実行時失敗が解消」とは書かない**
-
-### 2-2. CocoaPods/Specs（保留 SwiftPM 移行）
-
-- 確定: master の最新は "[Add] BonreeSDK 8.35.2"（Dec 4, 2026、b72c11f、committed by CocoaPodsBot）。12/3 は "[Delete] BeiZiSDK-iOS 5.6.0.2" の 1 件。12/2 は `[Add]` 4 件と、PrimerSDK の `[Deprecate]` 約 20 件。**12/5〜12/7 のコミットはない**
-- 判定: 「**12/4 時点では、trunk 経由の `[Add]` がまだ通っていた**」は事実として扱ってよい（CocoaPodsBot のコミット）。前回の「read-only の可能性」という推測は外れた。trend-scout の訂正は妥当
-- ただし「**今も read-only ではない**」とは言えない。12/5 以降はコミットがないので、12/4 より後に切り替わった可能性は残る（週末なので判断できない）。冒頭の 1 枚は「12/2 予定と言われていたが、少なくとも 12/4 までは新規の公開が通っていた」と書く。告知（blog.cocoapods.org）は今回も確認していない
-- 点: 13 据え置き、保留のまま
-
-### 2-3. Claude Code 2.1.337（12/4）
-
-changelog の原文で、5 項目すべてを確認した。2.1.338 以降の版はない（changelog の先頭）。
-
-| 項目 | 原文 | 判定と影響 |
-|---|---|---|
-| REVIEW.md の読み飛ばし修正 | "Fixed `/code-review` skipping some REVIEW.md rules: past 150,000 bytes, in folders with brackets or parentheses in their name, and sometimes in every folder of a large repository" | 原文どおり。code-review-local.md は今日も "It doesn't read `REVIEW.md`." のままで、食い違いは 6 版目。**TOP1 の「2.1.332 固定・REVIEW.md は使わない」を維持** |
-| fork 後の `/loop` 二重実行 | "Fixed `/loop` and other session-only scheduled tasks running twice after forking a session that is still open" | 原文どおり。**注意: これは「開いているセッションを fork する」話。`/code-review` 自体が "forked subagent" として動く（code-review-local.md）こととは別物。** スライドに「fork」と書くと聴衆が混同するので、**スライドには載せず、リハーサルのメモ（デモ中にセッションを fork しない）にとどめる** |
-| `--allowedTools` 修正 | "Fixed launches stopping when `--allowedTools` or `--tools` held an old tool name or a bare `*`, … (regression in 2.1.333)" | 原文どおり。TOP3 からは既に外しているので影響なし。backlog の「どの書き方かは断定しない」は、「古いツール名、または `*` 単体（2.1.337 で修正）」に更新してよい |
-| `-p` + auto mode で exit 1 | "Changed `claude -p` and SDK runs to end with `is_error: true` and exit 1 when auto mode could not check an action; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to opt out" | 原文どおり。auto mode を `-p` で使っている CI だけが対象。TOP3 では「auto mode が社内で有効なら」の条件付きで 1 行まで。cloud scheduled task が `-p` 相当で動くかは未確認なので、結び付けない |
-| VS Code の許可リクエスト | "[VSCode] Changed permission requests to show soon after you stop using an open menu, not up to 20 seconds later, unless a screen reader is in use" | 原文どおり。**文言は「開いていたメニュー」で、IME への言及はない。** trend-scout の「IME の周知を『2.1.337 以上に上げる』に書き換える」は言い過ぎ。practitioner の「書き換えない」が正しい。周知は「2.1.335 以降は最大 20 秒待てば戻る。new look なら 2.1.336 以上。2.1.337 で関連しそうな変更あり（IME で効くかは未確認）」にとどめる |
-
-担当が拾っていない、TOP3 に関係する項目:
-- "Improved the spacing and wording of permission prompts: shorter for shell commands and plan mode, with the command set apart" → TOP3 のデモを 2.1.337 で撮るなら、**許可確認の画面の見た目が変わっている**。スクリーンショットは撮り直す。デモの版と撮影の版を揃える
-- "Fixed auto mode refusing actions in VS Code, the desktop app's Code tab and background agents when its safety check can't run: Claude now asks you to approve most of them"（auto mode を使う場合だけ関係）
-- "Fixed worktree sessions and subagents refusing commands that name a path or branch such as `tests/eval` or `x/source`"（trend-scout は拾っている。デモには影響しない）
-
-影響のまとめ: **TOP1・TOP3・次点（VS Code 拡張）とも、点は変わらない。** 構成も変えない。
+- 既出の点はどれも変えない。構成やリハーサルのメモだけを直す（下記）
+- **TOP3（18 / 17 / 16）は据え置きを推奨する**
 
 ---
 
-## 3. TOP3 の据え置き可否
+## 1. Remote Control とスマホへの push 通知 — 保留（条件付き）、2/2/4/4 = 12
 
-| 順位 | 候補 | 点 | 判定 |
-|---|---|---|---|
-| 1 | `/code-review` + `/loop` | 18 | **据え置き可。** 2.1.337 の REVIEW.md 修正は方針に影響しない（2.1.332 固定、REVIEW.md は使わない）。「fork で `/loop` が 2 回動く」はリハーサルのメモだけにし、スライドには載せない（forked subagent と混同されるため） |
-| 2 | Flutter 3.50 移行 | 17 | **据え置き可。構成変更は条件付きで可**（上の 2-1。ja が直ることをリハーサルで確認できなければ、元の構成に戻す）。「3.50.0 は使わない」を「3.50.2 を使う」に変えるのは可 |
-| 3 | 許可確認との付き合い方 | 16 | **据え置き可。** 2.1.337 で許可確認の画面の見た目が変わったので、スクリーンショットとデモの版を揃える。plugin 候補と同じ回に出すなら、構成 3「チームでの配り方」は settings.json のコミット 1 枚にとどめる |
+### 既出チェック
+- 過去テーマ・TOP3・backlog とは重ならない。ただし近いものが 3 つある
+  - 却下済み「2.1.337 の skill『Run in background』」: Remote Control 上の機能だが、別の話
+  - 保留「新しい Projects」: Remote Control を使って自分の PC でスレッドを動かす（remote-control.md の比較節）。同じ回に出すなら Projects には触れない（practitioner の指摘どおり）
+  - TOP1 の `/loop`: 「長い作業を見張る」点で近い。practitioner の切り分け（CI を見張る / 離席中に許可確認に答える）でよい
 
-- 入れ替えは不要。新規 2 件はどちらも 11 点。同じ 16 点の VS Code 拡張は、Fix / Resolve の機能自体が変わっていない（2.1.337 でも変更なし）。Backlog MCP は社内の許可待ちのまま
-- 点を変えるべき既出候補はない。参考までに、cloud scheduled task 枠（13）は、loading.md / settings.md で「Anthropic がホストする cloud session は、リポジトリの `extraKnownMarketplaces` を追加しない」と確認できた。backlog の「cloud で repo の `.claude/skills` の plugin を読む」の注記と矛盾はしない。点は据え置き
+### 根拠チェック
+- remote-control.md の記述は、practitioner のメモとほぼ一致した
+  - 原文: "On Team and Enterprise, an Owner must first enable the Remote Control toggle"、"Remote Control is off by default on Team and Enterprise plans"
+  - push 通知は `/config` の "Push when Claude decides" / "Push when actions required" の 2 つ（原文: "there is no per-event configuration"）
+  - `remoteControlAtStartup` は、project / local の設定では `false` だけが効き、`true` は無視される（原文: "It ignores a `true`"）
+  - 原文: "the session transcript ... is stored on Anthropic servers"
+  - API キー・Bedrock / Vertex / Foundry・`ANTHROPIC_BASE_URL` の書き換え・`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` では使えない。Zero Data Retention / HIPAA の組織では Owner も ON にできない
+  - `/plugin` と `/resume` はスマホやブラウザからは使えない
+- **2.1.339 で増えた機能は docs にまだ載っていない。** remote-control.md に folder picker と View live output の記述はない。根拠は changelog だけになる
+- **デモ手順に小さな誤りがある。** `claude --remote-control "demo"`（対話モード）は、起動しただけでは QR を出さない。docs には、QR を見るには `/remote-control` をもう一度実行して状態パネルを開く、とある。スペースキーで QR を出せるのはサーバーモード（`claude remote-control`）のほう。手順はどちらかに直す
+- デモでの落とし穴が docs に 2 つある
+  - 原文 "While you type in the connected terminal, Claude Code skips mobile push notifications"。発表者がターミナルで入力していると push が来ない
+  - 2.1.339 で、入力欄に未送信の文字があると許可確認が待たされるようになった（"Changed permission prompts and questions to wait while you have an unsent message"）。席を離れる前に入力欄を空にしておかないと、許可確認がスマホに届かない可能性がある（推測。リハーサルで確認する）
+
+### 新しさ（practitioner の 3 は甘い → 2）
+- Remote Control の公開は 2026-02-25 ごろ（二次情報: Help Net Security / VentureBeat / TechRadar）。約 9.5 か月前で、評価基準の「1 年以上前から定番 = 1」に近い
+- 12/7 に増えたのは、フォルダ選択・View live output・既定で ON にする前の確認、だけ。**2.1.339 の改善だけでは 15 分にならない。** 話の中身は既存の機能になる
+- 点を残すとすれば「社内でまだ知られていない既存機能」という理由だけ。**2 とする**（推測を含む）
+
+### 実務への効き（3 → 2）
+- Team プランでは既定で OFF。社内の Owner が ON にしているかは未確認。この状態では、参加者のほとんどが手元で試せない
+- 会話の記録が Anthropic のサーバーに保存されることを、社内の情報管理ルール上で許せるか、の確認も要る
+- 12/2 の「Control mobile app access」で、Owner がモバイルアプリの利用を制限している可能性もある
+- 判断は、同じく Owner の判断待ちの Computer use（13）や新しい Projects（13）と揃えて保留にする。Owner が ON にすれば 4（Claude Code を使う全員）
+
+### 15 分で話せるか（4 のまま）
+- 要点は「どこで動くか / つなぎ方 / 通知と安全設定」の 3 つに収まる。前提の説明も短い
+
+### デモ映え（5 → 4）
+- QR を読んでスマホから操作する場面は見栄えがする
+- ただし、スマホ画面の投影、通知の遅れ（iOS の集中モード、Android の電池最適化）、入力中は push が来ないこと、Owner のトグル、と失敗の要因が多い。5 は付けない
+
+### 出し直しの条件
+1. Owner が Remote Control のトグルを ON にしている（または ON にしてよいと判断する）。データの保存先についても了承を得る
+2. 「新機能」としてではなく「既存の機能を実務で使う」形で話す。2.1.339 の folder picker と View live output はスライド 1 枚まで（docs に載っていないことも書く）
+3. 2.1.339 の「既定で ON にする前に確認する」を「もうすぐ自動で ON になる」と言わない（practitioner の注意どおり）
+4. QR の出し方の手順を直し、「入力中は push が来ない」「入力欄を空にしてから離席する」をリハーサルで確認する
+
+条件がそろっても 14 程度（推測）で、TOP3 の 16 には届かない。新ネタが少ない回の予備にする。Owner への確認は、保留中の Computer use / Projects / mobile app access と一緒に行うのが効率的。
 
 ---
 
-## 4. 周知事項の事実確認
+## 2. auto mode の安全チェックがサーバー側の審査に移る — 却下、3/1/2/1 = 7
 
-1. **Claude Sonnet 4.6 が 12/8 に model selector から外れる件 → Team は対象外（確定）。** claude.com/changelog/claude-sonnet-4-6-leaves-the-model-selector（Nov 24）は、対象を Free / Pro / Max / Ultra とし、"Claude Code, Team and Enterprise plans, and the Claude API aren't part of this change." と明記している。**社内向け（Team）の周知は不要。** 個人で Pro / Max を使っている人だけに関係する（その場合、Sonnet 4.6 の会話は Sonnet 5.5 か既定のモデルへ移り、一部の chat・task・scheduled task は自動では切り替わらない）。周知欄に入れるなら「Team は対象外」と書く
-2. **Claude Sonnet 4.5 の retire（11/30）→ 本文を確認した（前回は未取得）。** 対象は Claude API で、"Calls to `claude-sonnet-4-5-20250929` or `claude-sonnet-4-5` return an error"。推奨の移行先は `claude-sonnet-5-5`。Bedrock と Claude Models on Google Cloud（Google managed）は、それぞれ独自のスケジュール。プランや Claude Code への言及はない。「API や CI でモデル ID を固定している人がいるか」という確認事項は維持し、2 つの ID を具体的に書く
-3. Plugins page（11/30）: 一覧の本文によると "rolling out to Team plans, with Enterprise plans to follow"。Owner 確認事項に入れる扱いは妥当
-4. claude.com/changelog に 12/5〜12/7 のエントリはない（12/4 の Inference hooks が最新）。12/9 の Projects 既定 ON について、新しい告知はない
-5. Flutter 3.50.2 の周知: 「#197400 は 3.50.2 で修正（確定）」「gen-l10n の修正が 3.50.2 に入った（確定）。ja の実行時失敗が直るかはリハーサルで確認」と書き分ける
+### 却下の理由（具体的に）
+1. **ほとんどの人は何もしなくてよい、と一次情報に書いてある。** hooks.md「PreToolUse `updatedInput` in auto mode」の原文: "You don't need to change your hook for this denial unless Claude tells you in its reply that auto mode couldn't check the call." さらに "a `command` hook in settings or a plugin's hooks file can change Bash, PowerShell, Monitor, Edit, Write, and NotebookEdit calls without this denial" とある。影響があるのは、それ以外の hook や mod、同じ応答の中で前の呼び出しが書き換えられた場合などに限られる。社内でこれに当たる人はほぼいないと見る（推測。社内で auto mode を使っているかも未確認）
+2. **想定デモが成り立たない可能性が高い。** trend-scout の案「`updatedInput` を返す PreToolUse hook で拒否の文言を見せる」は、settings の command hook で Bash などを書き換えても上の理由で拒否されない。デモに使える再現手順は docs から組めない（trend-scout 自身も hooks.md の該当節を読んでいない）
+3. **新しい部分は changelog の警告 2 行だけ。** サーバー側の審査は v2.1.271 から始まっている（permission-modes.md: 端末の Pro/Max/Ultra/Team は v2.1.271 以上）。内蔵チェックが「いつ終わるか」は docs にも changelog にも書かれていない。新しさは 4 ではなく 3
+4. **gateway の話は社内では当てはまらない可能性が高い。** 社内は claude.ai のログイン（Team）で使っていると見られる（practitioner の推測と同じ）。gateway や proxy を使っていなければ、運用者に依頼する話は不要
+5. **TOP3 と重なる。** TOP3（許可確認との付き合い方）に 1 行足す案も勧めない。TOP3 は「auto mode は社内で有効な場合のみ」という条件付きで、上の 1 の理由から参加者が行動を変える必要もない。足すなら Q&A の想定問答にとどめる
+
+### 根拠チェック
+- permission-modes.md の内容は、trend-scout のメモと一致した（版の要件、`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1`、`CLAUDE_CODE_AUTO_MODE_SERVER=1`、verdict がなければ拒否、gateway が審査を通さなければ Manual mode に切り替える）
+- practitioner の「permission-modes.md に『内蔵チェックが終わる』という記述も日付もない」も正しい。**docs が書いているのは「審査をサーバーに任せられる」ことで、「終わる」という言葉は changelog の警告文にしかない**
+- 周知の扱い: auto mode を使っている人が警告を見て驚かないよう、「何もしなくてよい（hooks.md による）。日付は未発表」の 1 行を周知するかはリード判断。勉強会ネタにはしない
 
 ---
 
-## 5. 取得できなかった URL / 一部だけ確認したもの
+## 3. 既出候補への 2.1.339 の影響（両メモと changelog を照合）
 
-- 取得に失敗した URL: **なし**（今回 critic が試した URL は、すべて取得できた）
-- 今回は試していないもの: workspaceupdates.googleblog.com、github.blog、blog.cocoapods.org など、前回までに ENOTFOUND だったドメイン。platform.claude.com のリリースノートと Terraform の docs / Registry（https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform 、https://registry.terraform.io/providers/anthropics/anthropic/latest ）
-- 一部だけ確認したもの:
-  - https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.337 は全文が範囲内）
-  - https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 10 万字。3.50.2 節は範囲内。引用制限のため要約で受け取った）
-  - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字。3.50.0〜3.50.2 は範囲内）
-  - https://code.claude.com/docs/en/plugins/cli-reference.md （冒頭〜`plugin uninstall` と、3 万字目以降。その間の一部、`plugin enable` から `plugin details` あたりは読んでいない）
-- 未確認のこと: 2.1.337 で git アドレスを直接 install したときの実際の挙動。Flutter 3.50.2 で ja ロケールが実際に動くか。CocoaPods の 12/5 以降の状態。社内に配りたい skill / hook があるか
+両メモが引用している 2.1.339 の文言は、すべて changelog の原文と一致した。2.1.338 の節は、確認できた範囲（changelog の先頭 10 万字。2.1.339 の次はすぐ 2.1.337）にはない。
 
-## 参照した一次情報 URL
+### TOP1 `/code-review` + `/loop` — 18 のまま。構成は変えない
+- "Fixed `/code-review` showing "Invalid tool parameters" ... when one had a label that was too long" は原文と一致。2.1.332 で起きるかは書かれていない（推測）。リハーサルで出たら撮り直す。スライドには載せない
+- "Fixed recurring scheduled tasks skipping a run after a resume or restart, and firing extra times on `*/11` and `*/55` minute schedules" も一致。`/loop` が対象かは文面から断定できない、という両メモの判断は正しい。「resume を挟まない」「`*/11`・`*/55` を使わない」をリハーサルのメモに入れる
+- 補足（推測）: 2.1.332 に固定してから、`/code-review` と `/loop` まわりの修正が版ごとに積み上がっている（2.1.333〜2.1.339）。発表日が決まったら、その時点の最新版で REVIEW.md を使わずにリハーサルし直す、という選択肢も検討する価値がある。docs（code-review-local.md）が今も「REVIEW.md を読まない」かは今回は確認していない
 
-- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md
-- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
-- https://github.com/flutter/flutter/tags
-- https://github.com/flutter/flutter/pull/197319
-- https://github.com/flutter/flutter/issues/191072
-- https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/release/breaking-changes/material-ui-and-cupertino-ui.md
-- https://code.claude.com/docs/en/changelog
-- https://code.claude.com/docs/en/code-review-local.md
-- https://code.claude.com/docs/en/discover-plugins.md
-- https://code.claude.com/docs/en/plugins/cli-reference.md
-- https://code.claude.com/docs/en/plugins/loading.md
-- https://code.claude.com/docs/en/settings.md
-- https://github.com/anthropics/terraform-provider-anthropic
-- https://claude.com/changelog/manage-claude-platform-with-terraform
-- https://claude.com/changelog
-- https://claude.com/changelog/claude-sonnet-4-6-leaves-the-model-selector
-- https://claude.com/changelog/claude-sonnet-4-5-retired
-- https://github.com/CocoaPods/Specs/commits/master
+### TOP3 許可確認との付き合い方 — 16 のまま。デモのメモを 1 行足す
+- "Changed permission prompts and questions to wait while you have an unsent message: send, clear or stash it (Ctrl+S) to answer" は原文と一致。デモでは許可確認が出る前に入力欄を空にしておく。2.1.337 に続いて許可確認の挙動が変わったので、スクリーンショットとデモの版を揃える方針を続ける
+- Windows の temp パス（8.3 形式の短い名前が長い名前に変わる）と、HTTP hooks + sandbox + 社内 proxy で `sandbox.network.allowedDomains` が必要になる件: どちらも該当する人だけの話。構成 3 に入れるなら脚注 1 行
+- "Removed auto mode's one-time question before its first read outside the working directories; `permissions.blockReadsOutsideWorkingDirectories` still blocks such reads": auto mode に触れる場合だけ 1 行
+- auto mode のサーバー側審査の件は入れない（上の 2 を参照）
+
+### 次点 VS Code 拡張 Fix / Resolve — 16 のまま。デモの版の条件を強める
+- "[VSCode] Fixed both sides of a merge conflict being lost from the file when Claude reads it while VS Code's merge editor is open" は原文と一致。Resolve Merge Conflicts のボタンは「競合ファイルのエディタツールバー、または Source Control の Merge Changes」にある（vs-code.md）。merge editor を開いたまま使う流れになりやすいので、**デモは 2.1.339 以上を必須にする**のが安全（「勧める」ではなく「必須」に。理由は推測を含む）
+- **new look の docs との食い違いは確認した。** vs-code.md の設定表は今も `newLook` が既定 `false` で、「新規インストールでは既定」という記述はない（"Requires a window reload and Claude Code v2.1.333 or later"）。「既定で new look」と言うなら「新規インストールのみ、changelog による」と限定する、という trend-scout の書き方でよい
+- suggested tasks と Find は vs-code.md に記述がない（あるのは suggested prompts / `promptSuggestions` で、別物の可能性が高い）。紹介するならスライド 1 枚まで、docs 未掲載と書く
+- 提案 diff の修正と「最初の 0.5 秒のクリックを無視する」修正で、デモは安定する方向に変わった。ただし Fix / Resolve の機能自体は変わっていないので、点は上げない
+- ターミナルの日本語 IME の修正（"Fixed text that you paste, dictate or type in Japanese ... at a permission prompt being lost"）には [VSCode] タグがない。VS Code の IME の周知（「最大 20 秒待てば受け付ける」）は書き換えない、という両メモの判断に同意する
+
+### 保留 plugin 配布 — 11 のまま。落とし穴を 1 つ足す
+- "Changed `/plugin install <name>@<marketplace>` to install at user scope right away when you type it, instead of opening the details screen" は原文と一致
+- **docs は追いついていない。** discover-plugins.md は今も "In a session, this command doesn't install right away: it opens the `/plugin` panel on that plugin's details so you can review it and choose a scope first." のまま。changelog と食い違っている
+- 一方で、practitioner の「project scope で入れるなら `claude plugin install ... --scope project`」は docs（"Install from your shell": user scope が既定、`--scope project` で変えられる）と一致する
+- この変更で、セッションの中から `/plugin install` すると黙って user scope に入るようになった。「リポジトリで配る」軸とは逆向きで、案にとってはむしろ不利になる。点は上げない。出し直す場合は、セッション内の `/plugin install` をデモに使わず、シェルの `--scope project` か `.claude/skills/<name>/` を軸にする（前回の条件どおり）
+- "Changed open sessions to load newly installed plugins on their own" で `/reload-plugins` が要らなくなった。ただし docs の "Install from your shell" は今も「次に起動したとき、または `/reload-plugins` で読み込む」と書いている（ここも食い違い）
+
+### その他
+- cloud scheduled task（保留 13）: PR 起点の実行で PR の取得を再試行するようになった、clone 失敗時のエラーで SSO・IP 許可リスト・GitHub 接続の不足を示すようになった。どちらも原文と一致。点は変えない
+- Computer use: 2.1.339 の "macOS: Changed computer use to require macOS 14 or later ..." は Claude Code 側の computer use の話。backlog の Computer use（claude.ai の Team 向け beta、「Claude Code 非対応」）とは別物の可能性が高く、混同しない、という trend-scout の注意に同意する
+
+---
+
+## 4. TOP3 の顔ぶれ — 据え置きを推奨（18 / 17 / 16）
+
+- 新規の 2 件は 12 と 7。どちらも 16 に届かない
+- 2.1.339 で点が動く既出候補はない。VS Code 拡張（16）はデモが安定する方向に変わったが、新しさも実務への効きも変わっていないので、TOP3（16）と同点のまま次点にする前回の判断を続ける
+- TOP2（Flutter）: practitioner によると、Issue #191072 は bot が自動ロックした（今回 critic は確認していない）。ja で直るかはリハーサルでしか確かめられない、という前回の条件はそのまま
+
+---
+
+## 取得できなかった・一部だけ確認した URL
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.339 の節は全部確認。2.1.338 がないことは、その範囲内でのみ確認）
+- https://code.claude.com/docs/en/permission-modes.md （先頭 10 万字。Team で auto mode を使う要件の後半は未読）
+- https://code.claude.com/docs/en/vs-code.md （先頭 10 万字。merge editor の記述は見つからず。後半は未読）
+- https://code.claude.com/docs/en/errors.md （先頭 10 万字のみ。"hook changed input after review" の項目本文は範囲外で未確認）
+- https://code.claude.com/docs/en/hooks.md （10 万〜20 万字の範囲のみ。該当節は確認済み）
+- Remote Control の公開日は二次情報のみで確認した（https://www.helpnetsecurity.com/2026/02/25/anthropic-remote-control-claude-code-feature/ 、https://venturebeat.com/orchestration/anthropic-just-released-a-mobile-version-of-claude-code-called-remote 、https://www.techradar.com/pro/anthropic-reveals-remote-control-a-mobile-version-of-claude-code-to-keep-you-productive-on-the-move 。いずれも検索結果の要約のみで、本文は開いていない）。公式の公開告知は今回は確認していない
+- 今回は確認していないもの: code-review-local.md（REVIEW.md の記述が今も同じか）、flutter/flutter#191072 のロック状態
+
+## 運用メモ
+- 今回もツールを使うたびに PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。確認作業には影響していない
