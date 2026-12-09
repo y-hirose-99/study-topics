@@ -1,114 +1,82 @@
-# practitioner 調査メモ（2026-12-08 JST 実行）
+# practitioner 調査メモ（2026-12-09 JST 実行）
 
-- 対象期間: reports/2026-12-07.md（12/7 実行）の後から今回まで（約 1 日分）
+- 対象期間: reports/2026-12-08.md の後から今回まで（12/8〜12/9）
 - 観点: 社内の実務で明日から試せるか。デモを 30 分で準備できるか。参加者の半数以上が触る技術か
-- 結論: **新規 1 件（条件付き）。既出の更新は 6 件。** 今回の一次情報はほぼ Claude Code 2.1.339（12/7）だけ。Flutter・gh・Backlog MCP・GitHub MCP・runner-images に新しいリリースや告知はない。**目立った新ネタは少ない**
+- 結論: **新規なし。既出の更新は 5 件。** 新しい一次情報は Claude Code 2.1.340（12/8）と claude.com/changelog の 12/7〜12/8 の項目だけ。Flutter・gh・Backlog MCP・GitHub MCP・runner-images には新しいリリースも告知もない。2.1.340 は修正と挙動変更が中心で、15 分枠の新しい軸になる機能はなかった
 
 ---
 
 ## 新規候補
 
-### 1. 席を離れても Claude Code の作業を止めない: Remote Control とスマホへの push 通知
-
-- **概要**: 手元で動いている Claude Code のセッションを、claude.ai/code や Claude のスマホアプリから続けて操作する機能。実行はずっと手元のマシンで行われるので、ローカルのファイル・MCP サーバー・設定はそのまま使える。`/config` で「Push when actions required」を ON にすると、許可確認や質問が出たときにスマホに通知が届く。長いビルドやテストを待つ間に席を離れても、許可確認で止まったままにならない。機能自体は以前からある。2.1.339（12/7）で、新規セッションのフォルダ選択（claude.ai/code から、`claude remote-control` を起動したフォルダの下位フォルダを選べる）と、実行中コマンドの「View live output」が追加された。あわせて「既定で ON にする前にターミナルで確認する」挙動に変わった
-- **公開日**: 2.1.339 は 2026-12-07。Remote Control 自体は以前からある機能（docs に v2.1.200 などの記述あり）
-- **参加者が持ち帰れるもの**: 「`/remote-control` を実行して QR を読み、`/config` で push を ON にする」の 2 手順で、許可待ちで止まったセッションをスマホから再開できる
-- **根拠 URL**（取得・確認済み）:
-  - https://code.claude.com/docs/en/remote-control.md （要件: "On Team and Enterprise, an Owner must first enable the Remote Control toggle in Claude Code admin settings"。トラブルシューティングにも "Remote Control is off by default on Team and Enterprise plans" とある。起動方法は `claude remote-control`（server mode）/ `claude --remote-control` / `/remote-control`（VS Code・Desktop でも可）。push は `/config` の "Push when Claude decides" / "Push when actions required"。接続は外向き HTTPS のみで受信ポートは開かない。接続中の会話は Anthropic のサーバーに保存される。API キー・Bedrock・Vertex・Foundry・`ANTHROPIC_BASE_URL` を書き換えた環境・`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定した環境では使えない。Owner が有効化できる「Trusted Devices」がある。`/plugin` や `/resume` はスマホやブラウザからは使えない）
-  - https://code.claude.com/docs/en/changelog （2.1.339、2026-12-07: "Added View live output to running commands in Remote Control sessions"、"[Remote Control] Added a folder picker for new sessions at claude.ai/code ... (requires Claude Code v2.1.334 or later)"、"Changed Remote Control to ask in the terminal before it turns on by default; admins can still turn it on with `remoteControlAtStartup`"、"Changed how `disableRemoteControl` is read"、"Remote Control: Fixed Changes and Create PR using the default branch instead of the branch the session's worktree was made from"）
-- **仮採点**: 新しさ 3 / 実務への効き 3 / 15 分で話せるか 4 / デモ映え 5 = **15**（Owner がトグルを ON にしていない場合は 13 程度。推測）
-  - 新しさ 3: 新しいのは 12/7 の改善だけで、機能の中心は以前からある
-  - 実務 3: Claude Code を使う全員に効く。ただし Team では Owner が有効化しない限り OFF。社内の状態は未確認
-  - 15 分 4: 要点は「どこで動くか（手元）」「つなぎ方」「通知と安全設定」の 3 つに収まる
-  - デモ映え 5: ターミナルの QR をスマホで読み、スマホから指示を送ってターミナル側が動く様子をスクリーンに映せる。許可確認の push が届く場面もそのまま見せられる
-- **15 分構成案**:
-  1. （4 分）Remote Control とは何か: 実行は手元のマシン、スマホやブラウザは「窓」。cloud session とは違う（docs の比較表 1 枚）。外向き HTTPS だけで動くこと、会話が Anthropic のサーバーに保存されることを最初に言う
-  2. （7 分）デモ: Flutter 以外の小さなリポジトリで `claude --remote-control "demo"` → QR をスマホで読む → スマホからテスト実行を頼む → 許可確認の push がスマホに届く → スマホで許可 → ターミナル側で処理が進む。時間があれば claude.ai/code の diff ペインを見せる
-  3. （4 分）実務で使うときの注意: Team は Owner のトグルが必要。リポジトリの `.claude/settings.json` で `remoteControlAtStartup: false` は効くが `true` は無視される（チームで一斉に ON にはできない）。PC がスリープすると止まる。SSH 先では tmux を使う。`/plugin` などはスマホから使えない。Trusted Devices（Owner が ON にすると生体認証が必要）
-- **30 分で準備できるデモ手順**:
-  1. Owner に Remote Control のトグルが ON か確認する（OFF なら、このネタは Owner の判断待ち）
-  2. Claude Code を 2.1.339 にする（View live output とフォルダ選択を見せる場合。基本機能だけなら既存の版でも可）
-  3. スマホに Claude アプリを入れ、ターミナルと同じアカウント・組織でログインする。`/config` で "Push when actions required" を ON にする
-  4. デモ用リポジトリ（テストが 1〜2 分で終わるもの）で `claude --remote-control "demo"` を起動し、QR から接続できることを確認する
-  5. 許可確認が出る操作（例: テストコマンド）を allow に入れずにおき、push が届くことを確認する。iOS の集中モードは OFF にしておく
-  6. 投影用に、スマホの画面をミラーリングする手段を用意する
-- **社内で前提となる条件**:
-  - **Team の Owner が Claude Code の管理画面で Remote Control を ON にしていること**（既定は OFF）
-  - claude.ai のログインで使っていること（API キー・LLM ゲートウェイ・Bedrock などでは使えない）
-  - 会話内容が Anthropic のサーバーに保存されることを社内の情報管理ルール上許容できるか（推測で可否を言わない。Owner に確認）
-- **懸念点**:
-  - 2.1.339 の「既定で ON にする前にターミナルで確認する」は changelog の記述だけ。docs には「一度だけの確認ダイアログ」の記述はあるが、「既定で ON になる」予定の有無は書かれていない。**「もうすぐ自動で ON になる」とは言わない**
-  - 保留中の「新しい Projects」は、Remote Control を使って自分の PC でスレッドを動かす。同じ回に出すなら Projects 側は触れない（Projects は Owner 判断待ちで保留のまま）
-  - TOP1 の `/loop` とは「長い作業を見張る」点で近い。`/loop` は CI を見張る、Remote Control は人が離席している間に許可確認に答える、で切り分ける
-  - 通知の上限設定や、通知を受けたスマホから操作できる範囲は docs の記述まで。社内の MDM でスマホアプリの使用が制限されていないかも確認が必要（12/2 の「Control mobile app access」で Owner がモバイルアクセスを制限できる）
+**新規なし。** 検討したが候補にしなかったものは末尾の「見送り」に書いた。
 
 ---
 
-## 既出の更新（Claude Code 2.1.339、12/7）
+## 既出候補の更新（Claude Code 2.1.340、12/8）
 
-根拠はすべて https://code.claude.com/docs/en/changelog の 2.1.339 節（2.1.338 は出ていない）。
+根拠はすべて https://code.claude.com/docs/en/changelog の 2.1.340 節（2026-12-08）。2.1.338 は今回も見当たらない。
 
-### A. TOP1「`/code-review` + `/loop`」
+### A. TOP3「許可確認との付き合い方」: デモと説明に影響あり
 
-- "Fixed `/code-review` showing "Invalid tool parameters" instead of accepting its findings when one had a label that was too long" → 2.1.332 固定のデモでは、まれにこのエラーが出る可能性がある（推測）。リハーサルで出たら撮り直す
-- "Fixed recurring scheduled tasks skipping a run after a resume or restart, and firing extra times on `*/11` and `*/55` minute schedules" → `/loop` が含まれるかは changelog からは断定できない。**デモ中にセッションを resume しない、`*/11` のような間隔は使わない**（リハーサルメモのみ）
-- デモ方針（2.1.332 固定、REVIEW.md 不使用、ターミナルで実施）は変えない
+- **"Changed accept edits mode to ask before every `mv`; headless, background and scheduled runs in that mode now need an allow rule such as `Bash(mv *)`"**
+  - 一方で permission-modes.md（今回取得）は今も「`acceptEdits` mode auto-approves common filesystem Bash commands: `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, and `sed`」のまま。**changelog と docs が食い違っている。**
+  - 発表への影響: 「Accept edits なら `mv` は聞かれない」とは言わない。2.1.340 以上でデモするなら、Accept edits で `mv` の確認が出る場面を「allow ルールを書く理由」の実例として使える（推測。リハーサルで確認）
+  - `claude -p` などの無人実行を Accept edits で動かしている人は、`Bash(mv *)` を allow に入れないと止まる。構成 1 の「無人実行で deny/allow を書く理由」に 1 行足せる
+- "Changed auto mode to block browser and simulator actions from MCP servers, such as Playwright clicks, when its safety check flags them, even if a rule allows them" → allow ルールより auto mode の安全チェックが優先される例。auto mode は社内で有効な場合のみ扱う方針なので、想定問答のみ
+- "Fixed auto mode refusing many actions that one of your hooks had changed" → 12/8 に却下した「auto mode のサーバー側審査」の件に関係する修正。却下判断は変えない（hooks.md の記述どおり、ほとんどの hook は変更不要）
+- "Fixed Ctrl+C and Ctrl+D doing nothing at some prompts" → デモ中の中断操作が安定する。リハーサルメモのみ
+- Windows: "Changed how Bash commands treat backslashes, to match Git Bash; check skills and instructions for commands with two backslashes in a row" → Windows で skill を配っている人向け。脚注 1 行まで
 
-### B. TOP2「Flutter 3.50 移行」
+### B. 保留「cloud scheduled task の One-time / Custom」
 
-- stable の CHANGELOG の最新は 3.50.2 のまま（3.50.3 はない）
-- Issue #191072 は 11/23 に PR #194500 でクローズ済み。12/7 に bot が自動ロックした。**ja などで直ったという確認コメントは見当たらない**（最後の非英語ロケールの報告は 11/14 のヘブライ語。折りたたまれた 1 件は未確認）。ロックされたので、今後この issue で確認が増えることはない → **ja の確認は社内のリハーサルでしかできない**（前回の条件どおり）
-- breaking-changes ページは今回は確認していない
+- 上の `mv` の変更: "scheduled runs in that mode now need an allow rule such as `Bash(mv *)`" → scheduled task を Accept edits で動かす場合は allow ルールが必要（cloud scheduled task も含むかは文面から断定できない）
+- "Improved cloud scheduled tasks: if nobody answers when Claude asks to open a web page, it now searches for the page instead"
+- "[Claude Code on the web] Fixed scheduled tasks for draft pull requests often not running, and one-time tasks missing from the Scheduled tasks page while they run" → **One-time のデモ（実行中に一覧に出ない）と、draft PR 起点のデモの失敗要因が減った**
+- "[Claude Code on the web] Improved scheduled tasks that can't run because GitHub isn't connected: their page now usually says so" → 12/8 の clone 失敗時の原因表示と合わせ、デモ前の切り分けが楽になる
+- 保留条件（Owner の Scheduled tasks トグル、Cloud sessions、GitHub App）は変わらない
 
-### C. TOP3「許可確認との付き合い方」
+### C. 保留「Remote Control とスマホへの push 通知」
 
-- "Changed permission prompts and questions to wait while you have an unsent message: send, clear or stash it (Ctrl+S) to answer" → **デモでは許可確認が出る前に入力欄を空にしておく**。入力中だと確認が出てこない（2.1.339 以上で）。スクリーンショットとデモの版を揃える方針に 1 行追加
-- "Fixed text that you paste, dictate or type in Japanese, Chinese or Korean at a permission prompt being lost: it now goes to your message" → ターミナルの話。VS Code の IME 周知（「最大 20 秒待てば受け付ける」）とは別の不具合なので、周知文は書き換えない
-- "Removed auto mode's one-time question before its first read outside the working directories; `permissions.blockReadsOutsideWorkingDirectories` still blocks such reads" → auto mode を紹介する場合、作業ディレクトリ外の読み取りを止めたいなら設定で止める、の 1 行に使える
-- "Added a warning that auto mode's built-in safety check is ending ..." と、hook で tool input を書き換えている場合の警告 → permission-modes.md には「built-in の安全チェックが終わる」記述も日付もない（server-side classifier review の節があるだけ）。**docs に載るまで紹介しない。** auto mode を社内で使っている人向けの周知候補（リード判断）
-- Windows: "`%TEMP%` が短い名前（8.3）の環境で temp パスが長い名前になる。短いパスを書いた hook と permission rules は長いパスに直す" → Windows でルールを書いている人だけ関係
-- HTTP hooks を Bash sandbox ON・社内プロキシ環境で使う場合、`sandbox.network.allowedDomains` に hook の送信先を書く必要がある（変更）
+- "Fixed a message you type at startup being taken as your answer to the question about Remote Control" → 2.1.339 の「既定で ON にする前にターミナルで確認する」質問に、起動直後の入力が答えとして取られていた。**デモでは起動直後に何も打たない**（2.1.339 で再現する場合）
+- "Changed Remote Control to stop when the computer signs in to a different account" → 個人アカウントと会社の Team を切り替える人は接続が切れる
+- "[Remote Control] Fixed sessions seeming stuck while they wait for an answer that you can only give on your computer; they now say so" → スマホから見て「止まって見える」理由が表示される。デモで説明しやすくなる
+- "Remote Control: Fixed messages being lost when Claude Code closed or restarted before Claude had read them"
+- 出し直し条件（Owner ON + データ保存の了承 など）は変わらない。点は据え置きでよいと考える
 
-### D. 次点「VS Code 拡張 Fix / Resolve」
+### D. 保留「チームの Claude Code の道具をリポジトリで配る」
 
-- "[VSCode] Fixed both sides of a merge conflict being lost from the file when Claude reads it while VS Code's merge editor is open" → **Resolve Merge Conflicts のデモに直結する。** 2.1.339 未満でデモするなら、merge editor を開いたまま Claude に読ませない。できれば 2.1.339 以上でリハーサルする
-- "[VSCode] Changed new installs to start in the panel's new look; to go back, turn off `claudeCode.newLook`" → 新しく入れた人は new look になる。スクリーンショットを new look で撮るか、旧 look と明記する
-- new look の追加機能: suggested tasks（Claude が次の作業を提案し、ワンクリックで新しいセッションを開始）、チャット内検索（Ctrl+F / Cmd+F）、セッション一覧の本文検索、MCP サーバーの入力フォーム。デモ映えはあるが、Fix / Resolve の中身は変わっていない。スライド 1 枚までの補足
-- 修正: "accepting one change also marked others with the same text as accepted, and, in the new look, closing the tab declined the edit"、"permission prompts ignoring clicks in their first half second" → 提案 diff のデモが安定する
-- 点は据え置きでよいと考える（Fix / Resolve の機能自体の変化なし）
+- "Changed skills, commands, and agents from a project or plugin to not load if the frontmatter at the top of their file is over 64 KB; `/status` names the file" → 落とし穴として 1 行。通常の skill では当たらない（推測）
+- "Fixed some plugins being turned off by an update (regression in 2.1.339)" → **2.1.339 で plugin のリハーサルをしていたなら 2.1.340 でやり直す**
+- "Added warnings when a plugin that your organization set up can't be installed"
+- "Changed plugin downloads to fail when git can't apply an address rewrite (`insteadOf`) from your git template" → 社内で `insteadOf` を使っている人のみ関係
+- 出し直し条件は変わらない
 
-### E. 保留「チームの Claude Code の道具をリポジトリで配る」
+### E. 次点「VS Code 拡張 Fix / Resolve」
 
-- "Changed `/plugin install <name>@<marketplace>` to install at user scope right away when you type it, instead of opening the details screen" → **`/plugin install` で入れるとすぐ user scope に入る。project scope で入れたいなら CLI の `claude plugin install ... --scope project` を使う**、を落とし穴に追加
-- "Changed open sessions to load newly installed plugins on their own, instead of asking or waiting for `/reload-plugins`" → デモで `/reload-plugins` が不要になる
-- "Changed edits to a plugin loaded from a local marketplace folder to ask first in default and accept edits modes"
-- 出し直し条件（`.claude/skills` を軸に、社内に配る skill / hook が実在、など）は変わらない
+- "[VSCode] Fixed typed text being lost and clicks being ignored in the chat panel, and keyboard shortcuts acting on the open file after you answer a prompt" → **許可確認に答えた直後のショートカットが開いているファイルに効いてしまう不具合**の修正。Fix / Resolve のデモ中の誤操作の要因が減る。デモは 2.1.340 以上を推奨（Resolve は前回どおり 2.1.339 以上必須）
+- "[VSCode] Improved the start screen in the new look: recent sessions now show which one needs your input"、"[VSCode] Fixed suggested tasks starting in your default mode instead of the one their session uses" → new look の補足スライド 1 枚に入る程度
+- Fix / Resolve の機能自体は変わっていない。点は据え置きでよいと考える
 
-### F. 保留「cloud scheduled task の One-time / Custom」
+### TOP1「`/code-review` + `/loop`」・TOP2「Flutter 3.50 移行」
 
-- "Fixed some scheduled task runs triggered by a new pull request failing to start when the pull request couldn't yet be fetched from GitHub; the fetch is now retried" → PR 起点のデモの失敗要因が 1 つ減った
-- "Improved the error when a cloud session can't clone a GitHub repository: it can now name single sign-on, an IP allow list or a missing GitHub connection as the cause" → 社内 GitHub に SSO や IP 制限があれば、デモ前の切り分けに使える
+- TOP1: 2.1.340 に `/code-review` と `/loop` を名指しした項目はない。"Fixed Claude Code hanging when git doesn't respond, such as when you quit, resume a session or use a worktree" はデモの安定に効く可能性がある（推測）。2.1.332 固定の方針は変えない
+- TOP2: stable は 3.50.2（12/5 公開）のまま、beta は 3.51.0-0.3.pre（12/2）のまま（releases_linux.json で確認）。3.50.3 はない。ja で直るかは引き続き社内リハーサル待ち
 
 ### その他（変化なし）
 
-- gh: v2.106.1（12/4）が最新のまま。`gh event listen` は preview → 保留のまま
-- Backlog MCP Server: v0.24.2（12/3）が最新のまま
-- GitHub MCP Server: v2.3.0（11/24）が最新のまま（Skills over MCP / Dependabot は保留のまま）
+- gh: v2.106.1（12/4）が最新。`gh event` は preview のまま
+- Backlog MCP Server: v0.24.2（12/3）が最新
+- GitHub MCP Server: v2.3.0（11/24）が最新
 - runner-images: Announcement の最新は #15456（12/3）のまま
-- claude.com/changelog: 12/4（Inference hooks のファイル検査）以降の新しい項目はない
-- CocoaPods/Specs: 12/7 付けで `[Deprecate] ASATools ...` が 7 件コミットされた。`[Add]` の最新は 12/4 のまま。**deprecate が read-only の下でも許されるのかは一次情報で確認していないので、read-only になったかどうかは断定できない**
 
 ---
 
 ## 周知候補（勉強会ネタではない、リード判断用）
 
-いずれも 2.1.339 の changelog のみが根拠。
-
-- **アカウントの取り違え防止**: 会話が開始時と違うアカウントや組織で続く前に、ターミナルで確認が出るようになった（"exit, change login or continue in a copy"）。個人の Pro / Max と会社の Team を使い分けている人に関係する。`CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` で無効化できるが、会社では無効化を勧めない（推測）
-- **auto mode の built-in safety check 終了の警告**: Anthropic に直接、またはゲートウェイ経由で接続していて、server-side check を受けないセッションで警告が出る。docs には日付も詳細もない。auto mode を使っている人が警告を見て驚かないよう、「docs 未掲載、詳細待ち」として周知するかはリード判断
-- **CRLF / LF 混在ファイルの改行が全行書き換えられる不具合の修正**（"Fixed Edit rewriting every line ending in files that mix CRLF and LF"）: Windows 混在のリポジトリで差分が膨らんでいた人は 2.1.339 に上げる
-- **Linux の起動要件の変更**（インフラ担当向け）: 全プラットフォームのバイナリが AOT コンパイルになり、Linux / macOS では stack limit 540 KB 以上が必要。Linux では `vm.overcommit_memory=2`、`ulimit -d` 7 GB 未満の一部、Rosetta 上の x64 で起動しない可能性がある。サーバーや CI で Claude Code を動かしている場合は更新前に確認
-- **worktree が作業中に消える不具合の修正**: "Fixed worktrees being removed although work had just been saved in them ..."
+- **Accept edits で `mv` が毎回確認になる（2.1.340）**: Accept edits で `claude -p` やスケジュール実行を回している人は `Bash(mv *)` の allow が必要。docs（permission-modes.md）は未更新で食い違っている
+- **Team のログインが切れたら止まる（2.1.340）**: "Changed Claude Code to usually stop when a Team or Enterprise login expires, instead of continuing on a saved Console sign-in" → 個人の Console ログインで黙って課金が続くことがなくなる。Team と個人の Console を併用している人に関係
+- **Mac（Apple silicon）上の Intel Linux コンテナでのクラッシュ修正**: インフラ担当向け
+- **Claude Desktop が 12/17 に 4 つの設定（`chatTabEnabled` など）を受け付けなくなる**: changelog では Gateway の起動時警告として書かれている。gateway を使っていなければ関係ない可能性が高い（推測）
 
 ---
 
@@ -116,33 +84,45 @@
 
 | 候補 | 理由 |
 |---|---|
-| VS Code 拡張の new look（suggested tasks、Find、セッション検索） | 次点の VS Code 拡張候補の更新として扱う。単独では見た目の話が中心 |
-| auto mode の built-in safety check 終了 | docs に記述がなく、何が変わるか説明できない。周知候補へ |
-| Haiku 5.5 が Bedrock / Vertex / Foundry の `/model` に追加 | 社内は Claude Team プランのログインで、Bedrock などは使っていない（推測） |
-| Self-hosted runner の breaking changes | 社内で self-hosted 環境を使っているか不明。使っていなければ無関係 |
-| Mods（`$.model.complete` の `from`） | 一般の利用者向けではなく、前提説明が重い |
+| Claude Tag in Slack GA（12/8）+ GitHub 読み取り専用アクセス（12/7） | 社内のチャットは Google Workspace 側（CLAUDE.md に Slack の記載なし）で、Slack の利用が確認できない。Slack を使っている部署があれば再検討可。根拠: https://claude.com/changelog |
+| `lockedEffortLevel`（managed settings） | 管理者向けで、一般の参加者が持ち帰れるものがない |
+| Intuit QuickBooks plugin（12/8） | 開発業務と無関係 |
+| Usage Policy の暗号解析に関する更新（12/8） | 実務の手順に影響しない |
+| 2.1.340 の `mv` 変更を単独ネタにする | 1 行の挙動変更で 15 分にならない。TOP3 の更新として扱う |
+| VS Code new look のスタート画面改善 | 見た目の改善のみ。次点候補の補足 |
 
 ---
 
 ## 取得できなかった URL
 
-- https://workspaceupdates.googleblog.com/ （ENOTFOUND。再試行 1 回目も失敗。session のネットワーク設定で許可が必要。Gemini / Workspace の 12 月の更新は今回も確認できていない）
-- 前回までに ENOTFOUND だったドメイン（github.blog / docs.github.com / flutter.dev / firebase.google.com / support.google.com / nulab.com / developer.nulab.com / nextjs.org / docs.cloud.google.com / blog.cocoapods.org / modelcontextprotocol.io）は今回は試していない
+- https://workspaceupdates.googleblog.com/ （ENOTFOUND。session のネットワーク設定でこのドメインの許可が必要。Gemini / Workspace の 12 月の更新は今回も確認できていない）
+- 前回までに ENOTFOUND だったドメイン（github.blog / docs.github.com / flutter.dev / firebase.google.com / support.google.com / nulab.com / developer.nulab.com / nextjs.org / docs.cloud.google.com / blog.cocoapods.org / modelcontextprotocol.io / workspace.google.com）は今回は試していない
 
 ## 一部だけ確認したもの
 
-- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.339 の節は全部読めた）
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.340 の節は全部読めた）
+- https://code.claude.com/docs/en/permission-modes.md （先頭 10 万字。Accept edits の節は確認済み）
 - https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 10 万字。最新節は 3.50.2）
-- https://code.claude.com/docs/en/permission-modes.md （全体を 2 回に分けて取得。auto mode の安全チェック終了の記述はなかった）
-- https://github.com/flutter/flutter/issues/191072 （折りたたまれた 1 件は未確認）
+- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字）
+
+## 確認した一次情報
+
+- https://code.claude.com/docs/en/changelog
+- https://code.claude.com/docs/en/permission-modes.md
+- https://claude.com/changelog
+- https://github.com/cli/cli/releases
+- https://github.com/nulab/backlog-mcp-server/releases
+- https://github.com/github/github-mcp-server/releases
+- https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement
+- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md
+- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 
 ## 未確認の事項
 
-- 社内の Team 組織で Remote Control のトグルが ON か（新規候補の前提）
-- 2.1.339 の「既定で ON にする前に確認する」が、今後 Remote Control の既定を ON にする予定を意味するのか（docs に記述なし）
-- 2.1.339 の recurring scheduled tasks の修正に `/loop` が含まれるか
-- CocoaPods trunk で、read-only の下でも `[Deprecate]` が許されるか
-- Flutter 3.50.2 で ja ロケールが実際に動くか（社内のリハーサルでのみ確認可能）
+- 2.1.340 の「scheduled runs」に cloud scheduled task が含まれるか
+- permission-modes.md が `mv` の変更に合わせて更新されるか（現時点では食い違い）
+- 社内に Slack を使っている部署があるか（Claude Tag の前提）
+- 新しい Projects の 12/9 既定 ON の続報（claude.com/changelog に新しい項目なし）
 
 ## 運用メモ
 
