@@ -1,125 +1,164 @@
-# critic 判定メモ（2026-12-09 JST 実行分）
+# critic 判定メモ 2026-12-10（JST）
 
-- 対象: notes/trend-scout.md（新規 1 件 + 既出の更新）、notes/practitioner.md（新規なし + 既出の更新 5 件）
-- critic が今回、原文を取得して確認した一次情報:
-  - https://support.claude.com/en/articles/18672918
-  - https://claude.com/changelog （一覧）
-  - https://claude.com/changelog/claude-projects-beta-team-enterprise
-  - https://claude.com/blog/claude-projects-beta-on-team-and-enterprise
-  - https://claude.com/changelog/claude-tag-in-slack-is-generally-available
-  - https://claude.com/changelog/claude-tag-read-only-github-access
-  - https://claude.com/docs/claude-tag/admins/setup-overview
-  - https://code.claude.com/docs/en/changelog （2.1.340 の節は全文）
-  - https://code.claude.com/docs/en/permission-modes.md （全文。2 回に分けて取得）
-  - https://code.claude.com/docs/en/headless.md
-  - https://code.claude.com/docs/en/routines.md
-- 結論の要約: **新規の Claude Tag は却下。Projects の既定 ON は「12/17 から順次」が現時点の公式情報（周知を差し替える）。2.1.340 の `mv` 変更は TOP3 に 1 行だけ足す。点の変更はなし。TOP3 は 18 / 17 / 16 で据え置き。**
+- 対象: notes/trend-scout.md（新規 2）、notes/practitioner.md（新規 2、うち 1 件は trend-scout と同じ）→ 新規候補は 3 件
+- 結論: **採用可 0 / 条件付き 2（Explore、sandbox は TOP3 に吸収）/ 却下 1（Async tools）**。TOP3（18 / 17 / 16）と次点の点は変えない。新規候補で TOP3 を入れ替える必要はない
+- 確認方法: WebFetch で原文を取得した。ツールの制約で、1 回に引用できるのは 125 字まで。長い bullet は 125 字未満の断片に分けて、原文どおり引用させた
+- **WebFetch の揺れ（practitioner の報告どおり）**: 同じ CHANGELOG を 2 回取得したところ、1 回目は「VS Code の信頼済みフォルダの bullet はない」と返し、2 回目は `[VSCode] Changed chats to start only in folders that you trust...` を原文で返した。2 回目のほうが具体的な原文を返しているので、2 回目を採る。「該当なし」という返答は信用しないこと
 
 ---
 
-## 1. 新規候補「Claude Tag in Slack（12/8 GA）」→ **却下**
+## A. Claude Code 2.1.341 の事実確認
 
-| チェック | 判定 | 内容 |
+### 存在・公開日時
+- GitHub Releases の Atom フィードで確認した。**v2.1.341 は `2026-12-09T20:25:55Z`（JST 2026-12-10 05:25:55）に公開**。公開者は `claude-code-publisher`（GitHub App）。参考までに、v2.1.340 は `2026-12-08T22:05:51Z`（JST 12/9 07:05）
+  - practitioner の「09 Dec 20:25、UTC なら JST 05:25（推測）」は正しかった。推測ではなく確定として扱ってよい
+- raw の CHANGELOG.md（main）には `## 2.1.341` の節があり、その次は `## 2.1.340`
+- code.claude.com/docs/en/changelog の先頭は、今も **2.1.340（December 8, 2026）**。2.1.341 は載っていない（今回取得した先頭 10 万字の範囲）
+- sandboxing.md には "Requires Claude Code v2.1.341 or later." がすでに入っている（docs のほうが changelog ページより先に更新されている）
+
+### 主要な記述（原文と practitioner の要旨の照合）
+| 項目 | 原文（CHANGELOG.md 2.1.341、断片をつないだもの） | practitioner の要旨との違い |
 |---|---|---|
-| 既出 | OK | 過去テーマ・backlog とは重ならない |
-| 根拠 | OK（一次情報） | changelog の個別ページで "Available on Team and Enterprise plans." を確認した。Owner がセットアップする必要がある（"Once a Claude organization Owner sets it up"）。既定で ON かどうかは書かれていない |
-| 時間 | NG | 前提の説明が重い（下表）。15 分のうち半分以上がセットアップ条件の説明になる |
-| 対象 | NG | CLAUDE.md の社内ツールに Slack がない。参加者の大半が使っていない |
+| sandbox の認証情報 | "Changed sandboxed commands to no longer read saved SSH, cloud and similar logins by default; allow one with `sandbox.filesystem.allowRead`, or all with `sandbox.credentials.preset` set to `"none"`" | **changelog はパスを挙げていない**。`~/.ssh` などの一覧は sandboxing.md にある。docs の一覧は `~/.ssh`（`known_hosts`、`allowed_signers`、`*.pub` 最大 100 個を除く）、`~/.aws`、`~/.config/gcloud`、`~/.azure`、`~/.okta`、`~/.vault-token`、`~/.terraform.d/credentials.tfrc.json` / `~/.terraformrc`、`~/.gnupg`、Claude Code のサインイン用トークンファイル。practitioner の「など」は、この一覧の一部を挙げたもの |
+| 誤った permission rule | "Fixed Claude Code sometimes undoing another program's edit to `settings.json`, and deleting mistyped permission rules before it could warn you about them" | 一致する。原文は "invalid" ではなく **"mistyped"**。1 つの bullet に 2 つの修正が入っている点も practitioner の記述どおり |
+| `"defaultMode": "default"` | "Fixed sessions starting in auto mode when `"defaultMode": "default"` is at the top level of your managed or user settings; they now start in manual mode" | 一致する。原文の末尾にある「**manual mode で始まるようになった**」が practitioner のメモにはない |
+| VS Code の信頼済みフォルダ | "[VSCode] Changed chats to start only in folders that you trust, including your home folder" | 一致する。Windows の二重確認は別の bullet（"Windows: Fixed folders that you trusted in VS Code being asked about again in a terminal, and the other way round"） |
+| `claude -p` のアカウント切り替え | "Changed `claude -p` to stop before continuing another account's or API key's session (rolling out). `--allow-account-switch` or `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` lets it continue" | 一致する。**(rolling out)** で、全員に一度に適用されるわけではない |
+| キーヒントの小文字化 | "Changed key hints in dialogs to lower case, such as `enter to confirm`; update any scripts that look for the old text" | 一致する |
+| cloud の定期タスク | "[Claude Code on the web] Fixed recurring scheduled tasks sometimes being skipped when their session couldn't start" | 一致する。これとは別に、ローカル向けの bullet がある: "Fixed scheduled tasks sometimes running in several sessions at once, or not running in a background session that was restarted"（`/loop` が対象かは不明。practitioner の慎重な扱いは妥当） |
+| Xcode / Gradle のテスト | "Fixed failed Xcode, Swift and Android Gradle test runs not being marked as failed when their output was piped through another command" | 一致する。**`flutter test` は挙げられていない**。Flutter の Dart テストが対象になるかは不明（推測では、ネイティブ側のテストを直接実行した場合だけ） |
 
-却下の具体的な理由（setup-overview.md の原文で確認した前提条件）:
-1. **Slack ワークスペースが必要で、さらに Slack のワークスペース管理者が要る。** "Running `@Claude connect` requires a Slack workspace admin; installing the app usually does too." とある。社内に Slack がなければ、デモ環境を作ること自体ができない。
-2. **Claude 組織の Owner がセットアップする必要がある。** さらに **Routines（= cloud scheduled task のトグル）を ON にする必要がある**（"Until it is, Claude answers every mention and DM with a reply that it's unavailable"）。
-3. **Team プランでは、チャンネルでの作業は組織の使用量残高（usage credits）から引かれる。** "on a Team plan nothing runs until credits are loaded" とある。月額の上限は `$2,500` があらかじめ選ばれている。つまり、試すだけでも課金の判断が要る。
-4. 12/7 に追加された GitHub の読み取り専用アクセスも、Admin が Organization settings > Claude Tag で設定するもの。一般の参加者は持ち帰って試せない。
+### practitioner のその他の記述（原文で確認できたもの）
+- "Fixed `/code-review` not following a repository's REVIEW.md in cloud sessions"（確認済み）
+- "Fixed "Always allow" rules being asked for again after you accept a plan in the desktop app or an IDE"（確認済み）
+- "[VSCode] Changed permission prompts and questions to leave the keyboard in the message box, so you can keep typing when one appears"（確認済み）
+- "[VSCode] Fixed pasted text over 50,000 characters being refused: up to about 150 KB is now attached"、"[VSCode] Fixed `@terminal` mentions sending another terminal's output, or none"、"[VSCode] Fixed Claude in the terminal not knowing which file is open until you click in it"（確認済み）
+- telemetry: "Fixed plugins and skills from your claude.ai account not syncing when `DISABLE_TELEMETRY` or `DO_NOT_TRACK` is set or when your editor's telemetry is off in VS Code"（確認済み）
+- "[Claude Code on the web] Added automatic resuming of subagents after a cloud session restarts"（確認済み）
+- "[Remote Control] Added "Compare against" to a session's Changes pane at claude.ai/code"、"[Remote Control] Improved choosing where a new session starts at claude.ai/code"（確認済み）
+- **critic が確認していないもの**: Remote Control の修正 3 件（1 回拒否すると切断 / Stop all tasks 後の再開 / 再接続でタイトルが変わる）と、cloud の「サブエージェントが動いているのに完了と表示される」。照合の質問に入れなかったので、確認できていない。「ない」とは言っていない
 
-- 参考スコア: 新しさ 5 / 実務 1 / 15 分 2 / デモ 1 = **9**（trend-scout の 11 から、15 分とデモを 1 ずつ下げた）
-- 出し直しの条件: 社内に Slack を使う部署や客先との共有チャンネルが実在し、Owner が Routines と usage credits を了承した場合に限る。その場合でも、対象者が一部に限られるので 12 程度の見込み（推測）。
-- Owner への確認事項に入れる必要もない（Slack がない前提なら、聞くことがない）。
-
----
-
-## 2a. 【最重要】新しい Projects の Team での既定 ON 日 → **現時点の公式情報は「2026-12-17 から順次」**
-
-原文の確認結果（12/9 に critic が取得）:
-
-| 一次情報 | 既定 ON 日の記載 |
-|---|---|
-| support.claude.com/en/articles/18672918（"Updated this week"、正確な日付は表示なし） | **"In eligible Team organizations, the new version starts turning on by default December 17, 2026"**、"unless an Owner or Primary Owner keeps it off before then"、"Keep disabled" も "before December 17, 2026"。Chat and Cowork unified は "December 1, 2026" のまま |
-| claude.com/changelog の 11/30 の項目（個別ページ） | **日付の記載なし。** "is now in beta on Team and Enterprise plans." と "An Owner can turn on Projects in Organization settings > Projects." だけ |
-| claude.com/blog/claude-projects-beta-on-team-and-enterprise（11/30 公開） | **現在の本文には日付の記載なし。** "Keep disabled" という語もない。"As the Project coordinator setting rolls out, Owners can turn on projects in Organization settings > Projects." とある |
-
-判定:
-- **日付を書いている一次情報は support 記事だけで、そこには「12/17」とある。** changelog と blog は日付に触れておらず、矛盾もしない。したがって、現時点の公式情報は「12/17 から順次」と判断する。trend-scout の報告は正しい。
-- 前回までの「12/9」の出どころについて: 検索エンジンの要約には、同じ blog の文として "projects start turning on by default December 9 unless an Owner selects Keep disabled" が残っている。しかし現在の blog 本文にはこの文がない。**blog から 12/9 の文が削除され、support 記事は 12/17 に書き換えられた**と見るのが自然（推測。どちらのページにも変更履歴は書かれていない。検索要約は古いキャッシュの可能性があり、根拠には使わない）。
-- 注意: 2.1.340 の changelog にある「Claude Desktop が December 17, 2026 に 4 つの設定を受け付けなくなる」（Gateway 向け）は、日付が同じだけの別件。混同しない。
-
-リードへの提案:
-- 周知の「【今日中】12/9 から既定 ON」は、**「Team の既定 ON は 12/17 から順次に延期された模様（support 記事による）。止めるなら 12/17 より前に Owner が Keep disabled」** に差し替える。
-- 「延期された」と言い切らず、「support 記事の現在の記載では 12/17」と書く。日付がまた動く可能性があるので、12/16 にもう一度確認する。
-- 前回の周知を受けて Owner が既に操作している可能性がある。社内の管理画面で、現在の状態（ON / Keep disabled）を Owner に見てもらう。外からは確認できない。
-- backlog の Projects 行（保留 13）にある「対象 Team 組織で 12/9 から順次既定 ON」「『12/9 に一斉 ON』と言わない」を「12/17」に書き換える。点は 13 のまま（勉強会ネタとしての条件は変わらない）。Computer use の行にある「新 Projects（12/9 既定 ON）」も同様に直す。
+### practitioner が拾っていない、注意すべき bullet（原文）
+- "Changed demo mode (`IS_DEMO`) and background sessions to ask for folder trust"（設定 `projects["<path>"].hasTrustDialogAccepted` を `true` にする旨の断片あり）→ 無人のバックグラウンド実行が信頼確認で止まる可能性がある。TOP1 の「バックグラウンド実行（ターミナル既定）」と同じ意味の "background sessions" かどうかは不明（推測）
+- "Changed claude.ai connectors that your organization limits: tools without a setting of their own now ask before every use" → TOP3 に関係する（許可確認の話）
+- "Changed Claude to ask before it uses a worktree of another repository, such as a submodule, that you haven't trusted"
 
 ---
 
-## 2b. 2.1.340 の「Accept edits で `mv` を毎回確認」と docs の食い違い → **構成に 1 行足す。点は 16 のまま**
+## B. 新規候補の判定
 
-原文の確認結果:
-- changelog の 2.1.340（2026-12-08）の Changed: "Changed accept edits mode to ask before every `mv`; headless, background and scheduled runs in that mode now need an allow rule such as `Bash(mv *)`"（原文どおり）
-- permission-modes.md: "`acceptEdits` mode auto-approves common filesystem Bash commands: `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, and `sed`."（未更新）
-- **headless.md も未更新**（trend-scout と practitioner はどちらも見落としている）: "**`acceptEdits`**: ... auto-approves common filesystem commands such as `mkdir`, `touch`, `mv`, and `cp`" とあり、例として `claude -p "Apply the lint fixes" --permission-mode acceptEdits` が載っている。→ **docs 2 ページと changelog が食い違っている。**
+### 1. Claude の Explore（beta、12/9）— **条件付き**（参考 5 / 3 / 4 / 3 = 15）
 
-critic の指摘（報告に欠けている前提）:
-1. **影響を受ける範囲は狭い。** permission-modes.md / headless.md によれば、v2.1.302 以降の `claude -p` は、モードを指定しなければ Manual（`default`）で始まる。影響を受けるのは「`--permission-mode acceptEdits` などで Accept edits を明示している無人実行」だけ。「無人実行は全部 `Bash(mv *)` が必要」と読める書き方はしない。
-2. **cloud scheduled task は基本的に対象外**（2c を参照）。changelog の "scheduled runs" は、Desktop の scheduled tasks など、ローカルで Accept edits のまま動く実行を指すと読むのが自然（推測）。
-3. **`Bash(mv *)` を allow に入れるよう勧めすぎない。** Accept edits の自動承認は "applies only to paths inside your working directory or `additionalDirectories`" と範囲が限られている。一方、`Bash(mv *)` の allow ルールに同じ範囲の制限がかかるかは docs で確認できていない。作業ディレクトリの外への `mv` まで通る可能性がある（未確認）。スライドでは「必要なら、範囲を絞った allow を書く」までにして、リハーサルで挙動を確かめる。
+**既出チェック**: 過去テーマとも backlog とも重ならない。backlog の Computer use 行にある「artifact アプリ化と束ねない」は別の話。Projects とも束ねない（practitioner の判断どおり）。
 
-TOP3「許可確認との付き合い方」の構成への反映:
-- **構成 1（4 分）に 1 行だけ足す**: 「2.1.340 から、Accept edits でも `mv` は毎回確認される（changelog による。permission-modes.md と headless.md はまだ自動承認と書いている）。Accept edits を明示して無人で回しているなら、allow ルールが要る」。これは「docs と挙動がずれることがある → 版を固定してリハーサルする」という教訓の実例にもなる。
-- **デモは増やさない。** 7 分のデモ 2 本（`/permissions` の誤ルール、`PreSkillShellCommand`）は変えない。`mv` のデモを足すと時間が足りなくなる。
-- **デモの版を決める。** 2.1.340 以上でリハーサルするなら、Accept edits のデモで `mv` の確認が出ても慌てないよう、シナリオから `mv` を外すか、出ることを前提にする。スクリーンショットとデモの版を揃える方針（12/7〜）を続ける。
-- スライドに Accept edits の自動承認一覧を載せるなら、`mv` に「2.1.340〜確認あり」と注記する。docs の一覧をそのまま貼らない。
-- auto mode の Playwright ブロックと "Fixed auto mode refusing many actions that one of your hooks had changed" は、想定問答だけにする。12/8 の auto mode 却下は維持する。
+**根拠チェック（一次情報。原文で確認済み）**:
+- changelog（Dec 9, 2026）: Team は既定で ON、Enterprise は Owner が有効にするまで OFF。web と desktop の beta。公開ページは EU / UK にない（ここは changelog だけが根拠。support 記事は "It isn't available in some regions." として地域を挙げていない）
+- support 18944548 の原文:
+  - 既定: "It's on by default for Team plans and off by default for Enterprise plans."
+  - 掲載範囲: "Team plans start on "All artifacts."" 選択肢は "What shows on Explore" の 3 つ（"Only what members add" / "New artifacts" / "All artifacts"）
+  - 過去の artifact: 「All artifacts なら過去に組織で共有した artifact も載る」と直接書いた文はない。"New artifacts" に戻すと "Earlier artifacts stop showing unless someone added or featured them." とあるので、そう読むのが自然（**読み取りであって、明記はされていない**）。trend-scout の「過去に組織共有した artifact も自動で載る」は、太字の断定から「と読める」に弱めること
+  - 前提: "Artifacts and Organization-wide sharing must be on." 設定できるのは "Owner or Primary Owner"
+  - Owner の設定: Organization settings > Artifacts の "Organization artifacts in Explore" / "Public artifacts in Explore"（"Leave it off to show only your organization's artifacts."）。Team での Public の既定値は明記がない（trend-scout の記述どおり）
+  - "People aren't notified when their artifacts start showing."
+  - Your org に出る範囲: "Only artifacts shared with your whole organization, with a group, or by public link can appear in" Your org。**公開リンクで共有した artifact も対象**。グループ共有の artifact はそのグループにだけ出る
+  - "Explore doesn't make anything public or change who can open your artifacts."
+  - Make your own: "The original's files and, for your organization's artifacts, any saved data they can see." コピーは非公開で始まり、元の artifact の共有が止まっても残る
+  - ラベル: "Claude reads each artifact's title and description and, for many artifacts, the start of its content."（saved data を含み得る）。組織ごとの一覧は Explore に 6 件以上の artifact が必要で、"can take a day or more to appear"
+  - 既定で ON のものはほかにもある（Team）: Personalized recommendations、Achievements
+- claude.com/resources/articles/explore-artifacts（12/9、Anthropic の記事）: 既定値の記述は changelog と同じ。過去分が載るかは書いていない
 
-点数: **16 のまま（5 / 3 / 4 / 4）。**
-- 実務 3 → 4 にしない理由: `mv` の変更で影響を受けるのは、Accept edits を明示して無人で回している人だけ。参加者の半数以上には効かない。
-- 15 分 4 は維持: 1 行の追加で済み、要点の数は変わらない。
-- 下げない理由: docs の食い違いは 1 行の注記で処理でき、デモの成否には直接効かない。
+**時間チェック**: 3 部構成で収まる。ただし Owner 設定の説明まで入れると、一般メンバー向けの話と管理者向けの話が混ざる。
+
+**対象チェック**: Claude Team は全員が使っている。ただ、artifact を作って組織に共有しているエンジニアが半数以上いるかは不明で、モバイル / Web / インフラのどの業務にも直接は効かない。
+
+**厳しめの指摘**:
+- 中身の重心は「勉強会ネタ」より「Owner への周知」にある。周知の部分は勉強会を待たずに今すぐ出すべきもの（下の C）で、発表に残る部分は薄くなる
+- デモ 3 にとどめた理由: 社内で Organization-wide sharing が ON かは不明。他のメンバーの画面で見せるにはアカウントが 2 つ要る。ラベルは 6 件以上・1 日以上かかるのでデモに使えない。Owner 設定の画面は一般メンバーにはデモできない。practitioner のデモ 4 は高すぎる
+- 実務 3 は妥当（practitioner・trend-scout と同じ）
+
+**直し方（条件）**:
+1. Owner に「Artifacts / Organization-wide sharing / Organization artifacts in Explore」の現在の状態を確認してから出す。OFF ならデモができないので 12 程度（推測）
+2. 構成を「artifact で社内向けの小さな道具を作り、Explore で配って、同僚が Make your own で流用する」という AI 活用の具体例 1 本にする。注意点は 3 つに絞る（通知なしで並ぶ / Make your own のコピーに saved data が入る / 公開リンクで共有したものも Your org に出る）。Owner の設定は 1 枚にまとめる
+3. 「既に既定で ON」とは言わない。言ってよいのは「Team の既定は ON。ただし Artifacts と Organization-wide sharing が ON の場合」まで
+4. 社内で共有済みの artifact を実際に見せるなら、作成者の了承を取る（本人に通知が届かないため）
+
+### 2. Messages API の Async tools（GA、12/9）— **却下**（参考 5 / 1 / 2 / 2 = 10）
+
+**根拠チェック**: changelog（Dec 9）の原文は "Async tools are generally available on the Messages API, and in public beta on Claude Managed Agents."、"with Claude Opus 4.8 and newer models"、wait ツールは `wait_20261101`、"They aren't available in batch requests, or to some organizations and platforms." Claude Code への言及はない。docs（async-tools）の frontmatter は `status: stable`。対応プラットフォームは Claude API、Bedrock、Claude Platform on AWS、Claude Models on Google Cloud（Anthropic managed / Google managed）、Microsoft Foundry。HIPAA は "Not eligible"、ZDR は eligible（Covered Models を除く）。trend-scout の記述はおおむね正しい。ただし「Google Cloud でも stable」の根拠は changelog ではなく docs。
+
+**却下理由**:
+- 社内の Claude は Team プラン（claude.ai と Claude Code）。CLAUDE.md の社内ツールに API や Vertex の記載はなく、API キーや Vertex で Claude を使っている事実も確認されていない。参加者が明日から試せない（対象チェック不合格）
+- 価値を伝えるには、tool use のループ（tool_use / tool_result）と、アプリ側で状態を持つこと（"The API keeps no connection open during a wait, measures no timeout"）を先に説明する必要がある。15 分では前提の説明で終わる
+- デモには API キーと自前のツールループのコードが要る。30 分で用意するのは難しい
+- 出し直せる条件: 社内で API を使って自前のエージェントや社内ボットを作っているチームが実在する場合。その場合も 13 程度（推測）
+
+### 3. Claude Code の sandbox と 2.1.341 の認証情報の非表示 — **条件付き（単独では却下寄り。TOP3 に 1 行で吸収）**（単独の参考 4 / 2 / 3 / 4 = 13）
+
+**既出チェック**: **TOP3「許可確認との付き合い方」と実質的に重なる。** TOP3 の構成 1 には「Bash の deny / ask は security boundary ではない。強制したいなら sandbox」の 1 枚がある。この候補はその 1 枚を広げたもので、同じ回に出すと 2 枠で同じ話をすることになる。
+
+**根拠チェック（sandboxing.md の原文で確認済み）**:
+- "The sandbox is off by default."、"The sandbox runs on macOS, Linux, and WSL2. On native Windows, Claude Code runs commands unsandboxed."
+- "The list applies only to sandboxed commands." / "Claude's Read tool, unsandboxed retries, ... can still read these locations." Read ツールを止める例として `Read(~/.aws/**)` の deny を挙げている
+- 有効になる設定: "Claude Code honors `preset`, and an `allowRead` entry for one of these locations, only from user settings, managed settings, and the `--settings` flag."（プロジェクト設定では効かない。practitioner の記述どおり）
+- managed では `preset: "standard"` も使える
+- `failIfUnavailable`: 既定では、sandbox が使えない環境だと sandbox なしで動く。`true` にすると起動時に終了する
+
+**厳しめの指摘**:
+- 実務 3 → 2: sandbox は既定で OFF。社内で sandbox を ON にしている人がどれだけいるかは不明で、ネイティブ Windows の人は対象外。「半数以上が触る」には遠い
+- 15 分 4 → 3: sandbox とは何かを説明し、隠れる範囲と隠れない範囲（Read ツールや sandbox 外での再実行は読める）、設定がどのスコープで効くかまで話すと、要点が 3 つを超える
+- **デモの落とし穴**: practitioner の「Bash で `cat ~/.aws/config` させて読めないことを見せる」は、Claude が Read ツールに切り替えたり、sandbox 外で再実行を求めたりすると、読めてしまう。「隠れたはずなのに読めた」と見える危険がある。見せるなら `Read(~/.aws/**)` の deny と組み合わせ、sandbox 外での再実行は拒否する、と台本を決めておく
+- 「SSH 鍵が隠れるので、sandbox 内の `git push` が失敗する可能性」は推測のまま。`known_hosts` は除外されて見える（docs）が、ssh-agent 経由の扱いは未確認
+
+**直し方（条件）**: 単独の枠にはしない。TOP3 の構成 1 の sandbox の 1 枚に、次の 1 行を足す。
+「2.1.341 から、sandbox 内のコマンドは SSH やクラウドの保存済みログイン（`~/.ssh`・`~/.aws`・`~/.config/gcloud` など）を既定で読めない。ただし Read ツールは読めるので、`Read(~/.aws/**)` の deny と併用する」
+TOP3 とは別の回で単独で出すなら、sandbox を実際に使っている人が社内にいることを確認したうえで、13 程度。
 
 ---
 
-## 2c. 保留・次点候補への 2.1.340 の影響 → **どれも点は変えない**
+## C. 既出候補への影響（点の変更はなし）
 
-| 候補 | 現在 | 判定 | 理由 |
+| 候補 | 現在 | 判定 | 理由・対応 |
 |---|---|---|---|
-| cloud scheduled task の One-time / Custom | 保留 13 | **13 のまま** | routines.md の原文: "When a run starts a new session on Anthropic's cloud, that session begins in auto mode unless auto mode is unavailable." "You don't choose a permission mode when you create the task"。**したがって、`mv` の変更は cloud scheduled task には基本的に効かない。trend-scout の「acceptEdits で動かす定期タスクは `Bash(mv *)` の allow が必要」は、cloud については誤解を招く。** backlog に書くなら「auto mode が使えない組織で、Accept edits になった場合だけ関係する可能性（推測）」まで。draft PR 起点の不具合と One-time が一覧に出ない不具合の修正は、デモの失敗要因が減るだけで、新しい中身ではない。routines.md は今も「Custom は作成後に編集ダイアログで選ぶ」のまま（前回の食い違いが継続）。Owner トグルなどの保留条件も変わらない |
-| Remote Control | 保留 12 | **12 のまま** | 修正 4 件と変更 1 件。"Changed Remote Control to stop when the computer signs in to a different account" は、個人と Team を切り替える人には新しい制約になる。デモでは同じアカウントのまま操作する。起動直後に何も打たない（2.1.339 でリハーサルする場合）。出し直し条件は変わらない |
-| plugin 配布（`.claude/skills` / project scope） | 保留 11 | **11 のまま（むしろ不利）** | "Fixed some plugins being turned off by an update (regression in 2.1.339)" は、2.1.339 に plugin が無効になる回帰があったということ。第三者 marketplace の掲載内容の変更は、新しい版か再インストールまで届かない。frontmatter が 64 KB を超えると読み込まれない。`insteadOf` が適用できないとダウンロードが失敗する。どれも「リポジトリで配れば楽」という主張の逆風で、落とし穴が増えただけ。2.1.339 でリハーサルした結果は使わない |
-| VS Code 拡張 Fix / Resolve | 次点 16 | **16 のまま・次点のまま** | 機能は変わっていない。"[VSCode] Fixed typed text being lost and clicks being ignored in the chat panel, and keyboard shortcuts acting on the open file after you answer a prompt" は、デモ中の誤操作の要因を減らすので、デモは 2.1.340 以上を推奨（Resolve は 2.1.339 以上が必須のまま）。new look のスタート画面の改善はスライド 1 枚まで |
-| （参考）Computer use | 保留 13 | 13 のまま | 2.1.340 の "Changed computer use on macOS 15 or later to work in the background" は Claude Code 側の話。claude.ai の Team 向け beta とは別物の可能性があるので、混同しない方針を続ける |
+| TOP1 `/code-review` + `/loop` | 18 | 据え置き | 2.1.341 の REVIEW.md の修正は cloud セッションのもの（ローカルの 2.1.332 固定デモには関係しない）。ローカルの scheduled tasks の修正が `/loop` に関係するかは不明なので、リハーサルメモにだけ残す。**"background sessions to ask for folder trust" については、デモを最新版でやるなら、バックグラウンドの `/code-review` が信頼確認で止まらないかをリハーサルで確かめる（推測。2.1.332 固定なら関係しない）** |
+| TOP2 Flutter 3.50 移行 | 17 | 据え置き | 変化なし（trend-scout・practitioner とも同じ報告。critic は再取得していない）。Xcode / Gradle の修正は TOP2 のスライドに入れない（practitioner の判断が妥当）。`flutter test` は対象として挙げられていない |
+| TOP3 許可確認との付き合い方 | 16 | 据え置き（構成 1 に 1 行追加） | (1) sandbox の 1 枚に、上記 B-3 の 1 行を足す。(2) **誤ったルールのデモは 2.1.341 以上でリハーサルする**。原文は "deleting mistyped permission rules before it could warn you about them"。settings.json を直接編集する見せ方の場合、古い版では警告が出る前にルールが消える可能性がある（`/permissions` で追加する方法も対象になるかは不明、推測）。(3) `"defaultMode": "default"` の修正は、デモ機の設定を確認するだけで、スライドには入れない。(4) "claude.ai connectors that your organization limits ... now ask before every use" は想定問答に回す。実務 3 は据え置く（sandbox の 1 行を足しても、参加者の半数以上には効かない） |
+| 次点 VS Code 拡張 | 16 | 据え置き | "[VSCode] Changed chats to start only in folders that you trust, including your home folder" → デモ用のリポジトリを事前に信頼済みにする。permission prompts の表示中もフォーカスがメッセージ欄に残る変更で手触りが変わるので、デモの版は 2.1.341 以上に揃えるのを推奨（practitioner の提案に同意）。機能の追加ではないので点は上げない |
+| cloud scheduled task | 13 | 据え置き | 定期タスクが飛ばされる不具合の修正と、サブエージェントの自動再開は確認済み。機能の追加ではない |
+| Remote Control | 12 | 据え置き | Compare against、開始場所の選び方の改善は確認済み。Owner の条件は変わらない |
+| Skills over MCP / plugin 配布 | 14 / 11 | 据え置き | telemetry を OFF にしていると同期されない不具合の修正は確認済み。周知 1 行の候補 |
+| Computer use / Projects（Owner 確認事項） | 13 / 13 | 据え置き | Owner への確認事項に Explore を足す。**Explore は Team で既に既定 ON（前提を満たしていれば）なので、Projects の 12/17 より急ぐ** |
 
 ---
 
-## 3. TOP3（18 / 17 / 16）は据え置いてよいか → **据え置きでよい**
+## D. 勉強会とは別に周知すべき事項（急ぎ順）
 
-- **TOP1 `/code-review` + `/loop`（18）**: 2.1.340 に `/code-review` と `/loop` を名指しした項目はない。"Fixed Claude Code hanging when git doesn't respond, such as when you quit, resume a session or use a worktree" はリハーサルのメモだけにする（2.1.332 固定の方針は変えない）。
-- **TOP2 Flutter 3.50（17）**: 3.50.3 は出ていないという両エージェントの報告に矛盾はない。Dart 3.14.3 は `dart migrate` の 1 件だけで無関係。この部分（releases_linux.json と Dart の CHANGELOG）は critic が再取得しておらず、trend-scout の報告に基づく。ja で直るかが社内で未確認という条件は継続。
-- **TOP3 許可確認（16）**: 2b のとおり、1 行を足して 16 のまま。VS Code 拡張も 16 で並ぶが、今回も機能は変わっていない（修正だけ）ので、入れ替える理由はない。TOP3 は docs の食い違いが 1 つ増えたが、構成 1 の 1 行で吸収できる。
-- 新規候補は Claude Tag（却下）の 1 件だけ。**「今回は目立った新ネタなし」と書くのが妥当。**
-
----
-
-## 周知について（勉強会ネタではない）
-
-- 最優先: **Projects の既定 ON 日を「12/17 から順次」に差し替える**（2a）。前回の「今日中」を取り消す。
-- 2.1.340 の "Changed Claude Code to usually stop when a Team or Enterprise login expires, instead of continuing on a saved Console sign-in" は、Team と個人の Console を併用している人向け。周知するなら 1 行で足りる。
-- Windows のバックスラッシュの扱いの変更は、Windows で skill を配っている人だけに関係する。
+1. **Claude Team の Owner へ: Explore（beta、12/9）。** Team では既定で ON（Artifacts と Organization-wide sharing が ON の場合）。既定の掲載範囲は「All artifacts」で、組織・グループ・**公開リンク**で共有された artifact が並び得る。本人には通知されない。ラベルの生成で、Claude が artifact のタイトル・説明・本文の冒頭（saved data を含み得る）を読む。Personalized recommendations と Achievements も Team では既定で ON。止める・絞るなら、Organization settings > Artifacts で「Organization artifacts in Explore」を OFF にするか、「What shows on Explore」を「Only what members add」にする
+2. **`"defaultMode": "default"` を managed / user 設定のトップレベルに書いている人へ:** 2.1.341 から、意図どおり manual mode で始まる。これまで実際には auto mode で回っていた無人実行は、許可確認で止まる可能性がある（推測）
+3. **`claude -p` で無人実行している人へ:** 別のアカウントや API キーのセッションを続けようとすると止まる（rolling out）。`--allow-account-switch` か `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` を使う
+4. **バックグラウンドセッションを使っている人へ:** 2.1.341 から、フォルダの信頼確認を求めるようになった（どの実行形態が含まれるかは未確認）
+5. **sandbox を使っている人へ:** sandbox 内のコマンドから SSH やクラウドのログイン情報が見えなくなる。必要な場所だけ、ユーザー設定の `sandbox.filesystem.allowRead` で戻す（プロジェクト設定に書いても効かない）
+6. **ダイアログの文字列をスクリプトで照合している人へ:** キーのヒントが小文字になった（`enter to confirm`）
+7. **Claude Code に Xcode / Swift / Android Gradle のテストをパイプ付きで回させていた人へ:** 2.1.340 以前は、失敗しても失敗と判定されていなかった可能性がある。結果を確認し直す
+8. telemetry を OFF にしている人へ: claude.ai アカウントの plugin と skill が同期されていなかった可能性がある（2.1.341 で修正）
 
 ---
 
-## 取得できなかった URL / 根拠に使わなかったもの
+## 取得できなかった URL
+- https://api.github.com/repos/anthropics/claude-code/releases/tags/v2.1.341 （403。公開日時は代わりに https://github.com/anthropics/claude-code/releases.atom で確認した）
 
-- 取得に失敗した URL: なし（今回 critic が試した URL はすべて取得できた）
-- 試していない URL: https://support.claude.com/ja/articles/18672918 （trend-scout によるとリダイレクトループ）
-- 一部だけ確認したもの: https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.340 の節は全文を確認。2.1.338 はこの範囲になく、2.1.339 の次が 2.1.337）
-- 根拠に使わなかったもの: Web 検索の要約に出た blog の旧文 "projects start turning on by default December 9 …"。現在の blog 本文にはこの文がない
-- critic が再検証していないもの: Flutter の releases_linux.json、Dart 3.14.3 の CHANGELOG、CocoaPods/Specs、gh / Backlog MCP / GitHub MCP / runner-images の「変化なし」（どれも trend-scout と practitioner の報告に基づく）
+## 一部だけ確認したもの
+- https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md （先頭 10 万字。2.1.341 の節は質問した項目について原文の断片で確認した。2.1.341 の全 bullet（約 54 件）を通しで照合してはいない）
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。先頭が 2.1.340 であることを確認）
+- https://code.claude.com/docs/en/sandboxing.md （先頭 10 万字）
+- https://github.com/anthropics/claude-code/releases/tag/v2.1.341 （表示上の時刻は "09 Dec 20:25" のみ）
+- https://github.com/anthropics/claude-code/releases.atom （先頭 10 万字）
+
+## 未取得（今回は試していない）
+- https://platform.claude.com/docs/en/managed-agents/async-tools （却下判定には影響しない）
+
+## 確認に使った URL
+- https://claude.com/changelog/explore-is-now-in-beta
+- https://support.claude.com/en/articles/18944548
+- https://claude.com/resources/articles/explore-artifacts
+- https://claude.com/changelog/async-tools-keep-claude-working
+- https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools

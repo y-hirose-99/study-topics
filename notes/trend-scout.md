@@ -1,117 +1,73 @@
-# trend-scout 調査メモ（2026-12-09 JST 実行分）
+# trend-scout 調査メモ 2026-12-10（JST）
 
-- 対象期間: 前回レポート（reports/2026-12-08.md）以降。主に 12/8〜12/9
-- 結論: **目立った新ネタなし（新規候補 1 件、11 点の見込みで TOP3 には届かない）。** 大きな動きは Claude Code 2.1.340（12/8）と、**新しい Projects の Team 既定 ON 日が support 記事で「12/17」になっていること**。どちらも既出候補の更新・周知事項。
-- 前提の確認: backlog のフィードバック欄は空。過去テーマ 3 件・backlog の既出候補・却下済みとの重複は避けた
+- 対象期間: 前回レポート（reports/2026-12-09.md、12/9 朝 JST）以降、おおむね 12/9〜12/10
+- 結論: **新規候補 2 件**（Claude の Explore、Messages API の Async tools）。Claude Code・Flutter・gh・GitHub MCP・Backlog MCP・runner-images は前回から変化なし。
+- 重複確認: backlog.md の候補・却下欄・過去テーマと重複なし（Claude Tag in Slack / QuickBooks は 12/9 却下・見送り済みなので出さない）
 
 ---
 
 ## 新規候補
 
-### 1. Claude Tag in Slack（GA、12/8）: Slack のスレッドで Claude にタスクを渡す
+### 1. Claude の Explore（beta、12/9）: 社内で共有された artifact を探して「Make your own」で自分用に作り替える
 
-- **概要**: claude.com/changelog（12/8）で、Claude Tag in Slack が public beta から GA になった。Team / Enterprise 向け。Claude を追加したチャンネルでスレッド内で Claude をタグ付けすると、スレッドにチェックリストを投稿・更新しながら作業し、結果を同じスレッドに返す。12/7 には、管理者が許可すれば Slack から GitHub リポジトリについて読み取り専用で質問できる機能も追加された。2.1.340 の changelog にも Claude Tag 関連の修正（環境の setup script の再実行抑止など）がある。
-- **公開日**: 2026-12-08（GA）。読み取り専用 GitHub は 2026-12-07
+- **概要**: 12/9 に Team / Enterprise 向けに Explore（beta、web / Desktop）が公開された。組織全体・グループ・公開リンクで共有された artifact が「Your org」に並び、「Make your own」で非公開のコピーを作って Claude に手直しさせられる。**Team は既定で ON**、しかも既定の掲載設定は「All artifacts」で、**過去に組織共有した artifact も自動で載る**（Enterprise は既定 OFF・新規のみ）。
+- **なぜ今話す価値があるか**: 社内（Claude Team）では何もしなくても既に有効になっている可能性が高く、「何が載るか・どう止めるか」と「同僚のツールを流用する使い方」を同時に周知できるため。
+- **15 分の骨子（案）**: (1) Explore とは・何が載るか（組織共有 / グループ / 公開リンクのみ、作成者の「Show on Explore」、Owner のロック） (2) デモ: 社内の artifact を探す → Make your own → Claude に項目を足させる (3) Owner 設定（Organization settings > Artifacts の「Organization artifacts in Explore」OFF、「Only what members add」への切替、公開側「Everyone」は別トグル）
+- **注意点**:
+  - Make your own のコピーには、社内 artifact の場合「本人が見られる保存データ」も含まれる（support 記事）。共有範囲の説明を誤らない。
+  - 公開側の「Everyone」コレクションは Anthropic が選ぶもので、Owner が「Public artifacts in Explore」で別途有効化（Team での既定値は記事から読み取れず未確認）。EU / UK では公開ページなし。
+  - 既定 ON の前提は「Artifacts」と「Organization-wide sharing」が ON であること。社内で組織共有を OFF にしていれば Explore は出ない（推測ではなく前提条件として記事に記載。社内の設定状態は未確認）。
+  - 新しい Projects / Computer use / Remote Control と同じく Owner 確認事項。backlog の Computer use 行の「Owner 確認時にまとめて聞く」に乗せられるが、本件は**既に既定 ON**なので確認の急ぎ度は高い。
+- **仮採点**: 新しさ 5 / 実務 3 / 15分 4 / デモ 3 = **15**
+  - 実務 3: 社内エンジニアが artifact を組織共有しているかは不明（推測）。デモ 3: 社内に共有 artifact が無ければ自作して共有するところから始める必要があり、Owner 設定画面は一般メンバーには見せられない。
 - **根拠 URL**:
-  - https://claude.com/changelog/claude-tag-in-slack-is-generally-available
-  - https://claude.com/changelog/claude-tag-read-only-github-access （個別ページ本文は未取得。changelog 一覧の要約で確認）
-  - https://claude.com/changelog
-- **未確認・注意**:
-  - **社内のツール一覧（CLAUDE.md）に Slack がない。** 社内チャットは Google Chat の可能性が高く（リードの手順 7 より、推測）、Slack を使っていなければ実務への効きはほぼない
-  - Owner による設定が必要。既定 ON かどうかは記事に書かれていない
-  - 公開 beta の開始日は今回確認していない
-- **仮採点**: 新しさ 5（12/8 GA）/ 実務への効き 1（社内ツールに Slack がない）/ 15 分で話せるか 3（Owner 設定・チャンネル追加・GitHub 連携の前提がある）/ デモ映え 2（Slack ワークスペースと Owner 設定が前提で、社内ではデモ環境がない可能性が高い）= **11**
-- **扱いの提案**: 社内に Slack を使うチーム（客先との共有チャンネルなど）がなければ見送りでよい（推測）。Owner 確認事項（Computer use / Projects / Remote Control）と一緒に「Claude Tag の扱い」を聞く程度
+  - https://claude.com/changelog/explore-is-now-in-beta
+  - https://support.claude.com/en/articles/18944548
+  - https://claude.com/resources/articles/explore-artifacts
+
+### 2. Messages API の Async tools（GA、12/9）: 遅いツール（テスト・ビルド）を待たずに Claude を働かせ続ける
+
+- **概要**: Messages API で、ツール呼び出しに `status: "running"` の tool_result を返すと呼び出しを開いたままにでき、Claude は他のツールを呼んだりユーザーに答えたりを続けられる。結果は後のメッセージで送る。何もすることがないときのために wait ツール（changelog 記載は `wait_20261101`）を `tools` に宣言する。Claude Opus 4.8 以降が対象、Claude Models on Google Cloud でも stable。Managed Agents では public beta。
+- **なぜ今話す価値があるか**: 「テストやビルドを待つ間エージェントが止まる」という自前エージェント・社内ツールの定番の不満を API 側で解消する GA 機能で、Vertex 経由（GCP）でも使えるため。
+- **15 分の骨子（案）**: (1) 通常のツール呼び出しとの違い（first / late / running / final result） (2) デモ: 30 秒かかる疑似ビルドツールを async にし、待つ間に別の質問へ答えさせる (3) 安全面（"Handle async tool output safely"、デプロイなど危険な操作）とアプリ側が状態を持つ責任（API は接続を保持せずタイムアウトも測らない）
+- **注意点**:
+  - **API 専用**。claude.ai（Team プラン）や Claude Code で直接使う機能ではない（docs の対象は `/v1/messages` と Managed Agents。Claude Code で使えるかの記載は無く、使えないと推測）。
+  - 社内に Claude API キー / Vertex AI での Claude 利用があるかは未確認。無ければデモ不可。
+  - batch リクエストでは使えない、HIPAA 非対象。
+- **仮採点**: 新しさ 5 / 実務 2 / 15分 3 / デモ 3 = **13**
+  - 実務 2: API で自前エージェントを作っている人は少ないと推測。15分 3: tool use の前提説明が要る。
+- **根拠 URL**:
+  - https://claude.com/changelog/async-tools-keep-claude-working
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+  - https://platform.claude.com/docs/en/managed-agents/async-tools （未取得、changelog からのリンク）
 
 ---
 
-## 既出候補の更新（一次情報あり）
+## 候補にしなかったもの（12/9〜12/10 の一次情報）
 
-### 【周知・重要】新しい Projects の Team 既定 ON 日が「12/17」と記載されている
-- support 記事 "Turn on the new version of projects for your Team or Enterprise organization" の現在の本文（2 回取得して一致）:
-  - "In eligible Team organizations, the new version starts turning on by default December 17, 2026, unless an Owner or Primary Owner keeps it off before then."
-  - "Click "Keep disabled" before December 17, 2026."
-  - Chat and Cowork unified の既定 ON は "December 1, 2026" のまま
-- backlog・前回レポートは「12/9 から順次既定 ON」。二次情報の検索結果（fourweekmba など）も「Dec. 9」のまま。**記事が更新されて 12/17 に延期された可能性が高い（推測。変更履歴は記事に書かれておらず、"Updated this week" とだけある）。**
-- claude.com/changelog の Projects 項目（11/30）は既定 ON の日付に触れていない。12/9 時点で新しい告知はない
-- 影響: 「今日中に Keep disabled」の周知は「12/17 までに」に直してよい。backlog の「12/9 に一斉 ON と言わない」注意は「12/17」に書き換えが必要
-- 出典: https://support.claude.com/en/articles/18672918 （ja 版 /ja/articles/18672918 はリダイレクトループで取得できず）
+- claude.com/changelog 12/9:
+  - Microsoft 365 connector の書き込みツールが 12/9 から順次既定 ON: 社内は Google Workspace なので対象外（推測。M365 コネクタを個人で追加している人がいれば影響あり）
+  - Security Center GA / IP Allowlist API beta / Unified Claude の CMEK 対応: Enterprise・Console 向けで Team には関係しない（記事の対象記述による）
+- Vite v8.4.2（12/8）: 小規模な修正・依存更新のみ。8.4.0 は 11/27 に却下済み
+- Next.js v16.6.0-canary.8〜11（12/7〜12/9）: canary のみ。stable 16.5.0 は 12/3 に却下済み
 
-### Claude Code 2.1.340（2026-12-08）
-出典: https://code.claude.com/docs/en/changelog （2.1.340 の節は全部確認）
+## 既出候補への更新
 
-- **TOP3 許可確認との付き合い方（影響大）**
-  - "Changed accept edits mode to ask before every `mv`; headless, background and scheduled runs in that mode now need an allow rule such as `Bash(mv *)`"
-  - **docs（permission-modes.md）は未更新**: acceptEdits の節は今も "auto-approves common filesystem Bash commands: `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, and `sed`" のまま（changelog と食い違い）。スライドで acceptEdits の自動承認一覧を出すなら「2.1.340 から `mv` は毎回確認（changelog による）」と注記する
-  - 無人実行の話（構成 1「無人実行で deny を書く理由」）に「acceptEdits の無人実行で `mv` を使うなら `Bash(mv *)` の allow が必要になった」を 1 行足せる。デモの版を 2.1.340 以上にするなら挙動が変わる点に注意
-  - "Changed auto mode to block browser and simulator actions from MCP servers, such as Playwright clicks, when its safety check flags them, even if a rule allows them"（auto mode の話は入れない方針なので想定問答のみ）
-  - "Fixed auto mode refusing many actions that one of your hooks had changed" → 12/8 に却下した「auto mode のサーバー側審査と入力書き換え hook」の懸念が修正された方向。却下は維持でよい
-  - "Fixed a mistyped `maxEffortLevel` or `forceLoginMethod` in managed settings being ignored without a warning"（managed settings 利用者のみ）
-- **cloud scheduled task の One-time / Custom（保留）**
-  - 上記の `mv` 変更は "scheduled runs" も対象。acceptEdits で動かす定期タスクは `Bash(mv *)` の allow が必要
-  - "[Claude Code on the web] Fixed scheduled tasks for draft pull requests often not running, and one-time tasks missing from the Scheduled tasks page while they run" → One-time のデモに直結する修正
-  - "Improved cloud scheduled tasks: if nobody answers when Claude asks to open a web page, it now searches for the page instead"
-  - "[Claude Code on the web] Improved scheduled tasks that can't run because GitHub isn't connected: their page now usually says so"
-- **VS Code 拡張 Fix / Resolve（次点）**: 機能変更なし。"[VSCode] Fixed typed text being lost and clicks being ignored in the chat panel…"、"[VSCode] Fixed suggested tasks starting in your default mode…"、new look のスタート画面で入力待ちのセッションを表示、メモリ改善。デモの安定化のみ
-- **TOP1 `/code-review` + `/loop`**: `/code-review` / `/loop` を名指しした変更はなし。"Fixed Claude Code hanging when git doesn't respond, such as when you quit, resume a session or use a worktree" はデモの安定化（メモのみ）
-- **チームの道具をリポジトリで配る（保留）**
-  - "Changed skills, commands, and agents from a project or plugin to not load if the frontmatter at the top of their file is over 64 KB; `/status` names the file"
-  - "Changed plugins from third-party marketplaces: most edits to a plugin's marketplace listing now reach you only with a new version or a reinstall"
-  - "Changed plugin downloads to fail when git can't apply an address rewrite (`insteadOf`) from your git template"
-  - "Fixed some plugins being turned off by an update (regression in 2.1.339)" → 2.1.339 でプラグインが無効化される回帰があった
-- **Remote Control（保留）**: "Changed Remote Control to stop when the computer signs in to a different account"、"Fixed a message you type at startup being taken as your answer to the question about Remote Control"、"Remote Control: Fixed messages being lost when Claude Code closed or restarted before Claude had read them" ほか [Remote Control] の修正 3 件。出し直し条件は変わらない
-- **Claude Code 側の computer use**: "Changed computer use on macOS 15 or later to work in the background"。claude.ai の Team 向け Computer use beta（保留）とは別物の可能性、混同しない方針を継続
-- **周知候補（勉強会ネタではない）**:
-  - "Changed Claude Code to usually stop when a Team or Enterprise login expires, instead of continuing on a saved Console sign-in" → Team と個人 Console を併用している人は、ログイン期限切れで止まるようになる
-  - "Windows: Changed how Bash commands treat backslashes, to match Git Bash; check skills and instructions for commands with two backslashes in a row" → Windows で skill / CLAUDE.md にバックスラッシュ 2 連続のコマンドを書いている人は要確認
-  - "Fixed Claude Code crashing in Intel (x64) Linux containers on Macs with Apple silicon"（12/8 に周知した 2.1.339 の Linux 起動要件とは別件）
-  - Gateway: Claude Desktop が 12/17 に 4 つの設定（`chatTabEnabled` など）を受け付けなくなる警告。gateway 利用者のみ（社内には当てはまらない可能性が高い、推測）
-  - 新規の managed setting `lockedEffortLevel`、Self-hosted runner の破壊的変更は社内に当てはまらない可能性が高い（推測）
-
-### Flutter / Dart
-- Flutter stable は **3.50.2（2026-12-05T00:07:12Z、Dart 3.14.2）のまま。3.50.3 はない**（releases_linux.json、master CHANGELOG ともに 3.50.3 の節なし）。beta も 3.51.0-0.3.pre（12/2）のまま
-- **Dart 3.14.3 が 2026-12-08 にリリース**（dart-lang/sdk stable CHANGELOG）。中身は 1 件のみ: "Updates `dart migrate` to reject pub workspace roots instead of editing workspace member files without bumping member SDK constraints. (issue #65165)"。gen-l10n や material_ui 移行とは無関係。Flutter 3.50.3 として同梱されるかは未確認（推測では次の hotfix で入る可能性がある）。TOP2 の構成・結論（3.50.2 以上）に影響なし
-- 出典: https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json 、https://raw.githubusercontent.com/flutter/flutter/master/CHANGELOG.md 、https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md 、https://github.com/dart-lang/sdk/tags
-
-### CocoaPods Specs（SwiftPM 移行候補）
-- 変化なし。最新コミットは 12/7 の `[Deprecate] ASATools` 7 件。`[Add]` は 12/4 の BonreeSDK 8.35.2 が最後。12/8・12/9 のコミットはない。read-only は断定しない方針を継続
-- 出典: https://github.com/CocoaPods/Specs/commits/master
-
-### 変化なし（確認済み）
-- gh CLI: v2.106.1（12/4）が最新のまま。`gh event listen` は preview のまま。https://github.com/cli/cli/releases
-- GitHub MCP Server: v2.3.0（11/24）が最新のまま。https://github.com/github/github-mcp-server/releases
-- Backlog MCP Server: v0.24.2（12/3）が最新のまま。https://github.com/nulab/backlog-mcp-server/releases
-- runner-images: Announcement の最新は #15456（12/3）のまま。https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+sort%3Acreated-desc
-- claude.com/changelog: 12/7「Plugins page is now available on Enterprise plans」「Claude Tag now supports read-only GitHub access」、12/8「Claude Tag in Slack GA」「Intuit QuickBooks in Claude」「Usage Policy と暗号解析の cyber safeguards 更新」。Team の開発業務に関わる新項目は Claude Tag のみ。https://claude.com/changelog
-
----
-
-## 見送った話題（参考）
-
-| 話題 | 日付 | 見送った理由 |
-|---|---|---|
-| Gemini CLI v0.73.0 / v0.74.0-preview.0 | 12/8 | 細かい修正（hook コマンド名の正規化、shell wrapper の検査強化、MCP OAuth の origin チェックなど）。Gemini CLI 系は却下済み。https://github.com/google-gemini/gemini-cli/releases |
-| Vite v8.4.2 | 12/8 | 小さな修正のみ（中身は未確認）。8.4.0 は却下済み。https://github.com/vitejs/vite/releases |
-| Next.js v16.6.0-canary.1〜10 | 12/3〜12/8 | canary のみ。Next.js は社内利用未確認で却下済み。canary.5 で `next dev` 起動時に MCP endpoint を表示、canary.7 で dev の lazy dynamic import 既定化など。https://github.com/vercel/next.js/releases |
-| Firebase CLI | — | v15.38.1（12/3）から更新なし。https://github.com/firebase/firebase-tools/releases |
-| Google Workspace / Gemini の 12 月更新（December Drops） | 12/2 | workspaceupdates.googleblog.com が今回も ENOTFOUND。検索でも 12 月の一次情報に届かなかった |
-| Anthropic の Usage Policy 更新（暗号解析の safeguards） | 12/8 | 開発ネタではない |
-| Intuit QuickBooks in Claude | 12/8 | 社内業務に無関係 |
-
----
+- **Claude Code**: changelog の最新は **2.1.340（12/8）のまま**。12/9〜12/10 の新版なし → TOP1 / TOP3 / VS Code 拡張 / cloud scheduled task / Remote Control / plugin 配布の各行に追記事項なし
+- **Flutter**: releases_linux.json の stable は **3.50.2（12/5 公開、Dart 3.14.2）**、beta は **3.51.0-0.3.pre（12/2）** のまま。stable CHANGELOG の先頭も 3.50.2 で 3.50.3 の記載なし → TOP2 の構成は据え置き
+  - 参考: dart-lang/sdk main の CHANGELOG.md は 3.14.0 を「Unreleased」のままにしており（3.13.7 が最新の日付付き）、パッチ版の記載は main 側では追えない。Dart 3.14.3 の確認は今回できていない
+- **gh CLI**: 最新は v2.106.1（12/4）のまま。`gh event listen` は preview のまま
+- **GitHub MCP Server**: 最新は v2.3.0（11/24）のまま（Skills over MCP / Dependabot 行に変化なし）
+- **Backlog MCP Server**: 最新は v0.24.2（12/3）のまま
+- **actions/runner-images**: Announcement の最新は #15456（12/3）のまま
+- **Claude の Computer use / 新しい Projects 行（Owner 確認事項）**: 新規候補 1 の Explore は Team で**既に既定 ON**（"All artifacts" で過去の組織共有 artifact も掲載）。Owner への確認事項に「Explore（Organization artifacts in Explore / Public artifacts in Explore）の扱い」を加えることを提案。Projects の 12/17 より先に確認が必要
 
 ## 取得できなかった URL
 
-- https://workspaceupdates.googleblog.com/ （ENOTFOUND。今回 1 回だけ試行。セッションのネットワーク許可リストに入っていないためと推測）
-- https://support.claude.com/ja/articles/18672918 （Too many redirects。en 版は取得できた）
+- https://docs.cloud.google.com/release-notes （ENOTFOUND。https://cloud.google.com/release-notes からの 301 先。GCP の直近リリースは一次情報で確認できていない。セッションのネットワーク許可に docs.cloud.google.com の追加が必要）
+- https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md （本文が切れて取得できず。raw 版は取得できたが上記のとおり main ブランチではパッチ版を追えない）
 
-前回までに ENOTFOUND だったため今回は試していないもの: github.blog / docs.github.com / flutter.dev / firebase.google.com / support.google.com / nulab.com / workspace.google.com / docs.cloud.google.com / devblogs.microsoft.com / nextjs.org / blog.cocoapods.org
+## 一部だけ確認したもの
 
-一部だけ確認したもの:
-- https://code.claude.com/docs/en/changelog （先頭 10 万字。2.1.340 の節は全部確認）
-- https://code.claude.com/docs/en/permission-modes.md （先頭 10 万字。acceptEdits の節は確認済み）
-- https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md （先頭 10 万字。3.14.3 / 3.14.2 の節は確認済み）
-- https://claude.com/changelog/claude-tag-read-only-github-access （個別ページは未取得。一覧の要約のみ）
-
-## 運用メモ
-- 今回もツールを使うたびに PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。調査への影響はない
+- https://code.claude.com/docs/en/changelog （先頭 10 万字。先頭が 2.1.340 であることのみ確認）
+- Web 検索（12/9 前後の Web / GCP リリース）は有用な一次情報に当たらなかった
