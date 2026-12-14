@@ -34,7 +34,7 @@
 | 2026-11-23 | Claude Code `/usage` 改善と idle compaction | 中身が薄くデモ不安定、fast mode 終了（11/30）で陳腐化 |
 | 2026-11-24 | Gemini CLI → Antigravity CLI 移行と 11 月更新 | 移行告知は 2026-05-19 で古い。本文未確認、Gemini CLI は開発継続中で軸が定まらない（11/23 保留から却下） |
 | 2026-11-24 | Gemini の Gem → skills 移行と skills 共有 | 一次情報本文未取得、当初英語のみ、移行時期の情報が矛盾。日本語対応・日程確認後に再評価可 |
-| 2026-11-25 | Flutter 3.50.1 hotfix 単独枠 | 単独では薄い。「Flutter 3.50 に上げるときに踏むもの」に統合 12/14: 訂正 — 11/26 の「3.51 beta は中身なし」は誤り（3.51 beta から Dart 3.15 の `this` 昇格等が入っていた。本枠には影響なし）。新しさ 5 は 3.50.2/3.50.3 の修正が中核のため（11/11 告知から 1 か月超）。beta は 3.52.0-0.1.pre |
+| 2026-11-25 | Flutter 3.50.1 hotfix 単独枠 | 単独では薄い。「Flutter 3.50 に上げるときに踏むもの」に統合 |
 | 2026-11-25 | Dart package skills（`dart run skills@ get`） | 新しさ不足（最新 10/16）、社内依存パッケージの skills 同梱が未確認でデモ不成立の恐れ。同梱が増えたら再評価可 |
 | 2026-11-25 | Firebase CLI v15.37.0 / Crashlytics MCP | 中核の使い方が検索要約のみ、新要素は filterExpression のみ。firebase.google.com が読め、社内の Crashlytics 利用が確認できれば出し直し可 |
 | 2026-11-26 | gh v2.106.0（脆弱性 7 件修正、`gh auth logout` のトークン失効） | 単独では 15 分にならない。深刻度・`GH_TOKEN` の扱いが未記載でデモは危険。勉強会とは別に即時周知を推奨 |
