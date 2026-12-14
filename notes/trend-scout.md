@@ -1,88 +1,101 @@
-# trend-scout 調査メモ 2026-12-11（JST）
+# trend-scout 調査メモ 2026-12-14（JST）
 
-- 対象期間: 前回レポート（reports/2026-12-10.md、12/10 朝 JST）以降、おおむね 12/10〜12/11
-- 結論: **新規候補 2 件**（VS Code でターミナル出力と開いているタブを Claude が読む、Claude Duet の Team 提供）。ほかに既出候補の更新が多数（Claude Code 2.1.345、Flutter 3.50.3、gh v2.107.0、Backlog MCP v0.24.3）。
-- 重複確認: backlog.md の候補・却下欄・過去テーマと照合済み。Claude Tag in Slack（2.1.345 で GA と再掲）は 12/9 に却下済みなので出さない。`/workflows` の再開（`p` キー）は dynamic workflows 自体が v2.1.154 からある既存機能の小改善なので候補にしない。
+- 対象期間: 前回レポート（reports/2026-12-11.md、12/11 朝 JST）以降、おおむね 2026-12-10T23:00Z〜2026-12-14T00:11Z
+- 結論: **新規候補 0 件**。期間中の一次情報の動きは次の 3 つだけで、どれも単独の勉強会ネタにならない。
+  - Claude Code 2.1.346（2026-12-11、GitHub Releases 上は 12/11 19:54）
+  - claude.com/changelog の 12/11 付け 3 件（Dispatch 退役、status page の稼働率算出変更、週まとめ）
+  - Flutter beta 3.52.0-0.1.pre（2026-12-12T01:12Z、Dart 3.15.0-235.1.beta、リリースノートなし）
+- 週末（12/12〜12/14）は claude.com/changelog・Claude Code とも更新なし（changelog の最新エントリは 12/11、Claude Code の最新は 2.1.346）。
+- 重複確認: backlog.md の候補・却下欄・過去テーマと照合済み。
 
 ---
 
 ## 新規候補
 
-### 1. VS Code で「ビルドがなぜ落ちた？」をコピペなしで聞く: Claude がターミナルのコマンドと出力・開いているタブを読む（2.1.345）
-
-- **概要**: Claude Code 2.1.345（GitHub Releases 2026-12-10T22:04:55Z）の VS Code 拡張に、統合ターミナルで最近実行したコマンド（終了コードと出力の末尾）と、開いているタブ（パス・表示中の行・未保存の有無）を Claude が調べるツールが入った。ツール名は `mcp__claude-vscode__getTerminalCommands` と `mcp__claude-vscode__getOpenEditors` で、permission rule の `ask` / `deny` で個別に止められる。
-- **なぜ今話す価値があるか**: 「エラー出力を貼る」手間が消える日常的な改善で、VS Code の chat panel を使う人がすぐ試せ、同時に「ターミナルの中身が Claude に渡る」設定上の注意も周知できるため。
-- **15 分の骨子（案）**: (1) 何が読まれるか（2 ツールの中身、chat panel のみ） (2) デモ: 統合ターミナルで失敗するビルド / テストを実行 → 「なぜ落ちた？」と聞く → Manual mode で「Allow reading this terminal text?」の確認画面に渡るテキストが出るのを見せる (3) 止め方: `ask` / `deny` ルールの例（docs の JSON をそのまま）と、Auto / Plan / Bypass では聞かれないことがある点
-- **注意点**:
-  - docs（vs-code-guide.md）は「Requires extension version 2.1.339 or later」と書いているが、changelog は 2.1.345 で「Added」としている。**食い違い。デモは 2.1.345 以上で行う**のが安全。
-  - docs の警告: ターミナルの出力には秘密情報が入り得る。拡張は「それらしい秘密」をマスクするが漏れがある。**`Read` の deny ルール、`Read` ツールの hook、sandbox はターミナルのテキストを絞らない**。VS Code の新規会話は v2.1.283 以降 auto mode で始まるので、何もしなければ確認なしで読まれることがある（docs の記述からの読み。Read deny がある場合は聞く）。
-  - 次点候補「VS Code 拡張 Fix with Claude Code / Resolve Merge Conflicts」と同じ VS Code 枠。統合して「VS Code 拡張の最近の便利機能」にするか、本件を主軸に組み替えるかはリード判断。TOP3「許可確認との付き合い方」にも「ターミナル出力は Read deny で隠れない」の 1 行を足せる。
-  - Flutter のモバイル勢が Android Studio 中心なら実務は下がる（社内のエディタ比率は未確認）。
-- **仮採点**: 新しさ 5 / 実務 3 / 15分 4 / デモ 4 = **16**
-  - 実務 3: chat panel を使う VS Code ユーザー限定（ターミナルの CLI や他エディタには無関係）。デモ 4: 失敗するコマンドを 1 つ用意するだけで再現できるが、マスクの挙動など予測しにくい部分がある。
-- **根拠 URL**:
-  - https://github.com/anthropics/claude-code/releases.atom （v2.1.345 の本文、[VSCode] Added tools that let Claude see your recent terminal commands...）
-  - https://code.claude.com/docs/en/changelog （先頭が 2.1.345、December 10, 2026）
-  - https://code.claude.com/docs/en/vs-code-guide.md （"Let Claude read your terminal commands and open tabs" 節）
-
-### 2. Claude Duet が Team プランへ（12/17 既定 ON）: Gmail / カレンダーを見て先回りで動く agent を社内でどう扱うか
-
-- **概要**: 12/10 に Claude Duet（接続したメールやカレンダーなどを数時間おきに確認し、頼まれる前に仕事を拾う agent）が research preview を終え、Pro / Max / Ultra / **Team** で提供開始（waitlist なし、iOS / Android / Mac / web）。**Team では 2026-12-17 に自動で ON**。Owner が Organization settings > Products > Claude Duet で「Enable now」か「Keep disabled」を選べ、選ばなければ 12/17 に ON。接続例は Gmail / Google Calendar / Google Drive / Slack など。メール下書き保存やゲストなしの予定追加は確認なしで行い、メール送信や支払いなどは確認する設計。
-- **なぜ今話す価値があるか**: 社内は Google Workspace + Claude Team で条件にそのまま当てはまり、1 週間後に既定 ON になるため、「何を勝手にやるか / 何は聞くか / どう止めるか」を全員が知っておく価値が高い。
-- **15 分の骨子（案）**: (1) Duet とは何か（接続アプリを定期確認、提案と自動実行の境界、禁止操作） (2) デモ: 自分の Google Calendar / Gmail を接続して提案が出る様子（**数時間おきの確認なので事前に仕込んだ画面の録画が現実的**） (3) Owner 設定と個人での止め方（Pause all scheduled tasks、データ削除しても他のコネクタと memory は消えない）
-- **注意点**:
-  - **勉強会ネタより先に Owner への周知事項**（12/17 自動 ON）。backlog の Owner 確認事項（Explore、新しい Projects 12/17〜、Remote Control、Computer use 等）にまとめるのが本筋。Projects と同じ 12/17 なので一緒に聞ける。
-  - network egress を OFF にしている組織、trusted devices を ON にしている組織は自動で ON にならない（support 記事）。社内の設定は未確認。
-  - 課金国が UK / スイス / EEA の場合は対象外。日本は対象国一覧に含まれるかを本文で個別確認していない（153 か国とある、推測では含まれる）。
-  - changelog 本文に「必ず先に聞くわけではない（例: ユーザーが予約したタスクは聞かずに実行し得る）」とある。「重要な操作は必ず確認する」と断定しない。
-  - research preview の開始は 2026-10 下旬（二次情報のみ）。機能自体は約 2 か月前からある。
-  - エンジニア向け技術ネタとしては弱い（業務メール・カレンダーの話で、開発作業には直結しない）。Google Workspace の社内ポリシー（外部アプリの OAuth 許可）次第で接続できない可能性がある（推測）。
-- **仮採点**: 新しさ 5 / 実務 3 / 15分 4 / デモ 2 = **14**
-  - デモ 2: Owner が有効化するか 12/17 を待つ必要があり、提案が出るまで時間がかかる。個人のメール・予定が画面に出るので録画加工が要る。
-- **根拠 URL**:
-  - https://claude.com/changelog/claude-duet-out-of-research-preview
-  - https://support.claude.com/en/articles/17631495-get-started-with-claude-duet
-  - （未取得、changelog からのリンク）https://claude.com/resources/articles/claude-duet-safety-privacy-and-security 、 https://claude.com/resources/articles/claude-duet-waitlist-lifted
+**なし。** 見送ったものと理由は下の「見送り」に書く。
 
 ---
 
-## 候補にしなかったもの（12/10〜12/11 の一次情報）
+## 既出の更新
 
-- gh v2.107.0（2026-12-10T22:13:49Z）: `gh pr review --attach` で画像・動画を添付（#15238）、SHA-256 リポジトリの public preview（#15235）、`gh pr diff --exclude` の区切り修正、auth のトークン更新前チェック。単独では 15 分にならない（参考 4/2/2/3 = 11）。`--attach` は「PR レビューにスクショを貼る」小ネタとして他枠の 1 行なら可
-- Claude Code 2.1.345 の `/workflows` で失敗・停止した workflow を `p` で再開: dynamic workflows は v2.1.154 からある既存機能、小改善
-- 2.1.345 の plan mode 変更（Explore / Plan agent を Claude が判断、plan mode は方針不明時のみ提案）、`/release-notes` → `/changelog` 改名、質問後の残りアクション破棄: 単独ネタにならない。勉強会の冒頭 1 枚程度
-- 2.1.345 の Workforce Identity（Vertex AI）/ Entra ID ログイン: Enterprise Admin Console 管理の組織向けで Team 対象外
-- Claude Tag in Slack GA（2.1.345 changelog に再掲）: 12/9 却下済み（社内に Slack なし）
-- Web フロントエンド（React / TypeScript / Vite / Angular）と Gemini CLI: 検索では 12/10〜12/11 の一次情報に当たらず。Gemini CLI v0.72.0（12/2）は第三者トラッカーのみで未確認
+### Claude Code 2.1.346（2026-12-11。GitHub Releases は 12/11 19:54 表示、年表示なし）
+根拠: https://code.claude.com/docs/en/changelog 、 https://github.com/anthropics/claude-code/releases （tag v2.1.346）。以下の原文は WebFetch で取得した changelog の文面。
 
-## 既出候補への更新
+- **TOP1 `/code-review` + `/loop`**
+  - "Fixed `/code-review` of a branch in a shallow clone reporting changes that the branch never made" → shallow clone（CI の `fetch-depth: 1` など）では 2.1.345 以前だと身に覚えのない変更が指摘される。デモ用リポジトリは通常の clone にする（リハーサルメモ。2.1.332 固定のデモにも当てはまると推測）。
+  - "Fixed cloud and self-hosted sessions sometimes running an old message again after you press Stop, and Stop not ending a `/loop` that sets its own pace" → cloud / self-hosted が対象。ローカルのデモには関係ないと推測。メモのみ。
+- **TOP3 許可確認との付き合い方**
+  - "Changed auto mode to check Claude's edits to scripts that your `PreToolUse` and `PermissionRequest` hooks run" → auto mode では、hook が呼ぶスクリプトを Claude が書き換えるときも審査される。構成 3（hook を配る）に 1 行足せる。`PreSkillShellCommand` は列挙されていないので、対象かは不明（断定しない）。
+  - "Fixed `cp` and `sed` asking for permission to edit files in skill, agent, command and `--plugin-dir` folders when they only read them" → skill フォルダのデモで、読み取りだけなのに確認が出る件が直った。デモは 2.1.346 以上が無難（推測）。
+  - "Changed the sandbox on macOS and Linux to keep Claude Code's own program read-only" と、Linux の sandbox が `PATH` の先頭ではなくシステムの `bwrap` / `socat` を使う変更（"Changed (breaking)"）は、sandbox の 1 枚に入れるほどではない。周知か口頭補足まで。
+  - "Changed `claude mcp get` to hide secret header and environment values, such as `Authorization` tokens; scripts that read them now get `[REDACTED]`" → MCP の 1 枚の脚注までに留める。
+- **次点 VS Code（ターミナル読み取り + Fix / Resolve）**
+  - "Windows: Fixed MCP servers added in a terminal missing in VS Code for the same folder, and the other way round"
+  - "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual"
+  - "[VSCode] Fixed changes you make in VS Code's diff being dropped when you answer Yes in the terminal"、"[VSCode] Fixed Claude's edit missing from an open file, or lost at your next save, when you type in the file at the same time"
+  - "[VSCode] Fixed session search not finding two-character Chinese, Japanese and Korean words in messages"
+  - → デモは 2.1.346 以上が無難（推測）。点は変わらない。
+- **Remote Control（保留）**: "Remote Control: Fixed messages that you type in a terminal being lost when the Claude app opens the same conversation again"、"Fixed each notification starting a turn that fails after your stored sign-in expires" → デモするなら 2.1.346 以上。
+- **plugin 配布（保留）**: `claude plugin uninstall` / `/plugin` で、保存済みのオプションや秘密が消えていない可能性があるときに警告するようになった。`claude plugin validate --strict` が `bin/` のファイルで失敗しなくなった。
+- **Skills over MCP（保留）**: "Fixed Claude not seeing changes to an MCP server's tools until it reconnects, when the server doesn't declare `tools.listChanged`"（skills と直接の関係は不明）。
+- **周知向け（勉強会ネタではない）**
+  - npm 12 で install script が飛ばされたとき、直し方のコマンドを表示し、`claude` が status 126 で終わるようになった。
+  - `claude -p` の text / JSON 出力で、skill やカスタムコマンドのプロンプトを組み立てられないとき（シェルコマンドの失敗など）、終了コードが 0 ではなく 1 になった → 無人実行のスクリプトで終了コードを見ている人は挙動が変わる。
+  - OpenTelemetry の span で、失敗したターンの status が error になった（"check dashboards and alerts that count it"）。
+  - 長い会話で大きな `CLAUDE.md` を変えた後に "Prompt is too long" で失敗する不具合が直った。
+  - `/cd` した先のフォルダの `AGENTS.md` を読まない不具合が直った。
 
-- **Claude Code**: **2.1.345**（GitHub Releases 2026-12-10T22:04:55Z、docs changelog も 12/10 で先頭）。2.1.342〜2.1.344 は changelog に存在しない（番号飛び）。
-  - **TOP1 `/code-review`**: 「ブランチやコミットが checkout されていないと、読み取りのたびに許可を求める」不具合が修正。scheduled task 内のサブエージェントがタスク全体を受け取ってしまう不具合（#115578）修正。デモは 2.1.332 固定方針なので影響なし。最新版でやる場合のみ関係
-  - **TOP3 許可確認**: (a) auto mode では skill / command / agent に付いた hook の「承認」を無視（settings と plugin の hook は引き続き承認可）。(b) auto mode で sandbox 内の Bash も通常どおり審査され、`sandbox.autoAllowBashIfSandboxed` では承認されなくなった、`Bash` 全体への ask ルールも効く。(c) managed settings に `permissions.webFetchAllowRulesSkipAsk`、`sandbox.allowManagedExcludedCommandsOnly` 追加。(d) managed `sandbox` 設定の不正値が無視されず起動停止し得る（breaking、`claude doctor` で確認）。(e) **新規候補 1 のターミナル読み取りは `Read` deny / sandbox で隠れない**ので、構成 1 の sandbox の 1 枚に 1 行足せる。`PreSkillShellCommand` は settings の hook なので (a) の対象外と読める（推測）
-  - **VS Code 拡張 Fix / Resolve（次点）**: 許可確認の下にメッセージを打った後 Enter 2 回で承認されてしまう不具合、許可確認が自動で閉じたときにフォーカスを奪う不具合を修正 → デモは 2.1.345 以上推奨。新規候補 1 と統合を検討
-  - **cloud scheduled task**: One-time / Run now / API 起点の実行が起動時の一時的な問題で失敗せず再試行されるようになった。scheduled task 内サブエージェントの不具合（#115578）修正
-  - **Remote Control**: cloud / Remote Control セッションが許可確認で永遠に待つ・モデル切替無視・permission mode 置き換えの不具合修正、時計が進んだ PC で 1 回拒否されると終了する不具合修正、claude.ai/code のモデルメニューに Fast mode スイッチ（2.1.340 以上）
-  - **plugin 配布**: Claude Code を一度も開いていない PC で公式 plugin の `claude plugin install` が失敗する不具合、marketplace が読めないとき改名で uninstall される不具合を修正。Bitbucket の SSH 移行対応
-  - **その他周知向け**: Node.js 18 / 20 で `npm install` すると 6 月の 2.1.197 が入っていた不具合を修正（バージョン未固定で古い版を使っている人がいる可能性）。Windows で日本語のコマンド出力が文字化けする不具合を修正
-- **Flutter（TOP2）**: **stable 3.50.3**（releases_linux.json の release_date 2026-12-10T23:52:27Z、Dart 3.14.3）。beta は 3.51.0-0.3.pre（12/2）のまま。3.50.3 の修正: Android ビルド失敗時に Gradle `distributionUrl` にハイフンがあると Java/Gradle 非互換と誤報告（#197706）、`OverlayPortal` 系（Material `Slider` 等）を push したルート / dialog で使うと Windows / macOS / iOS のアクセシビリティツリーが固まる（#190357）、Android Impeller の `toImageSync` / `Picture.toImage` 関連（#197137 / #196980）、Windows で `flutter test` が `PathExistsException` で落ちる（#195905）、iOS 27+ の VoiceOver スワイプ（#192774）など。gen-l10n 関連の修正はなし → **TOP2 のデモ構成（3.50.1 で ja 失敗 → 3.50.2 で直る）はそのまま使えるが、結論を「3.50.3 以上」に更新**するのが自然。3.50.2 との差を 1 行入れるかはリード判断
-- **gh CLI**: v2.107.0（12/10）。`gh event listen` はリリースノートに言及なし（preview のままと推測）
-- **GitHub MCP Server**: v2.3.0（11/24）のまま
-- **Backlog MCP Server**: v0.24.3（2026-12-10T03:12:38Z）。依存更新と MCPB manifest をリリースに同期（#313）のみ。利用者側の機能変化なし（推測）
-- **actions/runner-images**: Announcement の最新は #15456（12/3）のまま
-- **Owner 確認事項（Computer use 行ほか）**: **Claude Duet の Team 自動 ON（12/17）**を追加。新しい Projects と同日なので一緒に確認
+### claude.com/changelog（12/11）
+- **Dispatch in Claude Cowork が退役**（2026-12-11、https://claude.com/changelog/dispatch-is-now-retired ）。Dispatch のメッセージ送信はできなくなった。Dispatch で作った scheduled task も手元の PC では動かなくなった。メモリ・チャット・タスク一覧は、組織が許可していれば Claude Desktop の Settings > Desktop app からダウンロードできる。Pro / Max / Ultra なら private project にコピーもできる。原文は "The options stay for at least 30 days after your retirement notice appeared."。正確な期限は書かれていない（12/11 から 30 日なら 2027-01-10 ごろ。推測）。代わりとして、Cowork の cloud 版か Projects（beta）が案内されている。→ 社内で Dispatch を使っていた人への周知事項。勉強会ネタにはならない。
+- **Claude status page の稼働率を成功リクエストの割合で出すようになった**（12/11、https://claude.com/changelog/status-page-uptime-from-requests 。本文は未取得、changelog 一覧の要約のみ）。API のモデル区分、claude.ai、Claude Code ごとに出す。ネタにならない。
+- **Also shipped this week: December 7–11**（https://claude.com/changelog/also-shipped-december-7-2026 ）。Claude Code の新しい中身はない（`/workflows` の `p` での再開は前回レポートで見送り済み）。Desktop のコーディング会話でクリアした会話を戻せるようになった。管理者が sandbox の外で動くコマンドの追加を禁止できるようになった。そのほかは 3P デプロイ向け。
+
+### 12/17 既定 ON と claude.ai/design の閉鎖（変化なし）
+- **新しい Projects**: support 記事 18672918 は今も "starts turning on by default December 17, 2026"、"unless an Owner or Primary Owner keeps it off before then"。表示は "Updated over a week ago"。変化なし。
+- **Claude Duet**: support 記事 17631495 は今も "If an owner doesn't make a selection, Claude Duet turns on for your organization on December 17."。network egress OFF の組織と trusted devices ON の組織は自動 ON の対象外。表示は "Updated this week"。変化なし。
+- **claude.ai/design**: changelog の 12/1 付けエントリ（https://claude.com/changelog/claude-design-has-moved-into-claude ）は今も "The standalone site at claude.ai/design closes on December 14, 2026."。延期の記載はない。チャットとコメントは移行の対象外で、移せないものは所有者が 12/14 までに ZIP で落とす必要がある（"A move can't be undone, and the original becomes read-only."）。**今日が閉鎖日。** 閉鎖が実際に行われたかは確認していない。
+
+### Flutter / Dart
+- **beta 3.52.0-0.1.pre**（releases_linux.json で 2026-12-12T01:12:35Z、Dart 3.15.0（build 3.15.0-235.1.beta）。GitHub のタグは "11 Dec" 作成）。タグの説明は "[flutter-3.52-candidate.0] Sync engine.version ..." だけで、リリースノートはない。beta ブランチの CHANGELOG に 3.52 の節はない。breaking-changes の一覧にも 3.52 の項目はない（"Not yet released to stable" はコメントアウト）。3.51 は beta のまま stable にならず、beta が 3.52 に進んだ（3.51.0-0.3.pre の次）。→ 中身が出るまで候補にしない。TOP2 に影響なし。
+- **stable は 3.50.3 のまま**（2026-12-10T23:52Z、Dart 3.14.3）。前回から変化なし。
+
+### GitHub / Backlog / その他
+- **gh**: 最新は v2.107.0（12/10）のまま。期間中のリリースはない。`gh event listen` の状況は変わらず。
+- **GitHub MCP Server**: 最新は v2.3.0（11/24）のまま。
+- **Backlog MCP Server**: 最新は v0.24.3（12/10）のまま（依存更新と MCPB manifest の同期のみ）。
+- **runner-images**: Announcement の最新は #15456（12/3）のまま。
+- **Gemini CLI**: stable の最新は v0.73.0（12/8）。期間中は v0.75.0 の nightly だけ。
+
+---
+
+## 見送り（候補にしていない）
+
+| 項目 | 理由 | 参考スコア |
+|---|---|---|
+| Claude Code の OpenTelemetry 監視（2.1.346 で span に `error.type`・ツール名、`OTEL_LOG_SYSTEM_PROMPTS` 追加） | 監視の機能自体は既存。参加者の大半は collector もダッシュボードも持っておらず、前提の説明で時間が切れる。追加点も細かい | 4/1/2/2=9 |
+| `sandbox.allowNewRepositories`（macOS） | macOS の sandbox 利用者だけが対象。sandbox は既定 OFF。TOP3 の sandbox の 1 枚とも重なる | 4/1/3/2=10 |
+| Dispatch の退役 | 終了告知でネタにならない。周知事項に回す | - |
+| Flutter beta 3.52.0-0.1.pre | リリースノートも breaking changes もなく、話せる中身がない | - |
+| **Gemini agent と minis（Google Workspace）** | **対象期間外**（12/9 の発表。前回までは Google 系のホストに届かず拾えていなかった）。一次情報（workspace.google.com の blog）は ENOTFOUND で取れず、根拠は検索結果の要約と二次情報だけ。検索要約によると、最初は新規のセルフサービスの Business Standard / Plus 顧客から始まり、既存の対象プランには "over the coming weeks" で広がる。対象プランは情報源によって食い違う。社内の公式 AI は Gemini なので、一次情報が読めて社内のテナントに届いていれば、次回以降に候補として出し直す価値がある（推測。一次情報が取れれば 15 前後、二次情報だけだと減点ルールで 12 前後） | 二次情報だけ: 4/3/3/2=12（減点済み） |
+
+- Gemini agent の根拠（未検証）:
+  - 一次情報。取得失敗: https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace
+  - 未取得: https://blog.google/company-news/inside-google/message-ceo/gemini-agent-expansion
+  - 二次情報: https://9to5google.com/2026/12/09/gemini-agent-google-workspace/ 、 https://helentech.jp/news-google-workspace-adds-gemini-agent-minis-94641/
+
+---
 
 ## 取得できなかった URL
+- https://workspaceupdates.googleblog.com/ （ENOTFOUND。前回から継続）
+- https://github.blog/changelog/ （ENOTFOUND。前回から継続。GitHub の 12/11〜12/14 の changelog は未確認）
+- https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace （ENOTFOUND）
+- 次の 2 つは、ENOTFOUND が続いたので試していない: https://blog.google/ 系、https://docs.cloud.google.com/release-notes （前回 ENOTFOUND）
 
-- https://workspaceupdates.googleblog.com/ （ENOTFOUND。Workspace / Gemini の更新は今回も未確認。セッションのネットワーク許可に追加が必要）
-- https://github.blog/changelog/ （ENOTFOUND。GitHub の 12/10〜12/11 の changelog は未確認。同上）
-- https://docs.cloud.google.com/release-notes （前回 ENOTFOUND のため今回は再試行せず。GCP は未確認）
-- https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md （本文が取れずナビゲーションのみ。releases.atom と docs changelog で代替）
-- https://support.claude.com/en/articles/12138966-release-notes （claude.com/changelog へ 302 リダイレクト。リダイレクト先で確認）
-
-## 一部だけ確認したもの
-
-- https://github.com/anthropics/claude-code/releases.atom （先頭 10 万字。v2.1.345 本文は全体を確認）
-- https://code.claude.com/docs/en/changelog （先頭 10 万字。先頭が 2.1.345 で 2.1.342〜2.1.344 が無いことのみ確認）
-- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 10 万字。3.50.3 / 3.50.2 節は確認。WebFetch の要約は各項目を途中で切っており、原文の完全な文言は未確認）
-- Claude Duet の対象国一覧に日本が含まれるかは本文で個別確認していない
+## 一部だけ確認したもの・未確認
+- code.claude.com/docs/en/changelog は先頭 100,000 文字だけ読んだ（2.1.346 の全文はこの範囲に収まっている）。GitHub Releases の一覧は v2.1.346 の途中で "Read more" で切れていた。原文は docs の changelog 側で確認した。
+- Flutter 3.50.3 の CHANGELOG の箇条は WebFetch の要約で、途中で切れていた（前回確認分と同じ内容）。
+- status page の稼働率変更のエントリは本文を開いていない。
+- 2.1.346 の auto mode の hook スクリプト審査が `PreSkillShellCommand` にも及ぶか（列挙されていないので不明）。
+- claude.ai/design が 12/14 に実際に閉じたか。
+- support.claude.com のリリースノートは、前回 claude.com/changelog へ 302 で転送されていたので、今回は claude.com/changelog だけで確認した。
+- 今回も、すべての Read / WebFetch / WebSearch で PostToolUse hook のエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。調査には影響していない。
