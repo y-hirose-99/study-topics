@@ -1,125 +1,90 @@
-# practitioner 調査メモ（2026-12-16 JST 09 時台 実行）
+# practitioner 調査メモ 2026-12-17（JST 09:xx）
 
-- 対象期間: reports/2026-12-15.md の後から今回まで（2026-12-15 朝〜2026-12-16 09:xx JST）
-- 観点: 社内の実務で明日から試せるか。30 分以内に準備できるデモがあるか。参加者の半数以上が触る技術か
-- **結論: 新規候補は 1 件（Claude Desktop の SSH セッション、仮 12 点。TOP3 入りなし）。** 一次情報で大きく動いたのは Claude Code v2.1.348（GitHub 表示 15 Dec 20:07）と、claude.com/changelog の 12/15 付けのエントリ 6 件。2.1.348 は TOP1・TOP3・次点 VS Code のリハーサル手順に効く修正を含む（下の「既出の更新」）
-- 確認した一次情報: Claude Code v2.1.348 のリリースページ（全文）、code.claude.com の docs（changelog / mcp / desktop / desktop-ssh / desktop-ssh-admin / code-review-local）、claude.com/changelog（12/14〜12/15）、support 記事 18672918、Flutter releases_linux.json、gh / Backlog MCP Server / GitHub MCP Server / firebase-tools の Releases、runner-images の Announcement
+- 対象期間: 前回レポート reports/2026-12-16.md（12/16 朝）以降〜12/17 朝
+- 一次情報で動いたもの:
+  - Claude Code 2.1.349 / 2.1.350 / 2.1.351（GitHub Releases の表示は 12/16 18:15 / 19:45 / 23:15。年・タイムゾーンは表示されず）。2.1.350 と 2.1.351 の本文は "Bug fixes and reliability improvements" のみ。docs の changelog ページは 12/17 朝の時点で先頭が 2.1.348 のまま（2.1.349 未掲載）
+  - GitHub CLI v2.108.0（Releases の表示は 12/16 21:45）と、告知 issue cli/cli#15361（12/15 起票・pin 済み）
+  - firebase-tools v16.0.0（Releases の表示は 12/16 22:22。major、breaking 多数）
+  - claude.com/changelog の 12/16 付けエントリ 8 件（12/17 付けはなし）
+- 変化なし: Flutter stable 3.50.3 / beta 3.52.0-0.1.pre、GitHub MCP Server v2.3.0、Backlog MCP Server v0.25.0、runner-images の Announcement は #15456 が最新、Gemini CLI v0.74.0（12/15、前回見送り済み）
 
 ---
 
-## 新規候補
+## 新規候補（2 件）
 
-### 1. Claude Desktop の SSH セッションで、開発機やクラウド VM 上の Claude Code を手元の画面から動かす（12/15 に GA）
+### 1. gh 2.108 で `gh auth login` が「期限付きトークン」になる: 再ログインの手順と、スクリプト・Claude Code での落とし穴
 
-- **概要**: Claude Desktop の Code タブで「Add SSH connection」から接続先を足すと、Claude Code がリモート機（Linux / macOS / Windows）の上で動き、手元の Desktop が操作画面になる。初回接続時に Desktop がリモートの `~/.claude/remote/` へ Claude Code と helper を入れる（sudo 不要）。`~/.ssh/config` の Host 名・鍵・ProxyJump をそのまま使える。ノート PC を閉じても、リモート側でタスクを続けられる（条件付き）。12/15 に GA が告知され、対象プランに Team が含まれる。
-- **参加者が持ち帰れるもの**: 「社内の検証サーバー / クラウド VM 上のリポジトリを、手元の Desktop から Claude Code で触る」接続手順と、持っていかれるもの・持っていかれないもの（skills / hooks / MCP / git の認証情報）のチェックリスト
-- **デモ案**: 社外秘でない練習用の Linux VM（または自宅サーバー）に、`~/.ssh/config` の Host 名で接続する → Test connection とホスト鍵指紋の確認 → フォルダを選んで「この README を直して」程度のタスク → リモートで `ls ~/.claude/remote/` を見せて、何が置かれたかを確認する。ノート PC を閉じてもタスクが続くかは、時間が読めないので話だけにする。
+- **概要**: GitHub CLI v2.108.0（12/16）から、`gh auth login` は既定で期限付きのトークンを取得し、自動で更新するようになった（2.103.0 からは opt-in だった）。対象は新しくブラウザ / device flow でサインインした場合だけで、既存のログインは期限なしのまま動き続ける。Releases は「アップデートして `gh auth logout` → `gh auth login` し直す」ことを推奨している。リフレッシュトークンは更新のたびに入れ替わるため、トークンのコピーや「途中で止める」操作で壊れやすい。
+- **参加者が持ち帰れるもの**: 自分の gh を期限付きに切り替える 3 コマンドと、「壊れる 4 パターン」（トークンのコピー保存 / 複数マシン共有 / 更新中の強制終了 / sandbox で設定・keyring に書けない）のチェックリスト
 - **15 分構成案**:
-  1. （3 分）ローカル / cloud / SSH の 3 つの実行場所の違い。データはローカルと同じく Anthropic API に送られる（docs の Data handling）。「信頼できる機械にだけつなぐ」警告
-  2. （7 分）デモ: 接続 → ホスト鍵指紋の照合（`ssh-keygen -lf`）→ タスク実行 → `~/.claude/remote/` の中身
-  3. （5 分）落とし穴 3 つ: (a) 手元の `~/.claude/skills`・hooks・`~/.claude.json` の MCP はコピーされず、リモートに自分で置く（user-scope plugin と claude.ai の skills はコピーされ、secret もマスクされずに入る）。(b) agent forwarding は常に OFF なので、`git push` 用の認証情報をリモートに用意する。(c) 放置実行は sign-in の残り時間次第（6 時間以下なら最後のメッセージを送ってから閉じる）。Linux で systemd-logind の `KillUserProcesses=yes` だと、切断時に止まる
-- **前提（社内で必要な許可など）**:
-  - Claude Desktop を使っていること（社内の利用率は不明）。Team の admin console に「Desktop」トグル（組織で Code in Desktop を使えるか）がある。Team での既定値は docs に記載なし（HIPAA の Enterprise だけ既定 OFF と明記）→ Owner に確認
-  - 接続先の機械に、各自の個人アカウントがあること（docs は「共有ログインにすると sign-in の credential を読まれる」と警告）
-  - 接続先から Claude Code に必要なドメインへ出られること（社内プロキシ / 社内 CA なら別途設定。2.1.347 の TLS 変更と同じ論点）
-  - SFTP 有効、ホームに約 1 GB、`noexec` でないこと
-  - 管理側で接続先を絞るなら `sshHostAllowlist`（managed settings）。CLI や Bash の `ssh` は絞れない
-- **根拠 URL（一次情報）**:
-  - https://claude.com/changelog/ssh-sessions-in-claude-desktop-are-generally-available （12/15、対象 Pro / Max / Ultra / Team / Enterprise）
-  - https://code.claude.com/docs/en/desktop-ssh
-  - https://code.claude.com/docs/en/desktop-ssh-admin
-  - https://code.claude.com/docs/en/desktop （Admin console controls、SSH sessions、Data handling）
-- **日付**: 2026-12-15（GA 告知）。機能自体はそれ以前からある（docs に Desktop v1.x 台の SSH 関連設定の記載があり、日本語の解説記事もある。beta の開始日は一次情報で確認できなかった）
-- **想定スコア**: 新しさ 3 / 実務 2 / 15 分 4 / デモ 3 = **12**
-  - 新しさ 3: GA は 12/15 で対象期間内だが、機能は以前からある。「新機能」とは言えない。
-  - 実務 2: 参加者の中心は Flutter（iOS シミュレーター・実機が手元に要る）で、リモート開発機を使うのはインフラと一部の Web だけと推測。Desktop の社内利用率も不明。
-  - 15 分 4: 要点 3 つに収まる。
-  - デモ 3: 接続先の VM を用意する手間がある。社内サーバーはデモに出しにくい。
-  - 出し直しの条件（推測）: 社内に共用の開発機 / 検証 VM の運用があり、Desktop の Code タブを使える → 実務 3〜4 で 13〜14 程度
-- **既存の候補との関係**: 「Remote Control」（保留 12）とは「席を離れても作業を止めない」の点で重なる。束ねるなら「離席中の作業継続: Remote Control（手元の機械）と SSH セッション（リモートの機械）」の比較 1 枚。cloud scheduled task（保留 13）とは別物で、混同させない。
+  1. （4 分）何が変わったか: 期限付き＝短命のアクセストークン＋リフレッシュトークンの組。影響を受けないもの（`GH_TOKEN` / `GITHUB_TOKEN` / `--with-token` の環境変数トークン → CI の `GH_TOKEN` 運用は変化なし）と、受けるもの（ブラウザ / device flow のログイン）を分ける
+  2. （6 分）デモ: `gh auth status`（現状は期限なし）→ `gh auth logout`（旧トークンは失効）→ `gh auth login` → `gh auth status` に "Expiring token that gh refreshes automatically" と期限が出る → `gh auth setup-git` で git の認証を gh 経由に。opt-out（`--no-expiring` / `gh config set expiring_credentials disabled`）は 1 枚で見せるだけ
+  3. （5 分）落とし穴: (a) `gh auth token` の出力を一度だけ保存する自作スクリプト・他ツールは数時間で失敗 → 毎回 `gh auth token` を呼ぶ (b) 同じ認証情報を複数マシン / コンテナにコピーすると、どれかが更新した時点で他が壊れる → マシンごとにログイン (c) 更新中に `gh` を kill するとリフレッシュトークンが無効になり得る → Claude Code では 2.1.348 で「`gh` を止めるとサインアウトされる」不具合が修正済み、古い版なら上げる (d) Git 2.46 以上推奨、Git Credential Manager / macOS キーチェーンに古いトークンが残ったら `git credential reject`
+- **デモ案（30 分以内に準備できるか）**: できる。手元の gh を 2.108.0 に上げ、ログインし直すだけ。失敗の再現（数時間後の期限切れ・リフレッシュトークン無効化）はデモしない（スライドで説明）。**注意**: `gh auth logout` は現在のトークンを失効させ、そのホストの HTTPS 資格情報も消すので、発表用 PC で本番作業中のアカウントを使う場合は事前に影響を確認する。
+- **前提条件**: gh 2.108.0。GitHub Enterprise Server を使っている場合、期限付きトークンは GHES 3.23 以上のみ（古い GHES では警告を出して期限なしに戻る）。社内は github.com と推測。Owner トグル等は不要。
+- **Claude Code との接点（推測を含む）**:
+  - 2.1.349 で「`/web-setup` が、cloud セッションでは更新できない期限付き gh トークンをアップロードしていた」不具合が修正され、代わりに GitHub 接続の Web ページを開くようになった（確認済み）。cloud scheduled task / cloud セッションを使う人に関係する。
+  - #15361 は「sandbox が config / state / keyring への書き込みを止めると更新トークンを保存できない」を失敗原因に挙げている。Claude Code の sandbox 内で `gh` を動かすとこれに当たるかは未確認（推測、リハーサルで確認）。
+- **重複確認**: backlog の `gh event listen`（保留）、却下欄の gh v2.106.0（脆弱性修正、周知扱い）とは別の話題。TOP1 の「`gh` サインアウト不具合（2.1.348 修正）」とは構成 3 の 1 行で接点がある。
+- **周知事項（勉強会とは別）**: v2.108.0 は脆弱性 2 件（`gh codespace cp` で `-` 始まりのファイル名が scp オプション扱い、script extension のマニフェストで `gh extension upgrade` が別の拡張にリダイレクト）も修正し、「できるだけ早く上げる」よう求めている。
+- **仮点**: 新しさ 5（12/16） / 実務への効き 4（GitHub は全員、Claude Code も gh を使う。ただし gh を手で使う人の割合は未確認） / 15 分で話せるか 4（要点 3 つ） / デモ映え 3（状態表示の変化は見せられるが、失敗はスライドのみ） = **16**
+- **根拠 URL（読んだもの）**:
+  - https://github.com/cli/cli/releases/tag/v2.108.0
+  - https://github.com/cli/cli/releases （2.108.0 / 2.107.0 / 2.106.1 の要約）
+  - https://github.com/cli/cli/issues/15361 （起票者 babakks、pin 済み。メンテナ表記はページ上で確認できず）
+  - https://github.com/anthropics/claude-code/releases/tag/v2.1.349 （`/web-setup` の修正）
+
+### 2. Firebase CLI 16 に上げるときに踏むもの（Emulator は Java 25 必須、Node 20 終了）
+
+- **概要**: firebase-tools v16.0.0（12/16）は major で breaking が多い。開発に直結するのは「Emulator が Java 25 未満を非サポート」「Node.js 20 のサポート終了」「Dart SDK 3.13.3 未満の非サポート」「`firebase.json` の非推奨トップレベルキー `firebase` / `rules` と `emulators.apphosting.startCommandOverride` の削除」。ほかに `firebase init` から Extensions が消え `ext` コマンドは非推奨、Firebase MCP server の canned prompts が削除され agent skills が代替とされた。
+- **参加者が持ち帰れるもの**: 「ローカル・CI で `npm i -g firebase-tools` が 16 になった瞬間に Emulator が起動しなくなる」前に確認する 3 点（Java / Node / `firebase.json`）
+- **15 分構成案**:
+  1. （4 分）v16 の breaking を 3 つに絞る（Java 25 / Node 20 終了 / `firebase.json` の削除キー）。Flutter 3.50 は Dart 3.14 系なので Dart 3.13.3 の下限は通常問題なし、と 1 行
+  2. （7 分）デモ: Java 21 の環境で 16.0.0 の `firebase emulators:start` → 失敗の表示 → Java 25 に切り替えて起動。CI（GitHub Actions）で `setup-java` の版を上げる diff を 1 枚
+  3. （4 分）チームでの上げ方: CI の firebase-tools はバージョン固定（`firebase-tools@15` などで当面留める案も）、MCP の canned prompts を使っていた人は skills へ
+- **デモ案（30 分以内に準備できるか）**: 可能と推測。Java 21 / 25 の切り替え（sdkman 等）と Emulator の初回ダウンロードが要る。Java 25 未満でどういうエラーが出るか（起動拒否か警告か）は未確認 → リハーサルで確認、ダメならスライドのみ（デモ 2）。
+- **前提条件**: 社内で Firebase（特に Emulator Suite / Cloud Functions / CI からの deploy）を使っていること（未確認）。使っていなければ却下でよい。Owner トグル等は不要。
+- **重複確認**: 却下欄の「Firebase CLI v15.37.0 / Crashlytics MCP」（11/25）とは軸が別（あちらは Crashlytics MCP の新機能、こちらは major 移行の確認点）。11/25 の出し直し条件（firebase.google.com が読める・Crashlytics 利用確認）は満たしていない点に注意。TOP2（Flutter 3.50 移行）と同じ回に並べるなら「移行もの」が 2 本になるので後ろに。
+- **仮点**: 新しさ 5（12/16） / 実務への効き 3（Flutter 中心なので Firebase 利用の可能性は高いと推測、未確認。利用がなければ 1） / 15 分で話せるか 4 / デモ映え 3 = **15**（社内利用が確認できなければ 13 以下）。根拠は GitHub Releases（一次情報）のみで減点なし。firebase.google.com のリリースノートは取得できず
+- **根拠 URL（読んだもの）**:
+  - https://github.com/firebase/firebase-tools/releases/tag/v16.0.0
+  - https://github.com/firebase/firebase-tools/releases （v16.0.0 / v15.40.0 の要約）
 
 ---
 
-## 既出の更新（v2.1.348 ほか。原文は https://github.com/anthropics/claude-code/releases/tag/v2.1.348 ）
+## 既出候補の更新（デモ手順・最低版に影響するものだけ）
 
-### TOP1 `/code-review` + `/loop`
+出典はすべて https://github.com/anthropics/claude-code/releases/tag/v2.1.349 （docs の changelog には未掲載）。2.1.350 / 2.1.351 は "Bug fixes and reliability improvements" のみで中身不明。
 
-1. **2.1.348 の変更**: "Changed `/code-review` in the terminal and cloud, on Opus 5.5 and Fable below max effort, to look for missed bugs and hide minor findings; `--include-nits` or `--include-pre-existing` shows them"。
-   - Nit / Pre-existing を隠すのは、docs では 2.1.347 以前からターミナルの既定（`claude -p` / SDK は 2.1.347〜）。2.1.348 の新しい点は「見逃したバグを探す」挙動と、cloud への拡大（と読める。どこまでが新しいかは原文から断定しない）。
-   - docs（code-review-local.md）の重要度の表は、今も Important / Pre-existing / Nit のまま（12/16 確認）。
-   - → **案 A（最新版で再リハーサル）なら 2.1.348 以上で**。結果の件数や内容が 2.1.347 と変わる可能性がある（推測）。
-2. **`gh` からのサインアウト不具合の修正**: "Fixed Claude Code signing you out of the GitHub CLI (`gh` 2.103+) by stopping a `gh` call while it renewed your token"。`--comment` や `/loop` の CI 見張りは `gh` を使う。**2.1.332 固定でデモするなら、`gh` の実行中に Esc で止めない**（リハーサルメモ。スライドには載せない）。
-3. cloud セッションで `/code-review <番号>` が PR ではなく checkout 中のブランチを見ていた不具合の修正（新しい `gh` 使用時）。ローカルのデモには関係しない。
-4. 使用上限で、定期タスクなどが Claude を起こすたびに上限メッセージが繰り返される不具合の修正（`/loop` も含まれるかは不明、メモのみ）。
+- **TOP1 `/code-review`**:
+  - 2.1.349 で `/code-review --fixx` のような打ち間違えたフラグを黙って無視していた不具合を修正（フラグ名と有効な一覧を出す）。`--include-nits` 等を打つデモで打ち間違えると 2.1.348 では無言 → 案 A の固定版を 2.1.349 以上にする理由が 1 つ増えた（固定版は 2.1.351 が無難と推測）。
+  - **2.1.349 で「Claude の `git status` / `diff` / `log` を、まず確認するように変更。auto mode では例外で、リポジトリ内のフォルダだけを信頼している場合は、トップフォルダを信頼するか、ホームなら `--add-dir ~` を使う」**（原文: "Changed Claude's `git status`, `diff` and `log` to ask first, except in auto mode, where you trust only a folder inside the repository; trust its top folder, or use `--add-dir ~` if it's your home"）。文の係り方が曖昧で、「常に確認」か「リポジトリのサブフォルダだけを信頼しているときに確認」かは断定できない（後者と読むのが自然と推測）。permissions.md の Read-only commands は今も「read-only forms of `git`」を確認なしとしている（未更新）。→ デモ用リポジトリはトップフォルダで起動・信頼し、リハーサルで `git diff` に確認が出ないかを見る。`/code-review` 自体が内部で git を呼ぶときに確認が出るかは不明。
+- **TOP2 Flutter 3.50 移行**: 変化なし（stable 3.50.3 / beta 3.52.0-0.1.pre）。
+- **TOP3 許可確認**:
+  - 上記の `git status` / `diff` / `log` の変更は構成 1 の「read-only コマンドは確認なし」の説明に直結する。スライドで「git の読み取りは確認なし」と断定しない、デモの版で実際の挙動を確認（2.1.349 以上で）。
+  - 2.1.349 で、10,000 文字超の Bash コマンドの quoted heredoc（コミットメッセージ等）に deny / ask ルールのコマンド名が含まれるだけでブロック / 確認されていた回帰（2.1.347〜）を修正。deny デモで長いコミットメッセージを使う場合は 2.1.349 以上。
+  - 2.1.349 で sandbox のネットワーク確認が変更（未許可サイトへのコマンドは即失敗し、ターン後にカードで確認。`Ctrl+X O` でセッション中、`Ctrl+X Y` で常に許可）。sandbox の 1 枚に書くなら この挙動に合わせる（sandbox デモはしない方針は維持）。macOS / Linux の sandbox では shell の起動ファイルを空フォルダで実行（プロジェクト専用 alias が読まれない）も 2.1.349 の変更。想定問答で可。
+- **次点 VS Code ターミナル読み取り**: 2.1.349 で「チャットをクリックした後に貼り付けた文字が許可確認の裏に消え、Enter でその確認を承認してしまう」不具合を修正 → デモは 2.1.349 以上（前回の 2.1.348 から引き上げ）。Autosave が `cat` / `head` などで読む前にもファイルを保存するようになった（デモ中に未保存の編集を読ませる場面がある場合に関係）。new look で `claudeCode.transcriptWidth: "full"` が追加（スクショの見た目に影響し得る）。
+- **その他（短く）**:
+  - `gh event listen`（保留）: gh v2.108.0 で PR コメント作成イベント `com.github.pull_request.comment.created.v1` を追加（preview のまま）。
+  - plugin 配布（保留）: 2.1.349 で、project の `enabledPlugins` にあっても未 install の plugin を（`extraKnownMarketplaces` 設定時は）読み込まなくなった。`claude plugin install` か `/reload-plugins` が必要。
+  - cloud scheduled task（保留）: 2.1.349 でキャンセルした cloud 実行が失敗表示になる不具合を修正。
+  - Remote Control（保留）: 2.1.349 で作業中に Web / モバイルから送ったスラッシュコマンドがターン終了後に平文扱いになる不具合を修正。
+  - Firebase の Crashlytics MCP（却下欄）: v15.40.0（12/14）で `list_events` が `filter.issueId` 必須に。
 
-### TOP2 Flutter 3.50 移行
+## 見送ったもの（候補にしていない）
 
-- 変化なし。stable 3.50.3（2026-12-10T23:52Z）、beta 3.52.0-0.1.pre（12/12）のまま。
-
-### TOP3 許可確認との付き合い方（今回も想定問答。スライドには足さない）
-
-1. **`xargs` の breaking（2.1.347）の緩和**: "Improved `claude -p` and `dontAsk` mode: when a permission rule allows a program but not through `xargs`, Claude now runs the program directly instead of giving up"。想定問答「`xargs rm` が止まるようになった件は？」→「2.1.348 から、`claude -p` ではプログラムを直接実行するよう回り込む」。
-2. **skill の `!` シェル行の変更（`claude -p` とパイプ実行）**: "`!` shell lines in skills and commands that use piped arguments, beyond one plain word, are left for Claude to run; pass arguments you trust in the prompt instead"。構成 3（skill のシェル実行）に関わる。対話モードのデモには関係しないと読める。`PreSkillShellCommand` への言及はない。想定問答の 1 行に。
-3. **auto mode + hook の回帰の修正**: hook（`PreToolUse` / `PermissionRequest`）が `package.json` などに触れていると、auto mode が最初の編集を拒否していた（2.1.346 の回帰）。auto mode で hook を見せるなら 2.1.346〜2.1.347 は避ける（TOP3 は auto mode のデモをしない方針なので、メモのみ）。
-4. auto mode がブロックした後の確認で、パイプや `&&` を含むコマンドもセッション中ずっと許可できるようになった。auto mode で何も消さない Bash を危険な削除と誤判定する不具合も直った。
-5. Windows: Git Bash で直接打ったホームフォルダの `rm` を拒否するチェックを追加（スクリプト・`bash -c`・PowerShell は対象外）。2.1.347 の組み込み `rm` ガードの Windows 版で、限定的。想定問答のみ。
-6. `/permissions` と `/config` が、設定ファイルに書けなかったのに「変更した」と表示する不具合の修正。**誤ったルールのデモで設定ファイルが読み取り専用だと誤解を招く**ので、デモは 2.1.348 以上が無難（推測）。
-
-### 次点 VS Code（ターミナル読み取り + Fix / Resolve）
-
-1. **許可確認の誤爆の修正（#116867）**: メッセージ欄に打った数字・チャットをクリックした後の Enter・Find での Enter で、許可確認に答えてしまっていた。ターミナル読み取りの確認（Manual / Accept edits）を見せるデモに直結 → **デモは 2.1.348 以上を推奨**（前回の「2.1.347 以上」から引き上げ）。
-2. **new look の見た目の変更**: 自分のメッセージは右側の吹き出しになり、選択コード・**ターミナル出力**・ブラウザのタブが吹き出しの中にチップで表示される。スクリーンショットはデモで使う版に揃える。
-3. auto / bypass で Bash が変えたファイルも「Review Session Changes」に出るようになった（Git リポジトリのみ）。
-4. 提案 diff を Save で閉じると変更が消える不具合、Claude が編集した後も古い選択範囲を扱う不具合などの修正（Fix デモに関係）。
-5. サインアウトすると、開いているチャットの Remote Control も OFF になる。
-
-### 保留中の候補への影響（短く）
-
-- **Remote Control**: `claude remote-control` が起動のたびにアーカイブ済みのセッションを開き直す不具合、管理者が許可した後も起動を拒む不具合、ログイン期限切れで background セッションを消すとサインアウトされる回帰（2.1.347）を修正。デスクトップで既読にしてもスマホで未読のままの不具合も修正。デモするなら 2.1.348 以上。SSH セッション（新規 1）と束ねる案あり。
-- **cloud scheduled task / 新しい Projects**: 一部の cloud セッションで `/memory` が使え、読み込んだ `CLAUDE.md` を表示する。Projects の「cloud スレッドは CLAUDE.md は読むが permission rules / hooks は読まない」を、デモで目に見える形で示せる可能性がある（推測、「一部の」セッションのみ）。cloud / Remote Control のセッションで、ブランチがベースからどれだけ遅れているかが表示されるようになった。
-- **新しい Projects / Duet**: support 記事 18672918 は今も「12/17 から既定 ON」（12/16 確認）。**明日**。
-- **plugin 配布**: marketplace の更新が、自分の未 push の変更を消していた不具合を修正（`~/.claude/plugins/.trash` に退避）。private リポジトリの `git-subdir` plugin が macOS で入らない不具合も修正。plugin skill が多いセッションの起動が速くなった。
-- **Skills over MCP**: 変化なし。
-- **`gh event listen`**: gh は v2.107.0（12/10）のまま。参考: 12/15 に Claude Code の「MCP events」（beta、`CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`、「build.finished」のようなイベントで Claude が動き出す）が出たが、**対象は Pro / Max / Ultra で Team は含まれない**（docs 原文 "a claude.ai sign-in on a Pro, Max, or Ultra plan"）。Team が対象になれば、TOP1 の `/loop` による CI 見張りの代わりになり得る（推測）。
-- **Backlog MCP Server**: v0.25.0（12/14）のまま。
-- **GitHub MCP Server**: v2.3.0（11/24）のまま。
-- **runner-images**: Announcement の最新は #15456（12/3）のまま。
-- **Firebase CLI（却下済み、11/25）**: v15.39.0（12/10）で Crashlytics の issues / events / reports のコマンドが追加。v15.40.0（12/14）で Crashlytics MCP の `list_events` に `filter.issueId` が必須になった。却下時の出し直し条件（firebase.google.com が読める + 社内の Crashlytics 利用の確認）は満たしていないので、出し直さない。
-
----
-
-## 勉強会とは別に周知したほうがよいもの
-
-1. **【Owner へ、明日】新しい Projects / Duet の 12/17 既定 ON**（日付に変化なし）。
-2. **2.1.347 に上げて、社内プロキシ経由で全メッセージが 403 になった人は 2.1.348 へ**: "Fixed every message failing on newer models behind a gateway or cloud proxy that refuses a new beta header with a 403 naming it (regression in 2.1.347)"。HTTP MCP サーバーが短いネットワーク断の後にツールを失う回帰（2.1.347）も修正。社内の Backlog MCP（stdio）が該当するかは不明。
-3. **auto memory の `MEMORY.md` は「必ず従う指示」として扱われなくなった（2.1.348）**: 厳密なルールは `CLAUDE.md` に書く。
-4. **`claude -p` の skill で、パイプの引数を `!` シェル行に渡している人**は挙動が変わる（上の TOP3 の 2）。
-5. 2.1.341〜2.1.346 で始めた会話で、覚えさせたパスワードやコードを auto memory から消していた不具合が修正された（そもそも auto memory に secret を置かないことを周知する機会）。
-6. claude.ai/design は 12/14 に閉鎖済み（claude.com/changelog 12/14 "The standalone claude.ai/design site closed on this date"）。前回の未確認事項は解消。
-
----
-
-## 候補にしなかったもの
-
-- **Voice conversations in Claude Code（12/15、public beta、Team 対象）**: Desktop の Code タブと claude.ai/code の cloud セッションで「Talk to Claude」から音声で指示できる。参考 5/2/3/3 = 13。見送りの理由: 対応言語（日本語）が一次情報に記載なし。勉強会の会場や執務室で声を出して使う場面が限られる。許可確認やプラン承認は画面で答える必要があり、手を空けられるわけではない。cloud で使うなら Cloud sessions のトグルが要る。日本語で使えると確認できれば「レビュー中に声で追加指示」のデモで 14〜15 程度（推測）。根拠: https://claude.com/changelog/voice-conversations-in-claude-code 、 https://code.claude.com/docs/en/desktop （"Talk to Claude in a voice call"）
-- **MCP events（12/15、beta）**: Team 対象外（上記）。参考 5/1/3/2 = 11
-- **Salesforce in Claude GA**: 社内ツールに Salesforce なし
-- **Claude profiles（Max）、`/buddy`**: Team 対象外、または業務に関係しない
-- **Claude Design が Claude に統合（12/14）**: 勉強会の参加者（エンジニア）の業務に直結しない。対象プランの記載なし
-- **2.1.348 の `UserPromptSubmit` hook の `attachments`、`CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP`**: 単独で 15 分にならない。TOP3 の想定問答にも足さない
-- **Self-hosted runner の breaking 4 件（2.1.348）**: 社内で self-hosted 環境を使っていないと推測
-
----
+- Claude Platform 組み込み plugin（2.1.349）、MCP events（2.1.349 / 12/15）: Pro / Max / Ultra のみで Team を含まない
+- Sign in with Claude（plugins、beta、12/16）: Team も対象だが、対応 plugin の一覧がなく、アカウント作成 / ログイン用途のみで開発実務に直結しない
+- OpenTelemetry for the Claude Platform GA、Rust SDK、MCP tunnels（Enterprise）、Security center（Enterprise）、PowerPoint / Word、managed MCP のファイル送受信（3P 向けと推測）: 社内の前提（Team プラン、API 利用未確認）に合わない
+- `CLAUDE_CODE_WEB_SEARCH_MODEL`、サブエージェント同時実行上限 20→64、Linux の file watch 枯渇修正: 単独では 15 分にならない
+- Gemini CLI v0.74.0: 前回見送り済み、新規リリースなし
 
 ## 取得できなかった URL
 
-| URL | 状態 |
-|---|---|
-| https://dev.classmethod.jp/articles/claude-code-ssh-sessions-instructions/ | ENOTFOUND（セッションのネットワーク許可リスト外。SSH セッションの提供開始時期を確かめるために試した二次情報。案内に従い、以降は他サイトを試していない） |
-| https://support.claude.com/en/articles/12138966-release-notes | claude.com/changelog への 302 転送（転送先は取得済み） |
-| https://code.claude.com/docs/en/desktop-changelog.md | desktop.md と同じ内容が返り、Desktop の版ごとの日付は取れなかった |
-| https://code.claude.com/docs/en/changelog | 先頭は 2.1.347 のまま（2.1.348 は未掲載）。2.1.348 は GitHub のタグページで確認 |
-
-- workspaceupdates.googleblog.com / workspace.google.com / blog.google / github.blog / docs.github.com / dart.dev は、前回までの ENOTFOUND のため今回は試していない。
-- **未確認の事項**: SSH セッションの beta 開始日、Team の「Desktop」トグルの既定値、音声会話の日本語対応、2.1.348 の `/code-review` 変更のうち 2.1.347 からの差分の範囲、cloud の `/memory` がどのセッションで使えるか。
-- 運用メモ: 今回も PostToolUse フックのエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が毎回出た。調査には影響していない。
+- https://code.visualstudio.com/updates （ENOTFOUND）
+- https://cli.github.com/manual/gh_auth_login （ENOTFOUND。代わりに cli/cli#15361 で確認）
+- https://firebase.google.com/support/release-notes/cli （ENOTFOUND）
+- https://code.claude.com/docs/en/changelog （取得はできたが先頭が 2.1.348 のままで 2.1.349 未掲載。タグのページで確認）
+- 一部だけ読めたもの: https://github.com/anthropics/claude-code/releases （一覧は 100,000 文字まで。2.1.349 の後半はタグのページで補完）
+- workspace.google.com / workspaceupdates.googleblog.com / blog.google / github.blog / docs.github.com は ENOTFOUND が続いているため今回は試していない
