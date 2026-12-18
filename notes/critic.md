@@ -1,202 +1,227 @@
-# critic レビュー 2026-12-17（JST）
+# critic レビュー 2026-12-18（JST）
 
-- 対象: notes/trend-scout.md、notes/practitioner.md（新規: Sign in with Claude / gh v2.108.0 の期限付きトークン / Firebase CLI 16。既出: Claude Code 2.1.349〜2.1.351 の TOP1・TOP3・次点・plugin 配布への影響）
-- 照合した一次情報（今回取得して原文を確認）:
-  - https://github.com/anthropics/claude-code/releases/tag/v2.1.349 （"released this 16 Dec 18:15"、年・TZ 表示なし。全文）
-  - https://github.com/anthropics/claude-code/releases （v2.1.350 19:45 / v2.1.351 23:15 の本文。先頭 100,000 / 105,313 文字）
-  - https://code.claude.com/docs/en/changelog （先頭が 2.1.348 のまま。2.1.349 未掲載）
-  - https://code.claude.com/docs/en/permissions.md （Permission system 表、Read-only commands 節）
-  - https://github.com/cli/cli/releases/tag/v2.108.0
-  - https://github.com/cli/cli/issues/15361
-  - https://github.com/cli/cli/releases/tag/v2.103.0
-  - https://github.com/firebase/firebase-tools/releases/tag/v16.0.0
-  - https://github.com/firebase/firebase-tools/releases （v15.34.1〜v16.0.0 の一覧）
-  - https://claude.com/changelog/sign-in-with-claude-is-now-available
-  - https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude
-  - https://claude.com/resources/articles/connect-plugins-with-claude-account
-- 結論の要約:
-  - **Sign in with Claude は却下（5/1/3/1 = 10）。gh 期限付きトークンは条件付き（4/4/4/2 = 14、勉強会枠より周知優先）。Firebase CLI 16 は保留（5/2/4/3 = 14、社内 Firebase 利用の確認待ち）。**
-  - **TOP3（17 / 17 / 16）の入れ替えはなし。** 新規 3 件はどれも 16 に届かない。
-  - **2.1.349 の git 行は「リポジトリ内のサブフォルダだけを信頼している場合に確認が出る（auto mode は除く）」と読むのが自然**（理由は 2-1）。リポジトリのトップで起動するデモには影響しない見込み（推測、リハーサルで確認）。
-  - 2.1.350 / 2.1.351 は "Bug fixes and reliability improvements" のみで中身は不明。
+- 対象: notes/trend-scout.md、notes/practitioner.md の新規候補 4 件（MCP 引数ルールは両メモ共通なので 1 件にまとめた）と、既存の TOP3・次点への影響 5 点
+- 今回取得して原文を確認した一次情報:
+  - https://github.com/anthropics/claude-code/releases/tag/v2.1.352 （"17 Dec 18:35"、年・TZ の表示なし。本文全文。ページに "7 commits to main since this release" とある）
+  - https://code.claude.com/docs/en/permissions#match-by-input-parameter （docs 検索 API で節全文）
+  - https://code.claude.com/docs/en/code-review-local （全文）
+  - https://code.claude.com/docs/en/large-codebases （全文）
+  - https://code.claude.com/docs/en/interactive-mode#diff-dialog （docs 検索 API で節全文）
+  - https://github.com/github/github-mcp-server/releases/tag/v2.4.1 、https://github.com/github/github-mcp-server/pull/3986 、README.md（raw）、docs/feature-flags.md（raw）
+  - https://claude.com/changelog/claude-whiteboards-is-now-generally-available 、https://support.claude.com/en/articles/18324319
+  - https://claude.com/changelog/claude-sheets-is-generally-available 、https://support.claude.com/en/articles/18324300
+  - https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent
+  - https://github.com/firebase/firebase-tools/releases/tag/v16.0.1 、https://github.com/actions/runner-images/issues/15552 、https://github.com/vercel/next.js/releases
+- **結論の要約**
+  - MCP 引数ルール: **単独枠は却下寄りの条件付き（5/2/3/3 = 13）。推奨は TOP3 構成 3 への吸収（1 枚）。** practitioner のデモ案の `mcp__github__create_issue` は、現行の GitHub MCP にそのツール名がないので、ルールが何にも当たらない（2-1）。
+  - Whiteboards: **却下（4/1/4/3 = 12）**
+  - `--add-dir` + `/diff` タブ: **条件付き（3/3/4/3 = 13）**。Flutter を前面に出すと過去テーマと重なる。
+  - Claude Sheets: **却下（4/2/4/3 = 13）**
+  - TOP3 の入れ替えはなし。新規で 16 に届くものもない。
 
 ---
 
 ## 1. 新規候補
 
-### 1-1. 自社 Web アプリに「Sign in with Claude」を付ける（beta、12/16）: **却下（5/1/3/1 = 10）**
+### 1-1. MCP ツールの引数単位の deny / ask（2.1.352）で GitHub MCP の書き込み先を絞る（trend-scout / practitioner 共通）
+
+**判定: 単独枠は条件付き（5/2/3/3 = 13）。推奨は TOP3 構成 3 への吸収。**
 
 #### 原文照合
 | 主張 | 照合結果 |
 |---|---|
-| 12/16 公開、beta、Free / Pro / Max / Ultra / Team | **一致**（changelog "Signing in with Claude is in beta on Free, Pro, Max, Ultra, and Team plans."）。ただしこれは**サインインする利用者側**の対象プラン |
-| OIDC authorization code flow + PKCE、受け取るのは承認された名前・メール（と ID トークン）、代理利用・課金はできない | **一致**（"Approving the sign-in doesn't let your app use Claude on the user's behalf or bill them."） |
-| 開発側は first-party API の Claude Console organization が必要 | **一致**（"You need a Claude Console organization on the first-party Claude API (`api.anthropic.com`)."）。changelog 本文には書いてなく docs の Considerations にある |
-| testing 状態ではテストユーザーのみ、公開には Anthropic の審査 | **一致** |
-| "might not be suitable for production use" | **一致**（Beta Service の警告） |
-| Enterprise の一部ユーザーはサインインできない | **一致**。加えて Enterprise とモバイルアプリ利用者は connector の dialog を見ないケースあり |
-| 対応 plugin 22 件（Vercel、Netlify、Supabase、Sentry など） | **一致**（resources 記事。HubSpot / Plaud は coming soon で数に入らない） |
-| practitioner「対応 plugin の一覧がなく」 | **誤り**。resources 記事に 22 件の一覧がある（changelog 本文に一覧がないだけ） |
-
-#### 却下理由（具体的に）
-1. **作る側の前提が社内にない可能性が高い。** Console organization（API 契約）が必要で、社内は Team プランで API 利用未確認。12/10 に却下した Async tools と同じ理由で、参加者のほぼ誰も手元で試せない。**実務 1**。
-2. **使う側の話は 15 分にならない。** 利用者として Vercel や Sentry に Claude アカウントでサインインできる、は 1 行の周知で終わる。開発のワークフローも変わらない。
-3. **デモが組めない。** Console organization がなければ OAuth app を登録できない。あっても OIDC の説明（PKCE、ID トークン検証、testing / 審査）で時間を食う。**デモ 1、15 分 3**。
-4. 本番利用不可の beta で、社内に「Claude ログインを付けたいプロダクト」がある証拠もない（trend-scout 自身も「ない可能性が高い」と推測）。
-- 出し直し条件: 社内に Console organization があり、かつ Claude 連携の自社 connector / Web サービスを作る計画がある場合のみ。保留枠に置く価値はない。
-
-### 1-2. gh v2.108.0 で `gh auth login` が期限付きトークンになる: 再ログイン手順と落とし穴: **条件付き（4/4/4/2 = 14）**
-
-#### 原文照合
-| 主張 | 照合結果 |
-|---|---|
-| v2.108.0（12/16）から `gh auth login` が既定で期限付き・自動更新 | **一致**（"`gh auth login` now uses expiring credentials by default and refreshes them automatically."、Releases 表示 16 Dec） |
-| 2.103.0 からは opt-in だった | **一致**。#15361 "Expiring tokens have been available as an opt-in since v2.103.0."。v2.103.0 は **10/21** 公開（"`gh` can now sign in with expiring OAuth credentials…"、`gh auth login --expiring` / `expiring_credentials enabled`）。→ **仕組み自体は約 2 か月前からある。新しいのは既定化だけ** |
-| 対象は新しいブラウザ / device flow のログインのみ、既存ログインは動き続ける | **一致**（#15361） |
-| `GH_TOKEN` / `GITHUB_TOKEN` / `--with-token` は影響なし | **一致**（`GH_ENTERPRISE_TOKEN` / `GITHUB_ENTERPRISE_TOKEN` も対象外） |
-| Releases は logout → login を推奨 | **一致**（"We recommend upgrading, logging out with `gh auth logout`, then logging back in with `gh auth login`"） |
-| opt-out は `--no-expiring` / `expiring_credentials disabled` | **一致**。補足: 旧 `--expiring` フラグは非推奨で効果なし、既存の期限付きを戻すのは `gh auth refresh --expiring=false` |
-| 壊れる 4 パターン（コピー保存 / 複数マシン共有 / 更新中の kill / sandbox で書けない） | **一致**（#15361 の Common failure modes。sandbox は "Could not refresh or store the token" 警告） |
-| Git 2.46 以上推奨、`git credential reject` | **一致** |
-| GHES は 3.23 以上のみ、古いと警告して従来どおり | **一致** |
-| `gh auth status` に "Expiring token that gh refreshes automatically" と期限が出る | **文言は未確認**。#15361 は「refreshed automatically とラベルされる」程度で、引用符付きの文言と「期限が出る」は確認できなかった。スライドには実機のスクショを使い、引用しない |
-| `gh auth logout` は現在のトークンを失効させ、HTTPS 資格情報も消す | **一致**（"Signing out with `gh auth logout` also revokes your current token, so it can no longer be used."。scripts / secrets / cloud agents にコピーしたものも止まる） |
-| 脆弱性 2 件（GHSA-jxhj-jfw3-9f2v、GHSA-pm92-hqc9-6v6p）、早く上げるよう求める | **一致**。深刻度の記載なし |
-| `/web-setup` が期限付きトークンをアップロードしなくなった（2.1.349） | **一致**（"Fixed `/web-setup` uploading an expiring GitHub CLI token that cloud sessions can't renew. It now opens the web page for connecting GitHub instead"） |
-| #15361 の起票者 babakks、pin 済み | **一致**（12/15 起票、labels enhancement / gh-auth）。メンテナのコメントはなし（bot のみ） |
+| 2.1.352 で settings の deny / ask が MCP ツールの引数 1 つにマッチ | **一致**。"Added support in settings files for deny and ask rules on one parameter of an MCP tool, such as `mcp__github__create_pull_request(repo:acme*)`" |
+| docs は「settings 読み込み時は括弧付き `mcp__` ルールを読み飛ばす」のまま | **一致**（12/18 時点）。"To match a parameter on an MCP tool, pass a deny rule with `--disallowedTools`. When Claude Code loads a settings file, it skips any `mcp__` rule that has parentheses." 続けて "Claude Code lists the skipped rule in the invalid-settings dialog when an interactive session starts, and in `claude doctor` output" とある → リハーサルでの確認方法は具体的に決まる |
+| 制約（トップレベルのスカラー引数のみ、1 ルール 1 引数、`*`、省略された引数には当たらない） | **一致**。ただし節の冒頭は "Deny and ask rules can match a top-level input parameter on **any built-in tool**"。MCP にも同じ制約が当てはまるかは docs に書かれていない（両メモの「未確認」は正しい） |
+| allow には使えない | **一致**。"allow rules continue to use each tool's own specifier syntax" |
+| practitioner「以前から `--disallowedTools` ではできた」 | **deny だけ一致**。docs が CLI で書けると言っているのは deny だけ。ask を CLI で書けるとは書いていない。「deny / ask が以前から CLI でできた」とは言わない |
+| GitHub MCP v2.4.1（12/17 13:32）、v2.3.0 からの比較 | **一致**（"Full Changelog: v2.3.0...v2.4.1"） |
+| auto-merge ツール `enable_pull_request_auto_merge`、`pull_requests_granular` 配下 | **一致**（#3986 "The new write tool is available only when `pull_requests_granular` is enabled"。feature-flags.md の同フラグの一覧にも載っている）。PR のマージは **12/1**（commit 9b7b200）。リリースが 12/17 |
+| planning status、Copilot task status、`list_code_quality_findings`、#4126 | **一致**（#3958 / #4074、#3859、#3564、#4126） |
+| practitioner のデモ `mcp__github__create_issue(repo:practice-prod*)` | **成り立たない**。README に `create_issue` はなく、Issue 作成は `issue_write`（`method` が `'create'` / `'update'`）。このルールはどの呼び出しにも当たらない。しかもツール名に `_` を含むので、誤ルール検査の対象外になり警告も出ない（12/4 に確認した落とし穴そのもの）。デモが「確認が出ない」で終わる |
+| practitioner「GitHub MCP は snake_case」 | **不正確**。`merge_pull_request` は `pullNumber` / `expectedHeadSha`、`update_dependabot_alert` は `alertNumber` で camelCase が混在している。#3986 の新ツールは `pull_number` / `expected_head_sha` |
+| trend-scout「`repo:acme*` が owner か repo 名かはスキーマ次第」 | `create_pull_request` の引数は `owner` / `repo` / `base` / `head` / `title`（README）。`repo` はリポジトリ名で、owner（org）は別の引数。`repo:prod-*` は「どの org でも、名前が prod- で始まるリポジトリ」に当たる。org 単位で絞るなら `owner:` のルールを別に書く（推測。MCP での挙動は未確認） |
 
 #### 厳しめの評価
-1. **新しさは 5 ではなく 4。** 「期限付きトークン」は 10/21（v2.103.0）からある機能で、12/16 は既定化。CLAUDE.md の「直近 1 か月以内のリリース」には形式上当たるが、話す中身の半分（仕組み・壊れ方）は 2 か月前から読める情報。「新機能」とは言わない。
-2. **急ぐ理由が弱い。** 既存ログインは期限なしのまま動き続け、上げただけでは何も壊れない。壊れるのは「ログインし直した人」と「ログインし直した後にトークンをコピーしているツール」。15 分枠より、**周知 3 行（上げる / ログインし直すなら壊れ方を知っておく / Claude Code は 2.1.348 以上）**の方が費用対効果が高い。
-3. **デモ映えは 2。** 見せられるのは `gh auth status` の表示が変わるところだけ。失敗（数時間後の期限切れ、リフレッシュトークン無効化）はスライド。しかも壇上で `gh auth logout` すると発表者のトークンが失効し、HTTPS 資格情報も消える（practitioner も注意済み）。練習用アカウントを用意しないと危ない。
-4. **実務 4 は妥当。** GitHub は全員、Claude Code も `gh` を使う（TOP1 の `--comment` / `/loop`）。CI の `GH_TOKEN` 運用は影響なしと言えるのも安心材料。ただし gh を手で使う人の割合は未確認。
-5. **15 分は 4。** 要点 3 つ（何が変わったか / 再ログイン手順 / 壊れ方）で収まる。
-6. **重複**: 却下済みの gh v2.106.0（11/26、`gh auth logout` のトークン失効）と「logout で失効」が重なる。TOP1 の「gh サインアウト不具合（2.1.348 修正）」とも接点。過去テーマとは重ならない。
-7. **推測の扱い**: 「Claude Code の sandbox 内で gh を動かすと更新トークンを保存できない」は、#15361 の一般論からの推測。Claude Code の sandbox の書き込み範囲（作業ディレクトリ中心）を考えると当たりそうだが（推測）、確認するまでスライドに書かない。
-8. **周知として重要な点（両メモとも弱い）**: 既定化で「Claude Code が更新中の `gh` を止めるとサインアウトされる」不具合（2.1.348 で修正、"gh 2.103+"）の影響範囲が、opt-in した人だけから「2.108.0 でログインし直した全員」に広がる。**Claude Code 2.1.347 以下を使っている人が gh 2.108.0 で再ログインするとこれを踏み得る**（推測、論理的帰結）。周知では「先に Claude Code を 2.1.348 以上に上げてから gh を再ログイン」の順を書く。
+1. **単独 15 分には前提知識が重すぎる。** 「MCP とは / GitHub MCP の繋ぎ方 / permission rule の書式」を説明しないと本題に入れない。参加者のうち、Claude Code に GitHub MCP を繋いでいる人の割合は未確認。社内では gh で済ませている人が多い可能性が高い（推測。TOP1 も gh 前提）。実務は 2。
+2. **デモ準備のリスクが大きい。** 練習用 org、`pull_requests_granular` を使わない書き込みツール選び、docs と changelog の食い違いの確認、ツール名・引数名の実機確認が必要。両メモの「10 分で準備」は楽観的すぎる。デモは 3。
+3. **security boundary ではない。** 省略された引数には当たらない。同じことができる別のツールもある（`issue_write` と `update_pull_request_*` など）。どちらも当たらない経路になり得る（推測）。「リポジトリ単位で縛れる」と言い切ると誤解を招く。
+4. **TOP3 構成 3 とほぼ同じ内容。** 単独枠にすると TOP3 から 1 枚を抜いて 15 分に引き延ばすことになる。
 
-#### 条件（どう直せば採用可か）
-- 主役を「`gh auth login` が変わった」ではなく「**AI エージェント / スクリプトから gh を使うときのトークンの扱い**」に寄せる（毎回 `gh auth token`、マシンごとにログイン、更新中に止めない、Claude Code は 2.1.348 以上、`/web-setup` は 2.1.349 以上）。
-- デモは練習用 GitHub アカウントで行う。
-- 「新機能」ではなく「10/21 から opt-in、12/16 に既定化」と書く。
-- これで 4/4/4/2 = 14。デモ映えが上がる要素はなく、TOP3 には届かない。**勉強会枠は 5 分の LT か、TOP1 の構成 3 に 1 枚。周知は今回すぐ出す。**
+#### 単独枠か TOP3 吸収か → **TOP3 構成 3 に吸収（1 枚）**
+- 2.1.352 で、settings に書いたルールが効くこと、`claude doctor` に skipped と出ないことをリハーサルで確かめられた場合だけ、構成 3 の落とし穴「括弧付き `mcp__` は読み飛ばし」を次の 1 枚に差し替える（2 も参照）。
+  - 2.1.351 以前: 読み飛ばされる（docs どおり）
+  - 2.1.352 以上: deny / ask で引数 1 つまで書ける（changelog。docs は未更新）。allow には書けない
+- 落とし穴として最も伝える価値があるのは「**ツール名を間違えても無警告で何にも当たらない**」（`create_issue` の実例）。これは 12/4 からある落とし穴の具体例として使える。
+- TOP3 の新しさ: 中核は 2.1.332 のまま。1 枚足しただけで 12/25 以降も 5 を保つ、という practitioner の推測は採らない（12/25 以降は 15 のまま）。
+- Backlog MCP / Dependabot の保留枠には「書き込み抑止を引数で書ける可能性」として 1 行だけ足す。点は変えない（引数名が未確認のため）。
 
-#### 4 軸
-| 軸 | practitioner | critic | 理由 |
+#### 4 軸（単独枠の場合の参考点）
+| 軸 | trend-scout / practitioner | critic | 理由 |
 |---|---|---|---|
-| 新しさ | 5 | **4** | 既定化は 12/16 だが機能は 10/21 から |
-| 実務への効き | 4 | **4** | GitHub 全員、Claude Code も gh を使う |
-| 15 分で話せるか | 4 | **4** | 要点 3 つ |
-| デモ映え | 3 | **2** | 表示の変化だけ、logout は発表者のトークンを失効 |
-| 合計 | 16 | **14** | |
+| 新しさ | 5 | **5** | 12/17 |
+| 実務への効き | 3 | **2** | GitHub MCP を Claude Code に繋いでいる人に限られる。社内での利用は未確認 |
+| 15 分で話せるか | 4 | **3** | MCP と permission の前提説明が重い |
+| デモ映え | 3 | **3** | 練習用 org が必要。docs と食い違っているのでリハーサル必須 |
+| 合計 | 15 | **13** | |
 
-### 1-3. Firebase CLI 16 に上げるときに踏むもの: **保留（5/2/4/3 = 14、社内 Firebase 利用の確認待ち）**
+### 1-2. Claude Whiteboards GA（12/17、Team は既定 ON）（trend-scout）
+
+**判定: 却下（4/1/4/3 = 12）**
 
 #### 原文照合
 | 主張 | 照合結果 |
 |---|---|
-| v16.0.0（12/16 22:22）、major | **一致** |
-| Emulator は Java 25 未満を非サポート | **一致**（"[BREAKING] Removed support for running emulators with Java versions prior to 25."、Firestore emulator も最低 JRE 25） |
-| Node.js 20 サポート終了 | **一致**（"Dropped support for Node.js 20"） |
-| Dart SDK 3.13.3 未満を非サポート | **一致**（Dart functions のデプロイとエミュレーション。`dart build cli` で常にクロスコンパイル） |
-| `firebase.json` のトップレベル `firebase` / `rules`、`emulators.apphosting.startCommandOverride` を削除 | **一致**（移行先は `.firebaserc`、`database.rules`、`startCommand`） |
-| `firebase init` から Extensions 削除、`ext` 非推奨 | **一致** |
-| MCP server の canned prompts 削除、agent skills が代替 | **一致**（`npx skills add firebase/agent-skills`） |
-| （両メモが落としている点）Java の件は予告済み | **v15.39.0（12/10）で "Deprecated Java versions below 25. Support will be dropped in Firebase CLI v16."** と警告済み。Node 20 の予告は v15.x になし |
-| 「Flutter 3.50 は Dart 3.14 系なので Dart 3.13.3 の下限は通常問題なし」 | 妥当。ただし Dart の下限は **Dart で書いた Cloud Functions** だけの話。Flutter アプリ側には関係しないので、スライドでは「Dart functions を使っていなければ無関係」と書く |
-| Java 25 未満で起動拒否か警告か | **未確認**（v16 のノートは "Removed support" のみ）。デモの成否がここにかかる |
+| 12/17 GA、11 月に beta | **一致**（changelog の日付は December 17, 2026） |
+| Free〜Enterprise。Team は既定 ON、Enterprise は 1/6 から既定 ON（設定未選択の組織のみ） | **一致**（support "It's on by default on Team plans."。Enterprise は "January 6, 2027"） |
+| Free はリンク・招待で共有できない | **一致** |
+| doc / deck に変換できる | **一致**（"ask Claude to turn the board into a doc or deck"） |
+| （メモにない点） | 使用量はプランの上限に数えられる。上限は 3,000 アイテム / 約 3.5 MB。社外の招待は Owner が "Email invitations outside your organization" を ON にする必要がある |
+
+#### 却下理由
+1. **開発業務に直結しない。** ふりかえり・ブレストの道具で、モバイル / Web / インフラの誰の技術とも結び付かない。実務は 1。
+2. **過去テーマと重なる。** 一番の見せ場の「ボードを deck に」は、資料作成のワークフローという点で過去テーマ「Markdown → PPTX」と同じ領域。外すと見せ場がなくなる。
+3. **社内の公式 AI は Gemini。** Workspace の共有資料との棲み分けの話になり、Duet を却下したときと同じく、社内の合意の問題に寄っていく。
+4. 新しさは 4。GA というラベルの変化だけで、beta は 11 月からある。
+- 扱い: 「Team で既定 ON になった」の周知 1 行（Explore と同じ Owner 設定画面）。勉強会枠には出し直さない。
+
+### 1-3. `--add-dir` と `/diff` のリポジトリタブ（2.1.352）で Flutter アプリと共通パッケージを 1 セッションで直す（practitioner）
+
+**判定: 条件付き（3/3/4/3 = 13）**
+
+#### 原文照合
+| 主張 | 照合結果 |
+|---|---|
+| 2.1.352 で `/diff` にリポジトリ別のタブ、複数リポジトリを含むフォルダでも `/diff` が使える | **一致**。"Added tabs to `/diff` for your session's repositories, such as one added with `/add-dir`, and `/diff` support for sessions started in a folder that holds several repositories" |
+| docs の Diff dialog 節にタブの記載なし | **一致**。この節にあるのは `source` picker（`T1`, `T2`…/`Current`）と、"against whatever you last chose in the diff panel **for this repository**" だけ |
+| `additionalDirectories` は CLAUDE.md を読まない。`--add-dir` / `/add-dir` は skills を読み、CLAUDE.md は env が `1` のときだけ | **一致**（large-codebases の表）。ただし practitioner は、`additionalDirectories` の skills の扱いを落としている。表では "When you set it in `.claude/settings.local.json`, in v2.1.349 or later" に読む。早見表を作るならこの行も入れる |
+| 足したフォルダの信頼確認（2.1.326〜）、ネットワークパスは不可 | 今回は照合していない（未確認） |
+| self-hosted runner の `EnterWorktree` の breaking | **一致**（"Self-hosted runner: Changed (breaking) `EnterWorktree`…"）。ただし参加者には無関係なので、スライドから外す |
 
 #### 厳しめの評価
-1. **最大の問題は社内利用が未確認なこと。** 11/25 にも Firebase CLI（Crashlytics MCP）を「社内利用未確認」で却下している。前提が同じまま点を付けると実務を水増しすることになる。「Flutter 中心だから Firebase を使っているはず」は推測にすぎない。確認できるまで**実務 2**。
-2. **影響を受ける人はさらに絞られる。** 破壊的なのは Emulator Suite と CI からの deploy を使う人。アプリに Firebase SDK を入れているだけの人（クライアント SDK）は firebase-tools を触らない。Web / インフラには関係が薄い。
-3. **15 分は 4。** 3 点（Java 25 / Node 20 / `firebase.json`）に絞れる。TOP2 と同じ「移行もの」なので同じ回なら後ろ。
-4. **デモは 3。** Java 21 → 25 の切り替えと Emulator の初回ダウンロードで 30 分には収まる見込みだが、失敗時の表示が未確認。v15.39.0 以降では警告が出るはずなので、「v15.40 で警告 → v16 で失敗 → Java 25 で起動」の流れは作れる可能性がある（推測、リハーサル要）。
-5. **根拠**: GitHub Releases（一次情報）だけで減点は不要。firebase.google.com は今回も読めず。
-- **出し直し条件**: 社内で Firebase Emulator Suite か firebase-tools の CI deploy を使っているチームがあると確認できれば実務 4 → 5/4/4/3 = 16（TOP3 と同点、デモ 3 なので入れ替えまではしない）。Emulator で Java 21 環境の失敗表示をリハーサルで確認できればデモ 4 → 17 の可能性（推測）。
-- **周知（勉強会と別）**: Firebase を使うチームがあれば「CI の `npm i -g firebase-tools` を版固定。上げる前に Java 25 / Node 22 以上」を 1 行で。
+1. **新しいのは changelog の 1 行だけ。** 中核の `--add-dir` は既存で、`/diff` のタブは docs に記載がない。新しさは 3（practitioner の 4 は甘い）。
+2. **過去テーマと重なる。** タイトルの「Flutter アプリと共通パッケージを Claude Code で直す」は、過去テーマ「Claude を使った Flutter モバイル開発の実践」と実質的に被る。TOP1 の「Flutter デモは避ける」方針とも衝突する。
+3. **デモの不安要素。** 2.1.349 の git の確認の変更（12/17 の TOP1 メモ）と、docs の「別リポジトリの `git status` は確認が出ることがある（v2.1.325〜）」がある。足したリポジトリ側で git の確認が連発して、7 分に収まらない恐れがある（推測）。タブの操作キーは docs になく、画面を見ないと書けない。
+4. 15 分は 4。要点 3 つ（足し方 3 種と読み込まれるもの / 横断の修正と `/diff` / 落とし穴）で収まる。
 
-#### 4 軸
-| 軸 | practitioner | critic | 理由 |
-|---|---|---|---|
-| 新しさ | 5 | **5** | 12/16、major |
-| 実務への効き | 3 | **2** | 社内 Firebase 利用未確認。Emulator / CI deploy 利用者に限られる |
-| 15 分で話せるか | 4 | **4** | 要点 3 つ |
-| デモ映え | 3 | **3** | 失敗表示が未確認 |
-| 合計 | 15 | **14** | |
+#### 条件（どう直せば通るか）
+- 主役を Flutter から外し、「**複数リポジトリにまたがる変更を 1 セッションでやる**（Web フロント + API）」にする。Flutter は「共通パッケージを持つ構成にも同じ」と 1 行だけ触れる。
+- 「新機能」は `/diff` のタブだけ、と明言する。早見表には、`additionalDirectories` の skills の行（`settings.local.json`、2.1.349 以上）を入れる。
+- 2.1.352 で、足したリポジトリの git が確認を求めるかどうかをリハーサルで確かめる。求めるなら、対処（信頼のコマンド）を 1 枚にする。
+- これでも 3/3/4/3 = 13。保留枠の上位（14〜16）にも届かないので、**保留**が妥当。
+
+### 1-4. Claude Sheets GA（12/17）で Backlog 課題 CSV から進捗トラッカー（practitioner）
+
+**判定: 却下（4/2/4/3 = 13）**
+
+#### 原文照合
+| 主張 | 照合結果 |
+|---|---|
+| 12/17 GA、全プラン | **一致**（"rolling out on all plans, including Free"） |
+| Team は既定 ON、Owner が Organization settings > Artifacts で OFF | **support で一致**（"on by default on Team plans"。設定は Templates の下）。changelog の本文には Team の記載がなく、書かれているのは Enterprise の 1/6 だけ |
+| CSV / Google Sheets / Excel のインポート、.xlsx / CSV の書き出し、"Send to" で Google Sheets へ | **一致**。ただし原文は "You may be asked to connect the tool first."（practitioner の引用 "You may need to connect that tool first" は文言が違う。意味は同じ） |
+| 最初は非公開、"Anyone with the link" はサインインした Claude ユーザーのみ閲覧 | **一致** |
+| GA で増えた機能の範囲は不明 | changelog は Connected sheets / Dynamic sheets / Custom visuals / Walkthroughs / ピボット・フィルタビューを列挙している。どれが GA で増えたかは、beta のエントリと突き合わせないとわからない（未照合） |
+| trend-scout「Google Sheets / Excel 連携には触れていない」 | changelog についてだけ正しい。support 記事には、インポートと Send to の記述がある |
+
+#### 却下理由
+1. **エンジニア向けの勉強会で、実務に効く人が少ない。** 進捗の集計はチームリード・PM の仕事で、開発作業そのものではない。実務は 2（practitioner も 2）。
+2. **社内の正本へ持っていく経路が詰まっている。** 見せ場の「Send to Google Sheets」には、コネクタの接続が要ることがある。そうなると、Google Workspace のデータを Claude とやりとりする社内合意が必要になる。Duet を却下したのと同じ論点で、未解決。
+3. **社内の公式 AI（Gemini）と真正面から重なる。** Google Sheets で同じことを Gemini でやる、で済む話になりやすい。比較をしないと決めても、質疑で必ず聞かれる。
+4. **データの問題。** 実際の Backlog 課題 CSV は使えない。ダミーでは見せ場が弱い。
+- 扱い: Whiteboards とまとめて「Team で既定 ON になった artifact 系（Sheets / Whiteboards）」として Owner 周知の 1 行にする。勉強会枠には出さない。
 
 ---
 
-## 2. 既出候補への影響（Claude Code 2.1.349〜2.1.351）
+## 2. 既存の TOP3・次点への影響（両メモの主張の原文照合）
 
-### 2-1. 2.1.349 の git 行の原文と係り方
-- **原文（"Changed" 節の 1 行。全文確認）**:
-  > Changed Claude's `git status`, `diff` and `log` to ask first, except in auto mode, where you trust only a folder inside the repository; trust its top folder, or use `--add-dir ~` if it's your home
-- 両メモの引用は原文と一致。
-- **係り方の判断（critic）**: 「**リポジトリ内のサブフォルダだけを信頼している（作業ディレクトリにしている）場合に、`git status` / `diff` / `log` が確認を求めるようになった。auto mode は除く**」と読むのが自然。trend-scout の「auto mode 以外では毎回確認になる」読みは採らない。理由:
-  1. 対処法が「そのトップフォルダを信頼する」「（リポジトリが）ホームなら `--add-dir ~`」になっている。「常に確認」なら、トップフォルダを信頼しても解消しないはずで、対処法として意味をなさない。
-  2. permissions.md の Read-only commands は「read-only なコマンドは作業ディレクトリ内のパスでのみ確認なし」「作業ディレクトリ外のパスはほとんど確認が出る」と書いている。`git status` / `diff` / `log` はリポジトリ全体を読むので、サブフォルダ起動では作業ディレクトリの外を読むことになる。今回の変更はこの原則に git を揃えたものと読める（推測）。
-  3. 同じ節に既に「`git` in another repository: … `git status` can prompt（v2.1.325〜）」の項があり、git の読み取りに条件付きで確認が出るのは既存の考え方。
-- ただし **docs は未更新**（permissions.md は今も "read-only forms of `git`" を確認なしの一覧に入れ、サブフォルダの条件は書いていない。docs の changelog も先頭 2.1.348）。読み方は推測の域を出ないので、**断定せずリハーサルで確認**。
+### 2-1.（主張 1）TOP1 の案 A の固定版を 2.1.352 にすべきか → **すべき（下限は 2.1.349 のまま、固定する 1 版を 2.1.352 にする）**
+| 主張 | 照合結果 |
+|---|---|
+| `/code-review --stack` 追加 | **一致**（Added 節）。docs（code-review-local）に `--stack` はない。あるのは "Branch stacked with Graphite or git-town: Claude Code v2.1.347 or later compares against the parent branch" だけ → **デモにもスライドにも入れない。想定問答 1 行** |
+| `claude -p` / VS Code で小さな指摘を隠す | changelog は **Changed 節**。ただし docs は「`claude -p` は v2.1.347 から、VS Code は v2.1.348 から」と既に書いている。changelog の版と食い違っている（どちらが正しいかは判断できない）。TOP1 のデモはターミナルなので**影響なし**。スライドに版を書かない |
+| 2.1.349 の git 毎回確認の回帰を修正 | **一致**。ただし対象は "below a home folder that is a git repository" だけ（Fixed 節）。ホームフォルダを git 管理していない人には関係がない。リハーサルメモ「トップフォルダで起動・信頼」はそのまま |
+| 勝手に始まる `/loop` を修正 | **一致**。"Fixed wake-ups that Claude schedules for itself often running as a `/loop` that nobody started"。構成 3 で `/loop` を見せるので、デモ中に身に覚えのない `/loop` が出る事故を避けられる。**2.1.352 を選ぶ一番の理由** |
+| Esc で「拒否された」と伝わり作業を 2 回やる不具合の修正（practitioner） | **一致**。docs の「`/loop 5m` は Esc で止まらず cancel と頼む」とは別の話。リハーサルメモは変えない |
+| `Reusing high effort, the level you typed last time` | **一致**（docs）。「effort を明示する」の根拠になる |
+- 結論: 案 A は「**2.1.352 に固定して再リハーサル**」。下限（2.1.349）は変えない。リリースページに "7 commits to main since this release" とあり、近いうちに 2.1.353 が出る可能性がある。それでも 12/19 の判断では追いかけず、2.1.352 で固定する。12/19 の期限と「3 条件が通れば 18」は変わらない。
 
-### 2-2. TOP1 `/code-review` + `/loop` — **17 据え置き（12/19 以降 16）**
-- **git 行の影響**: デモ用リポジトリを**トップフォルダで起動し信頼**すれば、2-1 の読みでは確認は増えない（推測）。リハーサルで「サブフォルダで起動しない」をメモに追加。`/code-review` が内部で呼ぶ git にこの確認が掛かるかは一次情報に記載なし（不明）。
-- **打ち間違えフラグ**: "Fixed `/code-review` saying nothing about a mistyped flag such as `--fixx`; it now names the flag and lists the valid ones" → 一致。**「Fixed」節の不具合修正**で、機能追加ではない。デモで `--include-nits --include-pre-existing` を打つので、2.1.348 だと打ち間違えが無言で無視される。案 A の固定版を 2.1.349 以上にする理由になる。スライドに足す価値はない（リハーサルメモ）。
-- **2.1.350 / 2.1.351**: どちらも "Bug fixes and reliability improvements" のみ。中身が読めないので、案 A の固定版は「**リハーサル時点の最新（現時点で 2.1.351）を 1 つ選んで固定**」でよい。2.1.349 と 2.1.351 のどちらが良いかは一次情報から判断できない。
-- 15 分を 4 に戻す条件（バグ検出 / 7 分枠 / 構成 1 書き直し）は不変。12/19 期限も不変。
+### 2-2.（主張 2）TOP3 の落とし穴「括弧付き `mcp__` ルールは読み飛ばし」の扱い
+- docs（現在も読み飛ばし）と changelog 2.1.352（settings で deny / ask に引数 1 つ）は**原文どおり食い違っている**。両メモの指摘は正しい。
+- 扱い（1-1 と同じ）:
+  - リハーサル前: 現行のまま、「2.1.351 以前は読み飛ばし。2.1.352 で変わったと changelog にある」の 1 行。断定はしない。
+  - 2.1.352 のリハーサルで効いた場合: 1-1 の 1 枚に差し替える。`claude doctor` / 起動時の invalid-settings dialog に出ないことを確認する（docs が挙げている確認先）。
+  - 効かなかった場合: 現行のまま。changelog の 1 行は想定問答に回す。
+- TOP3 のデモ版は「2.1.348 以上」。差し替えたら、その 1 枚だけ「2.1.352 以上」と明記する。
 
-### 2-3. TOP3 許可確認との付き合い方 — **16 据え置き（12/25 以降 15）**
-- 構成 1 で「read-only コマンド（git の読み取りを含む）は確認なしで動く」と言う場合、**「作業ディレクトリ内なら」を必ず付ける**。git については「2.1.349 からサブフォルダで起動すると `git status` / `diff` / `log` が確認される（changelog の文の自然な読み。docs 未反映）」を想定問答に。スライドへの追記凍結の方針は維持し、断定する文を足さない。デモでサブフォルダ起動しない。
-- 10,000 文字超コマンドの heredoc 誤ブロック修正（2.1.347 回帰）、sandbox のネットワーク確認変更（`Ctrl+X O` / `Ctrl+X Y`）、`blockReadsOutsideWorkingDirectories` 時の誤確認修正、sandbox の startup files を空フォルダで実行 → 原文一致。どれも想定問答で足りる。
-- 補足: docs は「10,000 文字を超えるコマンドは解析範囲外なので常に確認」と書いている。2.1.349 の修正は「ブロック / deny・ask の誤適用」の話で、10,000 文字超が確認なしになるわけではない。混同しない。
+### 2-3.（主張 3）2027-01-05 以降、プロキシ / custom CA 配下の有料サブスクリプションが `/v1/messages/` 配下へ
+- 原文（Changed 節）: "Changed soon (January 5, 2027 or later): all paid subscriptions behind a proxy or custom CA will send some requests to paths under `/v1/messages/`. Proxy rules should match the `/v1/messages` prefix"
+- 直前の行は "Changed Pro, Max and Ultra sessions with custom certificate or TLS settings: some model requests now use paths under `/v1/messages/`" で、こちらは 2.1.352 で既に適用されている。
+- **Team が含まれるか**: プランの名前は書かれていない。直前の行がプランを列挙しているのに対して、この行は "all paid subscriptions" と書いている。この対比から、**Team も含むと読むのが自然**。ただし明記はないので、断定はしない。
+- 注意点:
+  - "or later" なので、1/5 ぴったりに切り替わるとは限らない。
+  - Claude Code の changelog なので、対象は Claude Code。claude.ai / Desktop のチャットが含まれるかは書かれていない。
+- 扱い: 勉強会のネタではなく、**インフラへの周知**。社内プロキシで、パスの完全一致で許可しているルールを前方一致にする。12/15 からの確認事項（2.1.347 の TLS の変更）と一緒に聞く。
 
-### 2-4. 次点 VS Code — **16 据え置き。デモは 2.1.349 以上**
-- 原文: "[VSCode] Fixed text pasted after a click in the chat being lost behind a permission prompt, where pressing Enter then approved the request" → 一致。12/16 の #116867（2.1.348）とは別の経路（貼り付け）の誤承認。デモの最低版を 2.1.349 に上げる。
-- サブエージェントの No で作業が消える修正、MCP 再読み込みで開いているファイル / 選択が消える修正、`claudeCode.transcriptWidth: full`、Autosave が `cat` / `head`（と一部 `sed`）の前にも保存 → 一致。スクショは `transcriptWidth` の設定を揃える。
+### 2-4.（主張 4）Gemini agent / minis の一次情報は、保留（11 点）の再評価条件を満たすか → **半分だけ満たす。11 → 13、保留のまま**
+- cloud.google.com のブログを取得できた。2026-12-09 付け、Google Cloud CEO の署名入りの公式ブログ。引用は trend-scout のメモと一致した:
+  - "Starting December 9, the Gemini agent begins a phased global rollout…"
+  - "existing customers will begin seeing it roll out in their accounts over the coming weeks"
+  - "Personal and team minis are in preview now and will be rolling out over the next 10 days."
+- 再評価条件の 1 つ目「workspace 系の一次情報が読める」: workspace.google.com 自体は今回も読めていない。それでも Google の公式一次情報なので、**実質的に満たす**と判断する。二次情報だけの減点（新しさ・実務 各 -1）は外す。→ 5/4/3/1 = **13**
+- 2 つ目「社内テナントで有効」: **満たしていない**。
+  - 対象エディションとして明記されているのは「新規のセルフサービス顧客」「新規の Business 顧客」「Enterprise はアカウントチーム経由」だけ。既存組織は "over the coming weeks" か、Gemini Beta program での先行利用。
+  - 社内テナントで有効になるまでデモは 1 のまま。15〜16 には届かない。
+- trend-scout の補足「管理者は Claude Opus 5.5 / Sonnet 5.5 を opt-in できる」: 原文は "opt in to … on Google Cloud today"。直後の OpenAI モデルの文は "inside the Gemini agent" と書き分けている。**Gemini agent の中で Claude を使えるとは読めない**ので、スライドで言わない。
+- minis の「12/19 ごろまで」は、12/9 + 10 日からの推測。社内テナントの確認は 12/19 以降に。
 
-### 2-5. 保留 plugin 配布 — **11 → 10 に下げる案（不利な変更）**
-- 原文 2 行:
-  > Changed interactive sessions to stop loading uninstalled plugins from a project's `enabledPlugins` when its `extraKnownMarketplaces` are set up. Install them, or run `/reload-plugins`
-  > Changed startup to stop downloading a plugin from your own `enabledPlugins` when only the project declares its marketplace or the project sets custom environment variables; run `claude plugin install`
-- trend-scout の要約は 2 行目の「project が custom environment variables を設定している場合」の条件を落としている。
-- 「リポジトリにコミットすれば配れる」がさらに成り立たなくなり、各自 install 前提が強まった。本案の価値（チームに配る）を直接削るので、実務 3 → 2 で **10** を提案（12/7 の出し直し条件「13 程度」も 12 程度に下方修正、推測）。
-- `gh skill install ... --agent claude-code --scope project` は二次情報のみ（cli.github.com 未取得）。紹介に使わない。v2.108.0 で確認できたのは `gh skill install` の高速化（平均約 37 倍）だけ。
+### 2-5.（主張 5）Firebase CLI v16.0.1、runner-images #15552、Next.js
+- **Firebase CLI v16.0.1**（"17 Dec 21:31"、TZ の表示なし）: 2 行とも一致した。
+  - "Temporarily restored `crashlytics:connect` prompt that was removed in 16.0.0."
+  - "Fixed the standalone binary failing to authenticate with Application Default Credentials."（#11763）
+  - practitioner の「CI で ADC を使っているなら 16.0.1 以上」は**範囲が広すぎる**。修正の対象は standalone binary だけ。npm で入れた CLI に関係するかは書かれていない。
+  - 保留 14 は不変。
+- **runner-images #15552**: 一致した。12/17 起票、.NET 9 を削除する。"planned to start on January 4, 2027"（イメージ・環境によって時期がずれる可能性あり）、終了日の記載なし。
+  - 対象は Ubuntu / macOS / Windows の各イメージで、Xcode 27 Arm64 も含む。推奨は .NET 10 LTS か `actions/setup-dotnet`。
+  - 次点（15）に 1 行足すだけで、点は不変。.NET を使う CI がなければ周知も不要。
+- **Next.js**: v16.5.2 / v15.5.31 は "15 Dec 21:23"。8 件のアドバイザリのうち High が 5 件、Moderate が 3 件。
+  - High の例: GHSA-4f2j-f7g9-g3gf "Platform credential disclosure via Server Action redirect chains"、GHSA-rq6j-fh97-5944（distDir）、GHSA-88fg-wmqf-r2vf（HEAD の DoS）。
+  - trend-scout の「12/15 UTC」の UTC は、ページに TZ の表示がないので確認できない。
+  - v16.5.3（12/17）の `@next/mcp` 再公開は一致した。セキュリティ修正は含まない。
+  - 勉強会のネタではない。社内で Next.js を使っていれば、すぐ周知する（Next.js の却下の理由は変わらない）。
 
-### 2-6. その他（短く）
-- `gh event listen`（保留 14）: v2.108.0 で `com.github.pull_request.comment.created.v1` 追加、preview のまま → 一致、点不変。
-- cloud scheduled task: キャンセルした cloud 実行が失敗表示 → 一致。`/web-setup` の件は 1-2 を参照。
-- Remote Control: web / mobile からのスラッシュコマンドが平文扱い → 一致。
-- MCP events と Claude Platform 組み込み plugin: どちらも "Pro, Max and Ultra"（MCP events は "opt-in beta"、Claude Platform は interactive terminal のみ）→ Team 対象外。見送り妥当。
-- 周知候補「MacBook のふたを閉じて一晩で使用量を使い切る」修正 → 原文一致（"sending the same long request again at each short wake, which used up usage overnight and then failed the turn"）。
-
-### 2-7. TOP3 の入れ替え: **なし**
-- 新規の最高は gh（14）と Firebase（14、保留）。TOP3（17 / 17 / 16）にも次点 VS Code（16）にも届かない。
-- Firebase は社内利用が確認できれば 16 で TOP3 と同点になり得るが、デモ映え 3 で TOP3（デモ 4）を抜けない。12/19 に TOP1 が 16 に落ちた後も、16 同点の比較ではデモ映えと実務の確度で現 TOP3 を残すのが妥当。
+### 2-6. その他
+- 次点 VS Code: 2.1.352 の [VSCode] 修正 9 行は原文と一致した（diff タブを閉じて Save すると自分の変更ごと却下される件、Search から開いたタブ、Manual mode、#116393 ほか）。Fix / Resolve のデモで diff を保存するので、**デモの最低版を 2.1.352 に上げる**のが妥当。16 は不変。
+- TOP3 の想定問答に回すもの: auto mode の再帰削除の変更（"block a recursive delete that its safety check flags even if an ask rule covers it"）、`X=1; ls` の回帰修正（2.1.333 から）、`/mcp` の `.mcp.json` の承認待ちサーバーの表示。どれも原文と一致した。
+- 周知（Desktop と CLI を併用している人）: "Fixed Claude Desktop sessions overwriting the signed-in account in `~/.claude.json`…" は一致した。
 
 ---
 
-## 3. 両メモの事実主張の照合（修正リスト）
-
+## 3. 両メモの修正リスト
 | 箇所 | 照合結果 | 修正 |
 |---|---|---|
-| trend-scout「git 行は『auto mode 以外では毎回確認』とも読める」 | 対処法の文と矛盾するので採らない（2-1） | 「サブフォルダだけを信頼している場合（auto mode 除く）と読むのが自然。docs 未反映で断定はしない」 |
-| practitioner gh「新しさ 5（12/16）」 | 機能は v2.103.0（10/21）から opt-in | 「12/16 は既定化」。新しさ 4 |
-| practitioner gh「`gh auth status` に "Expiring token that gh refreshes automatically" と期限が出る」 | 文言・期限表示とも一次情報で確認できず | 引用符を外し、実機スクショで示す |
-| practitioner「Sign in with Claude は対応 plugin の一覧がない」 | resources 記事に 22 件の一覧あり | 削除 |
-| trend-scout plugin 配布の 2 行目要約 | 「project が custom env vars を設定」の条件が抜けている | 原文どおりに |
-| practitioner Firebase の Java 25 | v15.39.0（12/10）で予告済みが抜けている | 「v15.39.0 で警告、v16 で削除」 |
-| practitioner Firebase「Dart 3.13.3 下限」 | Dart で書いた Cloud Functions 限定の話 | 「Dart functions 利用時のみ」 |
-| trend-scout「`gh skill` は v2.90.0（2026-04）から」 | 二次情報のみ。今回も一次情報未確認 | 推測扱いのまま、スライドに使わない |
-| 周知（gh）の順序 | 両メモとも Claude Code の版との順序を書いていない | 「Claude Code を 2.1.348 以上に上げてから gh を再ログイン」（推測、2.1.348 の修正行からの帰結） |
+| practitioner のデモ `mcp__github__create_issue(...)` | 現行の GitHub MCP に `create_issue` はない（`issue_write`） | `create_pull_request(repo:...)` などの実在するツールに変える。ツール名と引数名は `/mcp` で確認する |
+| practitioner「GitHub MCP は snake_case」 | `pullNumber` / `alertNumber` / `expectedHeadSha` などの camelCase が混在している | 「ツールごとにスキーマを確認」 |
+| practitioner「以前から `--disallowedTools` でできた」（deny / ask） | docs は deny だけ | 「deny は CLI で可能だった」 |
+| practitioner `--add-dir` の早見表 | `additionalDirectories` の skills の行（`settings.local.json`、2.1.349 以上）が抜けている | 追加する |
+| practitioner Sheets の引用文言 | 原文は "You may be asked to connect the tool first." | 原文どおりにする |
+| practitioner Firebase v16.0.1「CI で ADC なら 16.0.1 以上」 | 修正の対象は standalone binary だけ | 「standalone binary を使っているなら」 |
+| 両メモ「`claude -p`/VS Code は 2.1.352 から小さな指摘を隠す」 | docs は `-p` を 2.1.347、VS Code を 2.1.348 と書いている（食い違い） | 版を断定しない |
+| trend-scout「管理者は Claude Opus 5.5 / Sonnet 5.5 を opt-in」（Gemini） | 原文は "on Google Cloud"。Gemini agent の中とは書いていない | 「Gemini agent の中で使える」と書かない |
+| trend-scout Next.js「12/15 UTC」 | TZ の表示がない | 「12/15（TZ 表示なし）」 |
+| practitioner「TOP3 吸収で新しさを 12/25 以降も 5 に保てる」 | 中核は 2.1.332 のまま | 採らない |
 
 ---
 
 ## 取得できなかった URL / 一部のみ
-- 取得に失敗した URL: なし（今回 critic が試したものはすべて取得できた）
+- 取得に失敗した URL: なし（今回 critic が試したものは、すべて何らかの形で取得できた）
 - 一部だけ確認:
-  - https://github.com/anthropics/claude-code/releases （100,000 / 105,313 文字。v2.1.348〜v2.1.351 は範囲内）
-  - https://code.claude.com/docs/en/changelog （先頭 100,000 / 1,678,719 文字。先頭が 2.1.348 であることのみ確認）
-  - https://code.claude.com/docs/en/permissions.md （先頭から Redirections 節の冒頭まで。Read-only commands 節は全文）
-  - https://github.com/cli/cli/releases/tag/v2.108.0、https://github.com/cli/cli/issues/15361、https://github.com/firebase/firebase-tools/releases/tag/v16.0.0 は取得ツールの都合で要約 + 短い引用のみ（全文の逐語は未取得）
-- 試していない（両メモで ENOTFOUND 報告済み）: https://cli.github.com/manual/gh_auth_login 、https://cli.github.com/manual/gh_skill 、https://firebase.google.com/support/release-notes/cli 、https://code.visualstudio.com/updates 、workspaceupdates.googleblog.com ほか Google 系、github.blog、docs.github.com
-- 未確認: git 行の実際の挙動（サブフォルダ起動で確認が出るか、`/code-review` 内部の git に掛かるか）、2.1.350 / 2.1.351 の中身、`gh auth status` の表示文言、Claude Code sandbox 内で gh の更新トークンが保存できるか、Firebase v16 で Java 21 のときの失敗表示、社内の Firebase / Console organization 利用
-- 今回もツール呼び出しごとに PostToolUse hook のエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が出た。照合には影響なし
+  - https://code.claude.com/docs/en/permissions （全文は大きすぎるので、"Match by input parameter" 節は docs 検索 API https://code.claude.com/docs/.well-known/search?q=Match%20by%20input%20parameter%20MCP%20tool%20disallowedTools%20parentheses で全文を確認した）
+  - https://code.claude.com/docs/en/interactive-mode （同様に、Diff dialog 節を検索 API で確認した）
+  - https://raw.githubusercontent.com/github/github-mcp-server/main/README.md （2 回に分けて取得した。`merge_pull_request` の項は冒頭が切れている。`enable_pull_request_auto_merge` は README では見つからず、feature-flags.md と #3986 で確認した）
+  - https://claude.com/changelog/claude-whiteboards-is-now-generally-available （取得ツールの引用制限で、一部が要約）
+  - https://github.com/github/github-mcp-server/pull/3986 （新ツールの引数の全リストは載っていない）
+- 試していない（ENOTFOUND が続いているため）: https://workspace.google.com/blog/ja/ai-and-machine-learning/gemini-agent-comes-standard-with-google-workspace 、workspaceupdates.googleblog.com、github.blog、docs.github.com、firebase.google.com、cli.github.com、code.visualstudio.com
+- 未照合: https://claude.com/changelog/claude-sheets-beta （GA で増えた機能の切り分け）、`--add-dir` の信頼確認（2.1.326〜）とネットワークパスの記述
+- 未確認（実機が必要）: 2.1.352 で settings の MCP 引数ルールが効くか、足したリポジトリで git が確認を求めるか、`/diff` タブの操作、社内テナントの Gemini agent / minis
+- 今回もツール呼び出しのたびに PostToolUse hook のエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が出た。照合には影響していない
