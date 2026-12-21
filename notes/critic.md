@@ -1,227 +1,248 @@
-# critic レビュー 2026-12-18（JST）
+# critic レビュー（2026-12-21 JST 実行）
 
-- 対象: notes/trend-scout.md、notes/practitioner.md の新規候補 4 件（MCP 引数ルールは両メモ共通なので 1 件にまとめた）と、既存の TOP3・次点への影響 5 点
-- 今回取得して原文を確認した一次情報:
-  - https://github.com/anthropics/claude-code/releases/tag/v2.1.352 （"17 Dec 18:35"、年・TZ の表示なし。本文全文。ページに "7 commits to main since this release" とある）
-  - https://code.claude.com/docs/en/permissions#match-by-input-parameter （docs 検索 API で節全文）
-  - https://code.claude.com/docs/en/code-review-local （全文）
-  - https://code.claude.com/docs/en/large-codebases （全文）
-  - https://code.claude.com/docs/en/interactive-mode#diff-dialog （docs 検索 API で節全文）
-  - https://github.com/github/github-mcp-server/releases/tag/v2.4.1 、https://github.com/github/github-mcp-server/pull/3986 、README.md（raw）、docs/feature-flags.md（raw）
-  - https://claude.com/changelog/claude-whiteboards-is-now-generally-available 、https://support.claude.com/en/articles/18324319
-  - https://claude.com/changelog/claude-sheets-is-generally-available 、https://support.claude.com/en/articles/18324300
-  - https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent
-  - https://github.com/firebase/firebase-tools/releases/tag/v16.0.1 、https://github.com/actions/runner-images/issues/15552 、https://github.com/vercel/next.js/releases
-- **結論の要約**
-  - MCP 引数ルール: **単独枠は却下寄りの条件付き（5/2/3/3 = 13）。推奨は TOP3 構成 3 への吸収（1 枚）。** practitioner のデモ案の `mcp__github__create_issue` は、現行の GitHub MCP にそのツール名がないので、ルールが何にも当たらない（2-1）。
-  - Whiteboards: **却下（4/1/4/3 = 12）**
-  - `--add-dir` + `/diff` タブ: **条件付き（3/3/4/3 = 13）**。Flutter を前面に出すと過去テーマと重なる。
-  - Claude Sheets: **却下（4/2/4/3 = 13）**
-  - TOP3 の入れ替えはなし。新規で 16 に届くものもない。
+- 対象: notes/trend-scout.md、notes/practitioner.md（新規 3 件、既存候補の更新、TOP3・次点への影響、周知事項）
+- 照合元: CLAUDE.md、backlog.md、reports/2026-12-18.md、下記の一次情報（原文で取得）
+- **結論**:
+  - 新規 3 件はどれも TOP3 に届かない。
+  - TypeScript 7.1 と `/run-skill-generator` は単独枠としては**却下**。フルスクリーンは**条件付き**（14）。
+  - Skills over MCP は「1/21 に備える」に組み替えても 13。社内 Team ではデモできず、勉強会ネタより **Owner への周知（期限 1/21）が本体**。
+  - **新しい事実 2 点**:
+    - Team でも server-managed settings（claude.ai の管理画面、Owner 権限）が使える。このため `disableDirectMcpSkills: true` は MDM がなくても配れる。
+    - auto mode は v2.1.283 以降、全プランで「既定の開始モード」になっている。そのため 2/16 の変更は Team の利用者にも及ぶ。
 
 ---
 
-## 1. 新規候補
+## A. 新規候補
 
-### 1-1. MCP ツールの引数単位の deny / ask（2.1.352）で GitHub MCP の書き込み先を絞る（trend-scout / practitioner 共通）
+### A-1. TypeScript 7.1 stable（trend-scout 13）→ **却下**（参考 4 / 2 / 3 / 2 = 11）
 
-**判定: 単独枠は条件付き（5/2/3/3 = 13）。推奨は TOP3 構成 3 への吸収。**
+- **既出チェック**: 過去テーマ・backlog とは被らない。ただし Web 限定のフロントエンドツール更新は、これまで同じ理由で却下してきた（Vite v8.4.0、Next.js v16.5.0 ほか）。採るなら、その判断と矛盾しない理由が要る。
+- **根拠チェック（一次情報）**:
+  - github.com/microsoft/TypeScript/releases/tag/v7.1.2: 「17 Dec 21:13」に公開、Latest。本文は "Downloads are available on npm." だけで、機能の記載はない（原文確認）。
+  - registry.npmjs.org/typescript/latest: version は 7.1.2（確認済み）。
+  - devblogs.microsoft.com の告知記事は今回も ENOTFOUND で読めなかった。
+  - つまり「7.1 に何が入ったか」という**ネタの中身が、一次情報で 1 行も確認できていない**。一次情報で言えるのは「7.1.2 が出た」ことだけ。
+  - 性能の数値（NestJS で 4.95 秒 → 2.76 秒）は、beta 時点の InfoQ の記事（二次情報）しか根拠がない。デモで「速くなった」と言う根拠にならない。
+- **時間チェック**:
+  - 「TS 7 系（Go 製のネイティブ版）とは何か」「7.0 と 5.x のどちらから来るかの分岐」の説明だけで、モバイル（Flutter）中心の参加者には前提説明が重くなる。15 分 4 は甘いので 3 とした。
+  - 中身が未確認のまま構成 3（確認点 3 つ）を組むと、推測でスライドを書くことになる。
+- **対象チェック**: Web 担当だけが対象。社内の Web が TS 7.0 以上かも不明（実務 2）。
+- **デモ**: `time tsc` の比較は 30 分で準備できる。ただし中小規模のリポジトリでは差が見えにくい（trend-scout 自身の推測）。デモ映えは 2。
+- **却下理由（具体的に）**:
+  1. 機能の中身が二次情報だけ。
+  2. Web 限定で、社内の TS 7 利用も未確認。
+  3. デモの見せ場が速度差だけで、その数値も二次情報。
+- **出し直し条件**: devblogs が読めて、かつ社内の Web が TS 7.0 以上と確認できたら、「7.0 → 7.1 に上げるときの確認点」として 14 程度（推測）。
 
-#### 原文照合
-| 主張 | 照合結果 |
-|---|---|
-| 2.1.352 で settings の deny / ask が MCP ツールの引数 1 つにマッチ | **一致**。"Added support in settings files for deny and ask rules on one parameter of an MCP tool, such as `mcp__github__create_pull_request(repo:acme*)`" |
-| docs は「settings 読み込み時は括弧付き `mcp__` ルールを読み飛ばす」のまま | **一致**（12/18 時点）。"To match a parameter on an MCP tool, pass a deny rule with `--disallowedTools`. When Claude Code loads a settings file, it skips any `mcp__` rule that has parentheses." 続けて "Claude Code lists the skipped rule in the invalid-settings dialog when an interactive session starts, and in `claude doctor` output" とある → リハーサルでの確認方法は具体的に決まる |
-| 制約（トップレベルのスカラー引数のみ、1 ルール 1 引数、`*`、省略された引数には当たらない） | **一致**。ただし節の冒頭は "Deny and ask rules can match a top-level input parameter on **any built-in tool**"。MCP にも同じ制約が当てはまるかは docs に書かれていない（両メモの「未確認」は正しい） |
-| allow には使えない | **一致**。"allow rules continue to use each tool's own specifier syntax" |
-| practitioner「以前から `--disallowedTools` ではできた」 | **deny だけ一致**。docs が CLI で書けると言っているのは deny だけ。ask を CLI で書けるとは書いていない。「deny / ask が以前から CLI でできた」とは言わない |
-| GitHub MCP v2.4.1（12/17 13:32）、v2.3.0 からの比較 | **一致**（"Full Changelog: v2.3.0...v2.4.1"） |
-| auto-merge ツール `enable_pull_request_auto_merge`、`pull_requests_granular` 配下 | **一致**（#3986 "The new write tool is available only when `pull_requests_granular` is enabled"。feature-flags.md の同フラグの一覧にも載っている）。PR のマージは **12/1**（commit 9b7b200）。リリースが 12/17 |
-| planning status、Copilot task status、`list_code_quality_findings`、#4126 | **一致**（#3958 / #4074、#3859、#3564、#4126） |
-| practitioner のデモ `mcp__github__create_issue(repo:practice-prod*)` | **成り立たない**。README に `create_issue` はなく、Issue 作成は `issue_write`（`method` が `'create'` / `'update'`）。このルールはどの呼び出しにも当たらない。しかもツール名に `_` を含むので、誤ルール検査の対象外になり警告も出ない（12/4 に確認した落とし穴そのもの）。デモが「確認が出ない」で終わる |
-| practitioner「GitHub MCP は snake_case」 | **不正確**。`merge_pull_request` は `pullNumber` / `expectedHeadSha`、`update_dependabot_alert` は `alertNumber` で camelCase が混在している。#3986 の新ツールは `pull_number` / `expected_head_sha` |
-| trend-scout「`repo:acme*` が owner か repo 名かはスキーマ次第」 | `create_pull_request` の引数は `owner` / `repo` / `base` / `head` / `title`（README）。`repo` はリポジトリ名で、owner（org）は別の引数。`repo:prod-*` は「どの org でも、名前が prod- で始まるリポジトリ」に当たる。org 単位で絞るなら `owner:` のルールを別に書く（推測。MCP での挙動は未確認） |
+### A-2. Claude Code フルスクリーン表示の使いこなし（practitioner 15）→ **条件付き**（参考 3 / 3 / 4 / 4 = 14）
 
-#### 厳しめの評価
-1. **単独 15 分には前提知識が重すぎる。** 「MCP とは / GitHub MCP の繋ぎ方 / permission rule の書式」を説明しないと本題に入れない。参加者のうち、Claude Code に GitHub MCP を繋いでいる人の割合は未確認。社内では gh で済ませている人が多い可能性が高い（推測。TOP1 も gh 前提）。実務は 2。
-2. **デモ準備のリスクが大きい。** 練習用 org、`pull_requests_granular` を使わない書き込みツール選び、docs と changelog の食い違いの確認、ツール名・引数名の実機確認が必要。両メモの「10 分で準備」は楽観的すぎる。デモは 3。
-3. **security boundary ではない。** 省略された引数には当たらない。同じことができる別のツールもある（`issue_write` と `update_pull_request_*` など）。どちらも当たらない経路になり得る（推測）。「リポジトリ単位で縛れる」と言い切ると誤解を招く。
-4. **TOP3 構成 3 とほぼ同じ内容。** 単独枠にすると TOP3 から 1 枚を抜いて 15 分に引き延ばすことになる。
+- **既出チェック**: 過去テーマ・backlog とは被らない。
+- **根拠チェック（一次情報、原文で確認）**:
+  - claude.com/changelog/also-shipped-december-14-2026（ページの日付は Dec 19, 2026）: "In Claude Code's fullscreen mode, press `Shift+Left` at an empty prompt to get a cursor you can select text from"、`Ctrl+]` でリンクを開く。ここに版の記載はない。
+  - keybindings.md:
+    - `selection:extendLeft` = Shift+Left。"The cursor requires v2.1.348 or later"
+    - `selection:openLink` = Ctrl+]。"Requires v2.1.348 or later"
+    - practitioner の記載と一致する。
+  - v2.1.353 のリリースノート（12/18 20:34）: サムネイル（Ghostty / kitty、third-party provider を除く）、リンクのツールチップ、ハンドポインタ（Ghostty / kitty / foot）、ダイアログ表示中に背景を暗くする変更が入った。一致する。
+  - fullscreen.md: `Ctrl+o` → `/`・`n`/`N`、`[`（ネイティブのスクロールバックへ書き出し）、`v`（`$VISUAL`/`$EDITOR` で開く）、`/focus`、`CLAUDE_CODE_DISABLE_MOUSE(_CLICKS)`、`/tui default`、`tmux -CC` 非対応、iTerm2 の mouse reporting が要る点、VS Code 統合ターミナルではリンクを端末側のハンドラに任せる点。いずれも一致する。research preview であることも一致。
+- **事実誤り・注意**:
+  1. **「Bedrock / telemetry OFF の環境では既定が classic のことがある」は不正確。** docs の判定表では、feature flag を取得しない環境でも「このマシンで最初に起動した版が v2.1.239 以上」なら Fullscreen になる。classic になるのは、それより古い初回起動で、かつ起動時ダイアログが出なくなった場合など。
+  2. **前提が崩れるおそれがある。** feature flag を取得する環境でも、既定で fullscreen になるのは「2026-05-06 以降に使い始めた人」だけ。それより前から使っている人は、ダイアログで切り替えていなければ classic のままのはず。社内の古参ユーザーは classic が多い可能性がある（推測）。「みんな不便を感じている」は確認が要る。
+  3. **`Ctrl+]` の衝突に注意。** keybindings.md では、Global コンテキストの `app:openArtifact` も既定が Ctrl+]（"Reopen the session's most recent artifact"）。Scroll コンテキストのカーソル表示中は `selection:openLink` が優先されると読めるが、docs に優先順位の明記はない。セッションに artifact があるとどうなるかをリハーサルで確かめる（推測）。
+  4. 「新しい」と言えるのは、12/15〜12/18 のキーボードカーソル・サムネイル・ツールチップだけ。検索・`[`・`v`・`/focus` は以前からある機能なので、「新機能」と紹介しない。
+- **時間チェック**: 要点 3 つ（探す / 選ぶ・開く / 合わない人の逃げ道）に収まる。ただし端末ごとの注意（tmux、iTerm2、VS Code、Windows Terminal）を入れると膨らむので、15 分 5 ではなく 4。
+- **対象チェック**: CLI のフルスクリーン利用者だけが対象。VS Code の chat panel 利用者には関係しない。社内の利用比率は未確認なので実務 3。
+- **条件**:
+  1. 社内の CLI 利用者が `/tui` で fullscreen になっているかを数人で確認する。classic が多いなら、軸を「fullscreen に切り替えると何が変わるか」に変える。
+  2. 社内で多い端末と VS Code 統合ターミナルで、`Shift+Left` と `Ctrl+]` が届くか、`app:openArtifact` と衝突しないかをリハーサルで確かめる。
+  3. サムネイルは触れない（Ghostty / kitty 限定のため）。
+  4. 上の事実誤り 1 を直す。
+  - 条件を満たしても 14〜15。TOP3 の下に置く 5〜10 分の LT 向き。
 
-#### 単独枠か TOP3 吸収か → **TOP3 構成 3 に吸収（1 枚）**
-- 2.1.352 で、settings に書いたルールが効くこと、`claude doctor` に skipped と出ないことをリハーサルで確かめられた場合だけ、構成 3 の落とし穴「括弧付き `mcp__` は読み飛ばし」を次の 1 枚に差し替える（2 も参照）。
-  - 2.1.351 以前: 読み飛ばされる（docs どおり）
-  - 2.1.352 以上: deny / ask で引数 1 つまで書ける（changelog。docs は未更新）。allow には書けない
-- 落とし穴として最も伝える価値があるのは「**ツール名を間違えても無警告で何にも当たらない**」（`create_issue` の実例）。これは 12/4 からある落とし穴の具体例として使える。
-- TOP3 の新しさ: 中核は 2.1.332 のまま。1 枚足しただけで 12/25 以降も 5 を保つ、という practitioner の推測は採らない（12/25 以降は 15 のまま）。
-- Backlog MCP / Dependabot の保留枠には「書き込み抑止を引数で書ける可能性」として 1 行だけ足す。点は変えない（引数名が未確認のため）。
+### A-3. `/run-skill-generator` + `/verify`（practitioner 12）→ **却下（単独枠として）**（参考 2 / 3 / 3 / 2 = 10）
 
-#### 4 軸（単独枠の場合の参考点）
-| 軸 | trend-scout / practitioner | critic | 理由 |
-|---|---|---|---|
-| 新しさ | 5 | **5** | 12/17 |
-| 実務への効き | 3 | **2** | GitHub MCP を Claude Code に繋いでいる人に限られる。社内での利用は未確認 |
-| 15 分で話せるか | 4 | **3** | MCP と permission の前提説明が重い |
-| デモ映え | 3 | **3** | 練習用 org が必要。docs と食い違っているのでリハーサル必須 |
-| 合計 | 15 | **13** | |
-
-### 1-2. Claude Whiteboards GA（12/17、Team は既定 ON）（trend-scout）
-
-**判定: 却下（4/1/4/3 = 12）**
-
-#### 原文照合
-| 主張 | 照合結果 |
-|---|---|
-| 12/17 GA、11 月に beta | **一致**（changelog の日付は December 17, 2026） |
-| Free〜Enterprise。Team は既定 ON、Enterprise は 1/6 から既定 ON（設定未選択の組織のみ） | **一致**（support "It's on by default on Team plans."。Enterprise は "January 6, 2027"） |
-| Free はリンク・招待で共有できない | **一致** |
-| doc / deck に変換できる | **一致**（"ask Claude to turn the board into a doc or deck"） |
-| （メモにない点） | 使用量はプランの上限に数えられる。上限は 3,000 アイテム / 約 3.5 MB。社外の招待は Owner が "Email invitations outside your organization" を ON にする必要がある |
-
-#### 却下理由
-1. **開発業務に直結しない。** ふりかえり・ブレストの道具で、モバイル / Web / インフラの誰の技術とも結び付かない。実務は 1。
-2. **過去テーマと重なる。** 一番の見せ場の「ボードを deck に」は、資料作成のワークフローという点で過去テーマ「Markdown → PPTX」と同じ領域。外すと見せ場がなくなる。
-3. **社内の公式 AI は Gemini。** Workspace の共有資料との棲み分けの話になり、Duet を却下したときと同じく、社内の合意の問題に寄っていく。
-4. 新しさは 4。GA というラベルの変化だけで、beta は 11 月からある。
-- 扱い: 「Team で既定 ON になった」の周知 1 行（Explore と同じ Owner 設定画面）。勉強会枠には出し直さない。
-
-### 1-3. `--add-dir` と `/diff` のリポジトリタブ（2.1.352）で Flutter アプリと共通パッケージを 1 セッションで直す（practitioner）
-
-**判定: 条件付き（3/3/4/3 = 13）**
-
-#### 原文照合
-| 主張 | 照合結果 |
-|---|---|
-| 2.1.352 で `/diff` にリポジトリ別のタブ、複数リポジトリを含むフォルダでも `/diff` が使える | **一致**。"Added tabs to `/diff` for your session's repositories, such as one added with `/add-dir`, and `/diff` support for sessions started in a folder that holds several repositories" |
-| docs の Diff dialog 節にタブの記載なし | **一致**。この節にあるのは `source` picker（`T1`, `T2`…/`Current`）と、"against whatever you last chose in the diff panel **for this repository**" だけ |
-| `additionalDirectories` は CLAUDE.md を読まない。`--add-dir` / `/add-dir` は skills を読み、CLAUDE.md は env が `1` のときだけ | **一致**（large-codebases の表）。ただし practitioner は、`additionalDirectories` の skills の扱いを落としている。表では "When you set it in `.claude/settings.local.json`, in v2.1.349 or later" に読む。早見表を作るならこの行も入れる |
-| 足したフォルダの信頼確認（2.1.326〜）、ネットワークパスは不可 | 今回は照合していない（未確認） |
-| self-hosted runner の `EnterWorktree` の breaking | **一致**（"Self-hosted runner: Changed (breaking) `EnterWorktree`…"）。ただし参加者には無関係なので、スライドから外す |
-
-#### 厳しめの評価
-1. **新しいのは changelog の 1 行だけ。** 中核の `--add-dir` は既存で、`/diff` のタブは docs に記載がない。新しさは 3（practitioner の 4 は甘い）。
-2. **過去テーマと重なる。** タイトルの「Flutter アプリと共通パッケージを Claude Code で直す」は、過去テーマ「Claude を使った Flutter モバイル開発の実践」と実質的に被る。TOP1 の「Flutter デモは避ける」方針とも衝突する。
-3. **デモの不安要素。** 2.1.349 の git の確認の変更（12/17 の TOP1 メモ）と、docs の「別リポジトリの `git status` は確認が出ることがある（v2.1.325〜）」がある。足したリポジトリ側で git の確認が連発して、7 分に収まらない恐れがある（推測）。タブの操作キーは docs になく、画面を見ないと書けない。
-4. 15 分は 4。要点 3 つ（足し方 3 種と読み込まれるもの / 横断の修正と `/diff` / 落とし穴）で収まる。
-
-#### 条件（どう直せば通るか）
-- 主役を Flutter から外し、「**複数リポジトリにまたがる変更を 1 セッションでやる**（Web フロント + API）」にする。Flutter は「共通パッケージを持つ構成にも同じ」と 1 行だけ触れる。
-- 「新機能」は `/diff` のタブだけ、と明言する。早見表には、`additionalDirectories` の skills の行（`settings.local.json`、2.1.349 以上）を入れる。
-- 2.1.352 で、足したリポジトリの git が確認を求めるかどうかをリハーサルで確かめる。求めるなら、対処（信頼のコマンド）を 1 枚にする。
-- これでも 3/3/4/3 = 13。保留枠の上位（14〜16）にも届かないので、**保留**が妥当。
-
-### 1-4. Claude Sheets GA（12/17）で Backlog 課題 CSV から進捗トラッカー（practitioner）
-
-**判定: 却下（4/2/4/3 = 13）**
-
-#### 原文照合
-| 主張 | 照合結果 |
-|---|---|
-| 12/17 GA、全プラン | **一致**（"rolling out on all plans, including Free"） |
-| Team は既定 ON、Owner が Organization settings > Artifacts で OFF | **support で一致**（"on by default on Team plans"。設定は Templates の下）。changelog の本文には Team の記載がなく、書かれているのは Enterprise の 1/6 だけ |
-| CSV / Google Sheets / Excel のインポート、.xlsx / CSV の書き出し、"Send to" で Google Sheets へ | **一致**。ただし原文は "You may be asked to connect the tool first."（practitioner の引用 "You may need to connect that tool first" は文言が違う。意味は同じ） |
-| 最初は非公開、"Anyone with the link" はサインインした Claude ユーザーのみ閲覧 | **一致** |
-| GA で増えた機能の範囲は不明 | changelog は Connected sheets / Dynamic sheets / Custom visuals / Walkthroughs / ピボット・フィルタビューを列挙している。どれが GA で増えたかは、beta のエントリと突き合わせないとわからない（未照合） |
-| trend-scout「Google Sheets / Excel 連携には触れていない」 | changelog についてだけ正しい。support 記事には、インポートと Send to の記述がある |
-
-#### 却下理由
-1. **エンジニア向けの勉強会で、実務に効く人が少ない。** 進捗の集計はチームリード・PM の仕事で、開発作業そのものではない。実務は 2（practitioner も 2）。
-2. **社内の正本へ持っていく経路が詰まっている。** 見せ場の「Send to Google Sheets」には、コネクタの接続が要ることがある。そうなると、Google Workspace のデータを Claude とやりとりする社内合意が必要になる。Duet を却下したのと同じ論点で、未解決。
-3. **社内の公式 AI（Gemini）と真正面から重なる。** Google Sheets で同じことを Gemini でやる、で済む話になりやすい。比較をしないと決めても、質疑で必ず聞かれる。
-4. **データの問題。** 実際の Backlog 課題 CSV は使えない。ダミーでは見せ場が弱い。
-- 扱い: Whiteboards とまとめて「Team で既定 ON になった artifact 系（Sheets / Whiteboards）」として Owner 周知の 1 行にする。勉強会枠には出さない。
+- **既出チェック**:
+  - TOP1「PR を出す前のセルフレビュー」と目的が重なる（PR 前の確認）。practitioner 自身も「TOP1 構成 3 に 1 枚」案を出している。
+  - Flutter を主役にすると過去テーマ（Claude × Flutter 実践）と被る。それを避けて Web / API に寄せると、対象者が狭まる。
+- **根拠チェック（一次情報、原文で確認）**:
+  - skills.md「Run and verify your app」: 3 つの skill の役割、記録先 `.claude/skills/run-<name>/`、`/verify` が自分で手順を書き残す先 `.claude/skills/verify/SKILL.md`（repo ルート、monorepo では変更したパッケージのディレクトリ）、ルートに置いた記録が同梱の `/verify` を置き換える点、「手順を誤ったときだけ編集」する点。すべて一致。
+  - 推測で起動できる種類の原文は "CLI, server, TUI, browser-driven"。DB / env / graphical session / multi-step build は不安定と書かれている。一致。
+  - skills.md「Run your checks before each commit」: v2.1.286 以上。対象は enterprise / personal / project に置いた skill（同梱・plugin・claude.ai 由来は対象外）。`disable-model-invocation: true` だと対象外。`includeGitInstructions` を OFF にすると消える。一致。
+  - changelog 2.1.215（July 19, 2026）: "Claude no longer runs the `/verify` and `/code-review` skills on its own" 一致。
+  - v2.1.353: "Fixed `/run-skill-generator` missing an app's existing run skill when started from the root of a monorepo (#81842)" 一致。
+  - docs には 3 つの skill の追加時期の記載がない。
+- **却下理由（具体的に）**:
+  1. **新しさ 2 は甘い寄り。** 中核は遅くとも 2026-07 からある機能で、今回の新情報は monorepo の不具合修正 1 行だけ（直近 1 か月の話題ではない）。
+  2. **デモが成立しにくい。** 練習用に `.env` と DB が要る API を自作し、`/run-skill-generator` が「クリーンな環境から起動」するのを待つ必要がある。所要時間は不明で、Docker 前提なら会場のネットワークにも左右される。15 分の中の 8 分では収まらない可能性が高い（デモ 2）。
+  3. **TOP1 との重複。** 「PR 前に `/verify` → `/code-review`」は TOP1 の文脈そのもの。
+- **出し直し条件**: 単独枠にしない。TOP1 の構成 3 に「`/verify` は 2.1.215 から自分で打つ。repo ルートに記録された `verify` skill はコミット前の確認に使われ得る（条件付き）」の 1 枚を足すかどうかは、リードの判断。backlog に保留で残すなら 10。
 
 ---
 
-## 2. 既存の TOP3・次点への影響（両メモの主張の原文照合）
+## B. 既存候補の更新: Skills over MCP（保留 14）→「1/21 に備える」案は**条件付き（実態は周知）**（参考 5 / 3 / 3 / 2 = 13）
 
-### 2-1.（主張 1）TOP1 の案 A の固定版を 2.1.352 にすべきか → **すべき（下限は 2.1.349 のまま、固定する 1 版を 2.1.352 にする）**
-| 主張 | 照合結果 |
-|---|---|
-| `/code-review --stack` 追加 | **一致**（Added 節）。docs（code-review-local）に `--stack` はない。あるのは "Branch stacked with Graphite or git-town: Claude Code v2.1.347 or later compares against the parent branch" だけ → **デモにもスライドにも入れない。想定問答 1 行** |
-| `claude -p` / VS Code で小さな指摘を隠す | changelog は **Changed 節**。ただし docs は「`claude -p` は v2.1.347 から、VS Code は v2.1.348 から」と既に書いている。changelog の版と食い違っている（どちらが正しいかは判断できない）。TOP1 のデモはターミナルなので**影響なし**。スライドに版を書かない |
-| 2.1.349 の git 毎回確認の回帰を修正 | **一致**。ただし対象は "below a home folder that is a git repository" だけ（Fixed 節）。ホームフォルダを git 管理していない人には関係がない。リハーサルメモ「トップフォルダで起動・信頼」はそのまま |
-| 勝手に始まる `/loop` を修正 | **一致**。"Fixed wake-ups that Claude schedules for itself often running as a `/loop` that nobody started"。構成 3 で `/loop` を見せるので、デモ中に身に覚えのない `/loop` が出る事故を避けられる。**2.1.352 を選ぶ一番の理由** |
-| Esc で「拒否された」と伝わり作業を 2 回やる不具合の修正（practitioner） | **一致**。docs の「`/loop 5m` は Esc で止まらず cancel と頼む」とは別の話。リハーサルメモは変えない |
-| `Reusing high effort, the level you typed last time` | **一致**（docs）。「effort を明示する」の根拠になる |
-- 結論: 案 A は「**2.1.352 に固定して再リハーサル**」。下限（2.1.349）は変えない。リリースページに "7 commits to main since this release" とあり、近いうちに 2.1.353 が出る可能性がある。それでも 12/19 の判断では追いかけず、2.1.352 で固定する。12/19 の期限と「3 条件が通れば 18」は変わらない。
+### 一次情報の照合
 
-### 2-2.（主張 2）TOP3 の落とし穴「括弧付き `mcp__` ルールは読み飛ばし」の扱い
-- docs（現在も読み飛ばし）と changelog 2.1.352（settings で deny / ask に引数 1 つ）は**原文どおり食い違っている**。両メモの指摘は正しい。
-- 扱い（1-1 と同じ）:
-  - リハーサル前: 現行のまま、「2.1.351 以前は読み飛ばし。2.1.352 で変わったと changelog にある」の 1 行。断定はしない。
-  - 2.1.352 のリハーサルで効いた場合: 1-1 の 1 枚に差し替える。`claude doctor` / 起動時の invalid-settings dialog に出ないことを確認する（docs が挙げている確認先）。
-  - 効かなかった場合: 現行のまま。changelog の 1 行は想定問答に回す。
-- TOP3 のデモ版は「2.1.348 以上」。差し替えたら、その 1 枚だけ「2.1.352 以上」と明記する。
+- **claude.com/changelog/skills-from-mcp-servers-are-generally-available（Dec 18, 2026）**:
+  - Pro / Max / Ultra は ON（"no switch to set"）。
+  - Team / Enterprise は OFF から始まり、2027-01-21 に "eligible Team and Enterprise members" で既定 ON。
+  - 止めるには "changing two settings" とあるが、**設定の名前はこのページにない**（docs へのリンクだけ）。`disableDirectMcpSkills` の語はこのページにはなく、docs 側の記述。
+- **v2.1.353**: "Skills from MCP servers are now generally available"（確認済み）。
+- **docs mcp#mcp-skills-default-change（原文）**:
+  - "On January 21, 2027, MCP skills turn on by default for Team and Enterprise members who sign in with `/login`."
+  - HIPAA / ZDR / CMEK の組織は OFF のまま。
+  - 止める方法は 2 つ:
+    - (1) Owner が Organization settings > Connectors の Skills over MCP で **Keep disabled** を選ぶ。
+    - (2) "set `disableDirectMcpSkills` to `true` in a managed settings source you already use"。
+    - (2) を未設定のままにすると、v2.1.347 以上の terminal / VS Code / ローカル Desktop で、他のサーバーの skills が ON になる。
+  - trend-scout・practitioner の記載と一致する。
+  - **追加の注意点（両者とも書いていない）**:
+    - "If the Owner doesn't see the **Keep disabled** button, connector skills don't change on January 21."
+    - "If you turn on the **Plugins and skills** setting after January 21, the **Skills over MCP** setting can turn on too, so confirm that it's still off."
+- **settings-reference#disabledirectmcpskills**: Scope は Managed のみ。"Anthropic doesn't scan these skills."
+- **feature-availability**:
+  - Server-managed settings は **Team で ✓**。
+  - server-managed-settings#requirements: "Claude for Teams or Claude for Enterprise plan" と "The Owner or Primary Owner role"。
+  - → **(2) は MDM がなくても、Owner が claude.ai の管理画面（server-managed settings）から配れる**。
+  - practitioner は見送り欄で「`requiredMinimumVersion` は managed settings 専用なので MDM がないと配れない」と書いている。これは server-managed settings を見落としている（訂正候補）。
+- **docs mcp#requirements-for-skills-from-mcp-servers**: "They're also on with a long-lived token from a Pro, Max, Ultra, Team, or Enterprise plan." Team でも long-lived token でサインインすれば、今の時点で MCP skills が ON になる（claude.ai コネクタは読まれない）。
 
-### 2-3.（主張 3）2027-01-05 以降、プロキシ / custom CA 配下の有料サブスクリプションが `/v1/messages/` 配下へ
-- 原文（Changed 節）: "Changed soon (January 5, 2027 or later): all paid subscriptions behind a proxy or custom CA will send some requests to paths under `/v1/messages/`. Proxy rules should match the `/v1/messages` prefix"
-- 直前の行は "Changed Pro, Max and Ultra sessions with custom certificate or TLS settings: some model requests now use paths under `/v1/messages/`" で、こちらは 2.1.352 で既に適用されている。
-- **Team が含まれるか**: プランの名前は書かれていない。直前の行がプランを列挙しているのに対して、この行は "all paid subscriptions" と書いている。この対比から、**Team も含むと読むのが自然**。ただし明記はないので、断定はしない。
-- 注意点:
-  - "or later" なので、1/5 ぴったりに切り替わるとは限らない。
-  - Claude Code の changelog なので、対象は Claude Code。claude.ai / Desktop のチャットが含まれるかは書かれていない。
-- 扱い: 勉強会のネタではなく、**インフラへの周知**。社内プロキシで、パスの完全一致で許可しているルールを前方一致にする。12/15 からの確認事項（2.1.347 の TLS の変更）と一緒に聞く。
+### 判定
 
-### 2-4.（主張 4）Gemini agent / minis の一次情報は、保留（11 点）の再評価条件を満たすか → **半分だけ満たす。11 → 13、保留のまま**
-- cloud.google.com のブログを取得できた。2026-12-09 付け、Google Cloud CEO の署名入りの公式ブログ。引用は trend-scout のメモと一致した:
-  - "Starting December 9, the Gemini agent begins a phased global rollout…"
-  - "existing customers will begin seeing it roll out in their accounts over the coming weeks"
-  - "Personal and team minis are in preview now and will be rolling out over the next 10 days."
-- 再評価条件の 1 つ目「workspace 系の一次情報が読める」: workspace.google.com 自体は今回も読めていない。それでも Google の公式一次情報なので、**実質的に満たす**と判断する。二次情報だけの減点（新しさ・実務 各 -1）は外す。→ 5/4/3/1 = **13**
-- 2 つ目「社内テナントで有効」: **満たしていない**。
-  - 対象エディションとして明記されているのは「新規のセルフサービス顧客」「新規の Business 顧客」「Enterprise はアカウントチーム経由」だけ。既存組織は "over the coming weeks" か、Gemini Beta program での先行利用。
-  - 社内テナントで有効になるまでデモは 1 のまま。15〜16 には届かない。
-- trend-scout の補足「管理者は Claude Opus 5.5 / Sonnet 5.5 を opt-in できる」: 原文は "opt in to … on Google Cloud today"。直後の OpenAI モデルの文は "inside the Gemini agent" と書き分けている。**Gemini agent の中で Claude を使えるとは読めない**ので、スライドで言わない。
-- minis の「12/19 ごろまで」は、12/9 + 10 日からの推測。社内テナントの確認は 12/19 以降に。
-
-### 2-5.（主張 5）Firebase CLI v16.0.1、runner-images #15552、Next.js
-- **Firebase CLI v16.0.1**（"17 Dec 21:31"、TZ の表示なし）: 2 行とも一致した。
-  - "Temporarily restored `crashlytics:connect` prompt that was removed in 16.0.0."
-  - "Fixed the standalone binary failing to authenticate with Application Default Credentials."（#11763）
-  - practitioner の「CI で ADC を使っているなら 16.0.1 以上」は**範囲が広すぎる**。修正の対象は standalone binary だけ。npm で入れた CLI に関係するかは書かれていない。
-  - 保留 14 は不変。
-- **runner-images #15552**: 一致した。12/17 起票、.NET 9 を削除する。"planned to start on January 4, 2027"（イメージ・環境によって時期がずれる可能性あり）、終了日の記載なし。
-  - 対象は Ubuntu / macOS / Windows の各イメージで、Xcode 27 Arm64 も含む。推奨は .NET 10 LTS か `actions/setup-dotnet`。
-  - 次点（15）に 1 行足すだけで、点は不変。.NET を使う CI がなければ周知も不要。
-- **Next.js**: v16.5.2 / v15.5.31 は "15 Dec 21:23"。8 件のアドバイザリのうち High が 5 件、Moderate が 3 件。
-  - High の例: GHSA-4f2j-f7g9-g3gf "Platform credential disclosure via Server Action redirect chains"、GHSA-rq6j-fh97-5944（distDir）、GHSA-88fg-wmqf-r2vf（HEAD の DoS）。
-  - trend-scout の「12/15 UTC」の UTC は、ページに TZ の表示がないので確認できない。
-  - v16.5.3（12/17）の `@next/mcp` 再公開は一致した。セキュリティ修正は含まない。
-  - 勉強会のネタではない。社内で Next.js を使っていれば、すぐ周知する（Next.js の却下の理由は変わらない）。
-
-### 2-6. その他
-- 次点 VS Code: 2.1.352 の [VSCode] 修正 9 行は原文と一致した（diff タブを閉じて Save すると自分の変更ごと却下される件、Search から開いたタブ、Manual mode、#116393 ほか）。Fix / Resolve のデモで diff を保存するので、**デモの最低版を 2.1.352 に上げる**のが妥当。16 は不変。
-- TOP3 の想定問答に回すもの: auto mode の再帰削除の変更（"block a recursive delete that its safety check flags even if an ask rule covers it"）、`X=1; ls` の回帰修正（2.1.333 から）、`/mcp` の `.mcp.json` の承認待ちサーバーの表示。どれも原文と一致した。
-- 周知（Desktop と CLI を併用している人）: "Fixed Claude Desktop sessions overwriting the signed-in account in `~/.claude.json`…" は一致した。
+- **新しさ 5**: 12/18 に GA、1/21 に既定 ON という日付つきの変化。
+- **実務 3**:
+  - 影響は「Claude Code に MCP サーバーを足している人」に限られる。その人数は社内で未確認。
+  - しかも止めるかどうかを決めるのは Owner で、参加者の大半は行動しようがない。
+- **15 分 3**:
+  - MCP、skills、`<server>:<skill>`、Connectors と managed settings の 2 系統、`Skill(mcp__*)` ルールを全部説明する必要がある。
+  - TOP3 の構成 3（MCP の deny 書式）と重なる。
+  - さらに TOP3 には「MCP skill の防御としては紹介しない」という既存の注意があり、混ぜると矛盾する。
+- **デモ 2（社内 Team では事実上できない）**:
+  - 今の時点で Team の `/login` では OFF。ON にするには、Owner が Connectors のスイッチか server-managed の `disableDirectMcpSkills: false` を変える必要がある。どちらも**組織全体に効く**ので、デモのために変えるべきではない。
+  - long-lived token なら ON になる（docs）。ただし組織の既定を迂回する使い方なので、Owner の了承なしに勧めない。
+  - 1/21 以降なら（止めていなければ）デモできる。ただしそのときには「備える」という軸が過去形になる。
+- **条件**:
+  - 勉強会ネタとしては 13 で保留のまま。
+  - **周知は今すぐ（Owner へ、1/21 期限）**: 「Keep disabled と、server-managed settings の `disableDirectMcpSkills: true` の両方」。あわせて「Keep disabled ボタンが見えなければ、コネクタ側は変わらない」「1/21 以降に Plugins and skills を ON にしたら、再確認する」も伝える。
+  - 発表が 1/21 以降で、社内で ON のままになった場合は、「`/skills` で何が増えたか見る → `Skill(mcp__<server>__*)` を ask/deny」で 14〜15 程度（推測）。
+  - 未照合: trend-scout の「非対応面（`claude -p`、Actions、SDK など）」「モデル要件」、practitioner の `/skill-doctor`（v2.1.252〜）。
 
 ---
 
-## 3. 両メモの修正リスト
-| 箇所 | 照合結果 | 修正 |
-|---|---|---|
-| practitioner のデモ `mcp__github__create_issue(...)` | 現行の GitHub MCP に `create_issue` はない（`issue_write`） | `create_pull_request(repo:...)` などの実在するツールに変える。ツール名と引数名は `/mcp` で確認する |
-| practitioner「GitHub MCP は snake_case」 | `pullNumber` / `alertNumber` / `expectedHeadSha` などの camelCase が混在している | 「ツールごとにスキーマを確認」 |
-| practitioner「以前から `--disallowedTools` でできた」（deny / ask） | docs は deny だけ | 「deny は CLI で可能だった」 |
-| practitioner `--add-dir` の早見表 | `additionalDirectories` の skills の行（`settings.local.json`、2.1.349 以上）が抜けている | 追加する |
-| practitioner Sheets の引用文言 | 原文は "You may be asked to connect the tool first." | 原文どおりにする |
-| practitioner Firebase v16.0.1「CI で ADC なら 16.0.1 以上」 | 修正の対象は standalone binary だけ | 「standalone binary を使っているなら」 |
-| 両メモ「`claude -p`/VS Code は 2.1.352 から小さな指摘を隠す」 | docs は `-p` を 2.1.347、VS Code を 2.1.348 と書いている（食い違い） | 版を断定しない |
-| trend-scout「管理者は Claude Opus 5.5 / Sonnet 5.5 を opt-in」（Gemini） | 原文は "on Google Cloud"。Gemini agent の中とは書いていない | 「Gemini agent の中で使える」と書かない |
-| trend-scout Next.js「12/15 UTC」 | TZ の表示がない | 「12/15（TZ 表示なし）」 |
-| practitioner「TOP3 吸収で新しさを 12/25 以降も 5 に保てる」 | 中核は 2.1.332 のまま | 採らない |
+## C. TOP3 / 次点への影響（v2.1.353 と 12/19 の週まとめを原文で照合）
+
+### TOP1 `/code-review`（17 → **16**、新しさの期限 12/19 を過ぎたため。backlog の記載どおり）
+
+- `--stack`: 12/19 の週まとめに原文 "you can now run `/code-review --stack` to review a branch and the branches it's stacked on in one run"、"with `--comment`, each finding goes to its own branch's pull request"。版の記載はない。
+  - docs の code-review-local（Choose what to review 節）には `--stack` がない。あるのは "Branch stacked with Graphite or git-town: Claude Code v2.1.347 or later compares against the parent branch"。
+  - → 公式に告知はされたが docs には未掲載。**想定問答のまま**が妥当。
+  - practitioner の引用 "each finding goes to its branch's pull request" は、原文では "its own branch's" で、1 語抜けている（意味は同じ）。
+- v2.1.353 の "[Code Review] Changed Code Review to stop looking for errors your compiler or type checker would catch" は確認済み。同じ [Code Review] タグには cost CSV の "Pull request" 選択肢の行もあるので、**マネージド Code Review（管理画面側）の行**と読むのが妥当。
+  - ローカル `/code-review` に及ぶとは書かれていない。スライドに載せない。想定問答で聞かれたら「マネージド版の変更」とだけ答える。
+- v2.1.353 "Changed the folder trust dialog at launch to show only the folder or repository being trusted, one warning and a docs link" は確認済み。案 A（2.1.352 固定）ならデモに影響はない。2.1.353 以上でスクショを使うなら撮り直す。
+- v2.1.353 "Changed native installs, from January 6, 2027, to stay on their version when a release channel moves back to a release before 2.1.353; `claude install <version>` still installs it" は確認済み。2.1.352 固定には `claude install 2.1.352` で引き続き対応できる。
+- 点: 16（案 A のリハーサルが通れば 17）。
+
+### TOP3 許可確認（16、12/25 以降は 15）
+
+- 原文で確認できた行:
+  - "Changed `disableAllHooks`, `disableSkillShellExecution` and `"skipWebFetchPreflight": false` in user settings to win over a project's `.claude/settings.json`, but not over `settings.local.json`"
+    - → 構成 3「`disableSkillShellExecution` との使い分け」に 1 行で足すのは妥当。言うなら「2.1.353 から」と版を明記する。2.1.352 以前は project 側が勝つと読める（推測）。
+  - "Added `ctrl+x d` to deny a blocked site or command and go on to the next prompt"
+    - 確認済み。ただし **keybindings.md の PermissionPrompt コンテキストの一覧には、まだ `ctrl+x d` がない**（載っているのは r / ctrl+r / y / o のみ）。changelog にしかない機能なので想定問答だけにする。
+  - "Changed auto mode to show Claude the block rules from your settings (`permissions.deny`, `autoMode.soft_deny`, `autoMode.hard_deny`), on every provider" → 想定問答。
+  - "Fixed `find` commands ... using both `-prune` and `-delete` ... such commands are now refused" → 想定問答。
+- 未照合: trend-scout の「相対パスの `rm -rf build` で実行フォルダを表示」と `mcp_tool` hooks の `onFailure`、practitioner の「auto mode の確認画面に理由が出る修正」。今回の取得範囲には出てこなかった。
+- 新しさの期限（12/25）は延長しない。
+
+### 次点 VS Code ターミナル読み取り（16）
+
+- 原文: "[VSCode] Changed Claude's tools for listing your open tabs and reading recent terminal commands to also work with telemetry off, and the first one also on Bedrock, Vertex and Foundry"
+  - → backlog の制約「telemetry OFF / Bedrock では使えない」のうち、**telemetry OFF は両方のツールで解消**した。Bedrock / Vertex / Foundry で使えるようになったのは**タブ一覧だけ**で、ターミナル読み取りは対象外のまま。trend-scout の読みは正しい。
+  - 社内が telemetry OFF なら、実務 4 の余地が少し広がる。ただし chat panel の利用率は未確認のままで、点は据え置く。
+- 「Show older messages」: 12/19 の週まとめに原文 "you can now bring back earlier messages with Show older messages" がある（compact したセッションや長いセッションで以前のメッセージを戻せる）。
+  - **v2.1.353 のリリースノートには該当行がない**。docs でも見つからず、版は不明。スライドに載せるなら「公式告知あり、版は未確認」の 1 行にとどめる。
 
 ---
 
-## 取得できなかった URL / 一部のみ
-- 取得に失敗した URL: なし（今回 critic が試したものは、すべて何らかの形で取得できた）
-- 一部だけ確認:
-  - https://code.claude.com/docs/en/permissions （全文は大きすぎるので、"Match by input parameter" 節は docs 検索 API https://code.claude.com/docs/.well-known/search?q=Match%20by%20input%20parameter%20MCP%20tool%20disallowedTools%20parentheses で全文を確認した）
-  - https://code.claude.com/docs/en/interactive-mode （同様に、Diff dialog 節を検索 API で確認した）
-  - https://raw.githubusercontent.com/github/github-mcp-server/main/README.md （2 回に分けて取得した。`merge_pull_request` の項は冒頭が切れている。`enable_pull_request_auto_merge` は README では見つからず、feature-flags.md と #3986 で確認した）
-  - https://claude.com/changelog/claude-whiteboards-is-now-generally-available （取得ツールの引用制限で、一部が要約）
-  - https://github.com/github/github-mcp-server/pull/3986 （新ツールの引数の全リストは載っていない）
-- 試していない（ENOTFOUND が続いているため）: https://workspace.google.com/blog/ja/ai-and-machine-learning/gemini-agent-comes-standard-with-google-workspace 、workspaceupdates.googleblog.com、github.blog、docs.github.com、firebase.google.com、cli.github.com、code.visualstudio.com
-- 未照合: https://claude.com/changelog/claude-sheets-beta （GA で増えた機能の切り分け）、`--add-dir` の信頼確認（2.1.326〜）とネットワークパスの記述
-- 未確認（実機が必要）: 2.1.352 で settings の MCP 引数ルールが効くか、足したリポジトリで git が確認を求めるか、`/diff` タブの操作、社内テナントの Gemini agent / minis
-- 今回もツール呼び出しのたびに PostToolUse hook のエラー（`/root/.claude/hooks/wf-collector.py` がない、`base64: invalid input`）が出た。照合には影響していない
+## D. 周知事項
+
+### D-1. auto mode が 2027-02-16 からサーバー側チェック必須 → **周知は妥当。Team も実質的に対象**
+
+- claude.com/changelog/auto-mode-changes-february-16（Dec 18, 2026）を原文で確認:
+  - "Starting February 16, 2027, auto mode will require server-side safety checks, and client-side checks will stop working."
+  - 必要な版: Claude Code 2.1.345 以上、Desktop 19.9903.1 以上、Agent SDK TS 0.3.345 / Py 0.2.192 以上、GitHub Actions は `@v1` か v1.0.298 以上。
+  - gateway は "pass requests and responses through unchanged and route them to a Claude model"。
+  - `claude -p` を使っている場所はすべて更新が必要。更新しないと "scripts, CI jobs, and runners may fail, in some cases without a clear error"。
+  - self-hosted runner では `CLAUDE_CODE_AUTO_MODE_SERVER=0` を外す必要がある。
+  - 両者の記載と一致する。**プランの記載はない。**
+- **Team が対象か（critic の追加照合）**:
+  - permission-modes.md: "With Claude Code v2.1.283 or later, auto mode is the built-in starting permission mode for interactive terminal and VS Code sessions on every plan and provider"
+  - 同じページの要件: "on Team and Enterprise, auto mode is available by default"
+  - → 社内の Team 利用者も、既定で auto mode から始まっている。**影響は Claude Code の利用者全員**にあり、インフラ担当だけの話ではない。
+  - backlog の TOP3 メモ「auto mode は社内で有効な場合のみ」は、この前提を踏まえて読み直すべき。
+- 影響の中身（docs の Note）: 2.1.345 以上に上げていないと "you can see a permission prompt or a denial for actions auto mode would check"。対話セッションなら確認が増える程度で、CI は黙って失敗し得る。
+- 周知文の案:
+  - 「Claude Code を 2.1.345 以上に（TOP1 で 2.1.352 固定なら満たす）。
+  - claude-code-action は `@v1` か v1.0.298 以上。
+  - self-hosted runner の `CLAUDE_CODE_AUTO_MODE_SERVER=0` を削除。
+  - 社内プロキシは本文を改変しないこと」
+  - 勉強会ネタにしない判断（12/8 却下の続報）は妥当。
+- 補足（推測）: Team なら server-managed settings で `requiredMinimumVersion` を配れる可能性がある。この key が server-managed で効くかは未確認。
+
+### D-2. `ANTHROPIC_AUTH_TOKEN` + custom `ANTHROPIC_BASE_URL` で `x-api-key` が付かない → **周知は条件付き（対象は限られる）**
+
+- v2.1.353 の原文: "Changed `x-api-key` on requests with `ANTHROPIC_AUTH_TOKEN` and a custom `ANTHROPIC_BASE_URL`: only `ANTHROPIC_API_KEY`, `apiKeyHelper` or a custom header sets it; set one if your proxy answers 401"。両者の記載と一致。
+- Team が対象か: Team メンバーが `/login`（claude.ai の OAuth）で使う通常の形では、この 2 つの環境変数を設定しないので**影響はない**と読める（推測）。影響が出るのは、社内 LLM gateway / プロキシを `ANTHROPIC_AUTH_TOKEN` で通している環境だけ。
+- → 前回からの確認事項「社内プロキシ / custom CA」と 1 つにまとめ、「該当する構成があれば」という条件つきの 1 行にする。全員向けの周知にはしない。
+
+---
+
+## 点のまとめ（critic の参考点）
+
+| 候補 | 新しさ | 実務 | 15分 | デモ | 合計 | 判定 |
+|---|---|---|---|---|---|---|
+| TypeScript 7.1 stable | 4 | 2 | 3 | 2 | 11 | 却下（中身が二次情報のみ、Web 限定） |
+| フルスクリーン表示の使いこなし | 3 | 3 | 4 | 4 | 14 | 条件付き（利用実態・`Ctrl+]` 確認、記述の訂正） |
+| `/run-skill-generator` + `/verify` | 2 | 3 | 3 | 2 | 10 | 却下（単独枠。TOP1 に 1 枚なら可） |
+| Skills over MCP「1/21 に備える」 | 5 | 3 | 3 | 2 | 13 | 条件付き。実態は Owner への周知 |
+| TOP1 `/code-review` | 4 | 4 | 3 | 5 | 16 | 12/19 経過で 16。`--stack` は想定問答 |
+| TOP3 許可確認 | 5 | 3 | 4 | 4 | 16 | 据え置き。user 優先の 1 行を足すのは可、`ctrl+x d` は想定問答 |
+
+## 訂正・指摘一覧
+
+1. practitioner「Bedrock / telemetry OFF の環境では既定が classic のことがある」→ docs では、初回起動が v2.1.239 以上なら fullscreen。
+2. practitioner「`requiredMinimumVersion` は MDM がないと配れない」→ Team には server-managed settings（Owner）がある。server-managed で効くかは未確認。
+3. フルスクリーンの `Ctrl+]` は `app:openArtifact`（Global、既定 Ctrl+]）と同じキー。リハーサルで確認する。
+4. `ctrl+x d` は changelog のみで、keybindings.md には未掲載。
+5. 「Show older messages」は 12/19 の週まとめにだけ載っている。v2.1.353 のリリースノートにも docs にもなく、版は不明。
+6. auto mode の 2/16 変更は、v2.1.283 以降の既定の開始モードなので Team 利用者全員に及ぶ。
+7. Skills over MCP の周知に「Keep disabled ボタンが見えない場合」と「1/21 以降に Plugins and skills を ON にしたら再確認」の 2 点を足す。
+
+## 照合した URL（すべて取得できた）
+
+- https://github.com/anthropics/claude-code/releases/tag/v2.1.353
+- https://claude.com/changelog/skills-from-mcp-servers-are-generally-available
+- https://claude.com/changelog/auto-mode-changes-february-16
+- https://claude.com/changelog/also-shipped-december-14-2026
+- https://code.claude.com/docs/en/fullscreen
+- https://code.claude.com/docs/en/keybindings
+- https://code.claude.com/docs/en/skills （100,000 文字まで。該当 2 節は確認済み）
+- https://github.com/microsoft/TypeScript/releases/tag/v7.1.2
+- https://registry.npmjs.org/typescript/latest
+- docs の検索 API（https://code.claude.com/docs/.well-known/search）で確認したもの:
+  - mcp#mcp-skills-default-change
+  - mcp#requirements-for-skills-from-mcp-servers
+  - settings-reference#disabledirectmcpskills
+  - managed-settings
+  - feature-availability
+  - server-managed-settings#requirements
+  - changelog#2-1-215
+  - code-review-local#choose-what-to-review
+  - permission-modes#eliminate-prompts-with-auto-mode
+  - auto-mode-classifier-billing
+
+## 取得できなかった URL
+
+- https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/ （ENOTFOUND。ネットワーク許可リストに devblogs.microsoft.com の追加が必要）
+- 試していないもの: InfoQ（二次情報のため不要）
