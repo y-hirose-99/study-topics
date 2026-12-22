@@ -1,248 +1,252 @@
-# critic レビュー（2026-12-21 JST 実行）
+# critic レビュー（2026-12-22 JST 実行）
 
-- 対象: notes/trend-scout.md、notes/practitioner.md（新規 3 件、既存候補の更新、TOP3・次点への影響、周知事項）
-- 照合元: CLAUDE.md、backlog.md、reports/2026-12-18.md、下記の一次情報（原文で取得）
+- 対象: notes/trend-scout.md（新規 1 件 = A）、notes/practitioner.md（新規 2 件 = B / C）、既出候補の更新、周知事項
+- 照合元: CLAUDE.md、backlog.md、reports/2026-12-21.md、下記の一次情報（原文で取得）
 - **結論**:
-  - 新規 3 件はどれも TOP3 に届かない。
-  - TypeScript 7.1 と `/run-skill-generator` は単独枠としては**却下**。フルスクリーンは**条件付き**（14）。
-  - Skills over MCP は「1/21 に備える」に組み替えても 13。社内 Team ではデモできず、勉強会ネタより **Owner への周知（期限 1/21）が本体**。
-  - **新しい事実 2 点**:
-    - Team でも server-managed settings（claude.ai の管理画面、Owner 権限）が使える。このため `disableDirectMcpSkills: true` は MDM がなくても配れる。
-    - auto mode は v2.1.283 以降、全プランで「既定の開始モード」になっている。そのため 2/16 の変更は Team の利用者にも及ぶ。
+  - **A / B は単独ではどちらも TOP3 に届かない。** 中身の大半は「各自が 1 回設定を見直せば済む話」で、15 分の勉強会より **今すぐの周知（Slack 1 投稿）** の方が効く。モデルの差はデモで見せられない。
+  - **最良の組み方は「C を主役にし、A/B は冒頭 3 分の導入に縮める」**（参考 4/4/4/3 = **15**、条件付き）。「5.6 に変わった日にやること 3 つ」を均等に並べる案（A+B+C）は各パートが薄く、14 止まり。
+  - **事実の誤り 3 点**（下の「訂正」）:
+    1. trend-scout の「料金が一次情報同士で食い違う」は誤り。食い違いはない。
+    2. 「全員の effort が黙って変わった」は言い過ぎ。
+    3. 「Sonnet 5.6 は thinking 常時 ON」は、Claude Code の画面上は 5.5 から既にオフにできない。
+  - 既出の更新: TOP1 は「上げるなら 3.50.4」に更新してよい。TOP2 は **2.1.352 固定のままがよい**（`--base` はデモで使っておらず docs にもない）。TOP3・VS Code は想定問答とリハーサルメモ止まり。点はどれも変わらない。
 
 ---
 
-## A. 新規候補
+## 1. 新規候補
 
-### A-1. TypeScript 7.1 stable（trend-scout 13）→ **却下**（参考 4 / 2 / 3 / 2 = 11）
+### 一次情報の照合結果（A・B・C 共通）
 
-- **既出チェック**: 過去テーマ・backlog とは被らない。ただし Web 限定のフロントエンドツール更新は、これまで同じ理由で却下してきた（Vite v8.4.0、Next.js v16.5.0 ほか）。採るなら、その判断と矛盾しない理由が要る。
-- **根拠チェック（一次情報）**:
-  - github.com/microsoft/TypeScript/releases/tag/v7.1.2: 「17 Dec 21:13」に公開、Latest。本文は "Downloads are available on npm." だけで、機能の記載はない（原文確認）。
-  - registry.npmjs.org/typescript/latest: version は 7.1.2（確認済み）。
-  - devblogs.microsoft.com の告知記事は今回も ENOTFOUND で読めなかった。
-  - つまり「7.1 に何が入ったか」という**ネタの中身が、一次情報で 1 行も確認できていない**。一次情報で言えるのは「7.1.2 が出た」ことだけ。
-  - 性能の数値（NestJS で 4.95 秒 → 2.76 秒）は、beta 時点の InfoQ の記事（二次情報）しか根拠がない。デモで「速くなった」と言う根拠にならない。
+| 主張 | 原文 | 判定 |
+|---|---|---|
+| Team の既定モデルは Opus 5.6 | model-config の表: "Pro, Max, Ultra, Team, and Anthropic API \| Opus 5.6"。Enterprise は "Opus 5.5. To select Opus 5.6, your organization must allow it"。v2.1.354: "now the default Opus model on most plans and providers"。GA 記事は "paid plans" とだけ書き、Team を名指ししていない | **一致**（根拠は docs の表。両者の書き方は正しい） |
+| 保存済みの 5.5 の選択は 5.6 に移る。settings のモデル ID はそのまま | v2.1.354: "Changed Opus 5.5 and Sonnet 5.5 picks saved to your account to move to 5.6 (on Enterprise, once an admin allows it); model IDs in settings stay. To go back, use `/model claude-opus-5-5`" | **一致** |
+| effort / auto-compact は引き継がれない | v2.1.354: "Changed effort to start at medium on Opus 5.6 and Sonnet 5.6: a level or auto-compact window you saved for Opus 5.5 or Sonnet 5.5 doesn't carry over. Set it again with `/effort` or `/autocompact`"。docs: effort も auto-compact も `modelSettings` にモデル単位で保存される | **一致。ただし影響範囲は狭い**（下の訂正 2） |
+| `Shift+Up/Down` | docs: subscription / API キーは "v2.1.311 or later in a session that fetches feature flags"（`Ctrl+X` は v2.1.323〜）、Cloud providers が "v2.1.354 or later"、gateway は不可。v2.1.354 の行も "(on clouds, newest models only)" | trend-scout の「新しいのはクラウド向けだけ」が正しい。**B がタイトルに入れているのは不適切** |
+| Sonnet 5.6 thinking 常時 ON の breaking | v2.1.354: "Changed (breaking) `sonnet`: Sonnet 5.6 gives an error if `CLAUDE_CODE_EXTRA_BODY` sets thinking to `disabled` or `between_tools`; drop that setting, or pin Sonnet 5.5, which accepts `between_tools`"。claude-sonnet-5-6-thinking-always-on（12/21）は API 向けのタグで、`between_tools` は 400、Claude Code への言及なし。model-config: "You can't turn thinking off on Opus 5.5 and later, Sonnet 5.5 and later…" | **一致。ただし Claude Code の対話利用には影響なし**（訂正 3） |
+| 料金表記の食い違い | v2.1.354: Opus 5.6 "$4/$20 per Mtok"、Sonnet 5.6 "$2/$10"。GA 記事: "at the same input and output token prices as the 5.5 models"。**platform.claude.com の pricing: Opus 5.5 も $4/$20、Sonnet 5.5 も $2/$10** | **食い違いはない**（訂正 1） |
+| Opus 5.6 の data retention | claude-opus-5-6-data-retention（12/21）: "requires data retention by default"、API では ZDR で対象外の組織に "return an error until you turn retention on"。Team / Claude Code への言及なし。v2.1.354: "Changed the default Opus to one that requires data retention, unless your organization is confirmed for zero data retention with it; to stay on Opus 5.5, set `ANTHROPIC_DEFAULT_OPUS_MODEL`" | 一致。社内 Team は ZDR 契約でなければ影響しないと読める（**推測**） |
+| fast mode | v2.1.354: "new sessions with fast mode on … stay on Opus 5.5 where Opus 5.6 can't run fast" | 一致 |
+| `/doctor prompt-audit` の範囲 | memory.md: 既定の対象は "CLAUDE.md, CLAUDE.local.md, and AGENTS.md files, plus the rules, skills, commands, subagents, and output styles under `.claude/` and `~/.claude/`"、承認するまでファイルは変わらない、`/claude-api` skill を切ると使えない、v2.1.283 以上。v2.1.354: "Improved `/doctor prompt-audit` to check saved memories and find writing-style rules, such as "sacrifice grammar"…" | 一致。ただし **「保存済み memory も点検」は changelog にだけあり、docs の対象一覧は未更新** |
+| `MEMORY.md` の 200 行 / 25KB | memory.md: "the first 200 lines or 25KB of `MEMORY.md`, whichever comes first, load at session start"。上限を超えた書き込みには、以前から Claude 向けのエラーが返っていた。v2.1.354 で追加されたのは "a start-up warning and a `/status` line" だけ | **上限は既存。新しいのは人間向けの警告だけ**（新しさを盛らない） |
+
+### 訂正
+
+1. **料金の食い違いはない**（trend-scout の誤り）。5.5 も同じ $4/$20・$2/$10 なので、リリースノートと GA 記事は矛盾しない。注意点から削除する。「スライドに載せない」は結果として変わらないが、理由が誤っている。
+2. **「全員の effort が黙って変わった」は言い過ぎ**（trend-scout の「なぜ今」）。docs では Opus 5.5 / Sonnet 5.5 の既定も `medium`。effort を一度も保存していない人は medium → medium で変化がない。変わるのは「5.5 で high などを保存していた人」と「auto-compact を 1M にしていた人（400K 打診で Keep を選んだ人を含む）」だけ。後者は 5.6 では保存値がないので `auto`（約 400K で compact）になる。後者の方が気付きにくい実害なので、言うならこちらを先に言う。
+3. **「Sonnet 5.6 は thinking 常時 ON」を「勝手に変わったこと」に入れない。** Claude Code の画面上は 5.5 から既にオフにできない（docs）。影響があるのは `CLAUDE_CODE_EXTRA_BODY` で thinking を `disabled` / `between_tools` にしている CI・スクリプトと、API を直接使う人だけ。
+4. **B の `Shift+Up/Down` は新機能ではない**（subscription は v2.1.311〜）。タイトルから外す。
+5. `/doctor prompt-audit` が memory を点検する件は docs 未掲載。スライドでは「2.1.354 の changelog による」と出典を書く。
+
+### 既出チェック（A・B・C 共通）
+
+- **過去テーマ「Copilot → Claude 乗り換え比較」とは実質的には被らない**（ツール比較ではない）。ただし A の構成 2「同じ小タスクを 5.5 と 5.6 で比べる」は、モデル比較という同じ系統に寄る。結果もぶれるので外すべき。
+- backlog のフィードバック欄は空。「AI ツール比較系はもう飽和気味」はコメントの記入例で、実際のフィードバックではない。とはいえ、比較デモを避ける方向は変わらない。
+- **C は TOP2 と TOP3 の両方に一部重なる。**
+  - TOP2 構成 3「チームのルールの書き方（CLAUDE.md）」と重なる。
+  - TOP3「強制したいものは hook / deny」とも重なる。
+  - 同じ回に並べるなら、C の構成 3 にある「CLAUDE.md は強制ではない」は 1 行に削る。
+- 過去テーマ「Claude × Flutter 実践」で CLAUDE.md の書き方に触れた可能性がある（**推測**。発表資料は未確認）。C は Flutter 以外のリポジトリでデモする（practitioner の注意どおり）。
+
+### A. trend-scout「Claude Code が Opus 5.6 / Sonnet 5.6 に切り替わった（v2.1.354）」→ **却下（単独枠として）**（参考 5 / 3 / 3 / 2 = 13）
+
+- **根拠チェック**: 一次情報は揃っている（上の表）。ただし訂正 1〜3 の誤り・言い過ぎを含む。
 - **時間チェック**:
-  - 「TS 7 系（Go 製のネイティブ版）とは何か」「7.0 と 5.x のどちらから来るかの分岐」の説明だけで、モバイル（Flutter）中心の参加者には前提説明が重くなる。15 分 4 は甘いので 3 とした。
-  - 中身が未確認のまま構成 3（確認点 3 つ）を組むと、推測でスライドを書くことになる。
-- **対象チェック**: Web 担当だけが対象。社内の Web が TS 7.0 以上かも不明（実務 2）。
-- **デモ**: `time tsc` の比較は 30 分で準備できる。ただし中小規模のリポジトリでは差が見えにくい（trend-scout 自身の推測）。デモ映えは 2。
-- **却下理由（具体的に）**:
-  1. 機能の中身が二次情報だけ。
-  2. Web 限定で、社内の TS 7 利用も未確認。
-  3. デモの見せ場が速度差だけで、その数値も二次情報。
-- **出し直し条件**: devblogs が読めて、かつ社内の Web が TS 7.0 以上と確認できたら、「7.0 → 7.1 に上げるときの確認点」として 14 程度（推測）。
+  - 説明すべき条件分岐が多い。プラン（Enterprise は別）、プロバイダ（Bedrock / Vertex / Foundry / gateway の行が多数）、fast mode、`CLAUDE_CODE_EXTRA_BODY`、`model: opus` の skill（直ったのは Bedrock / Vertex / Foundry と `availableModels` の制限下のみ）。
+  - 社内向けに絞ると中身が 3 分で尽き、絞らないと 15 分を超える。15 分 3。
+- **対象チェック**:
+  - 既定モデルの切り替わりは全員に関係するが、**何もしなくていい人が大半**。
+  - 手を動かす必要があるのは、effort / auto-compact を保存していた人と、`CLAUDE_CODE_EXTRA_BODY` を設定した CI の担当だけ。実務 3。
+- **デモ**: 構成 2 の 5.5 / 5.6 比較は結果がぶれて、何も示せない。`/status`・`/model`・`/effort` は設定画面を見せるだけ。デモ映え 2。
+- **却下理由**:
+  1. 中身が「設定の見直し 1 回」で 15 分の勉強会にならない。
+  2. モデル差はデモで見せられない。
+  3. 料金の誤りを含む。
+  4. 発表が年明けなら「変わった日にやること」は時期を逃す。
+- **扱い**:
+  - B・C との統合案（下の「組み方」）の導入部に吸収する。
+  - 時期に効く部分は今すぐ周知に回す（下の 3. 周知事項の 1）。
 
-### A-2. Claude Code フルスクリーン表示の使いこなし（practitioner 15）→ **条件付き**（参考 3 / 3 / 4 / 4 = 14）
+### B. practitioner「既定モデルが Opus 5.6 に変わった日にやること」→ **条件付き（単独なら 14、推奨は統合案に吸収）**（参考 5 / 3 / 4 / 2 = 14）
 
-- **既出チェック**: 過去テーマ・backlog とは被らない。
-- **根拠チェック（一次情報、原文で確認）**:
-  - claude.com/changelog/also-shipped-december-14-2026（ページの日付は Dec 19, 2026）: "In Claude Code's fullscreen mode, press `Shift+Left` at an empty prompt to get a cursor you can select text from"、`Ctrl+]` でリンクを開く。ここに版の記載はない。
-  - keybindings.md:
-    - `selection:extendLeft` = Shift+Left。"The cursor requires v2.1.348 or later"
-    - `selection:openLink` = Ctrl+]。"Requires v2.1.348 or later"
-    - practitioner の記載と一致する。
-  - v2.1.353 のリリースノート（12/18 20:34）: サムネイル（Ghostty / kitty、third-party provider を除く）、リンクのツールチップ、ハンドポインタ（Ghostty / kitty / foot）、ダイアログ表示中に背景を暗くする変更が入った。一致する。
-  - fullscreen.md: `Ctrl+o` → `/`・`n`/`N`、`[`（ネイティブのスクロールバックへ書き出し）、`v`（`$VISUAL`/`$EDITOR` で開く）、`/focus`、`CLAUDE_CODE_DISABLE_MOUSE(_CLICKS)`、`/tui default`、`tmux -CC` 非対応、iTerm2 の mouse reporting が要る点、VS Code 統合ターミナルではリンクを端末側のハンドラに任せる点。いずれも一致する。research preview であることも一致。
-- **事実誤り・注意**:
-  1. **「Bedrock / telemetry OFF の環境では既定が classic のことがある」は不正確。** docs の判定表では、feature flag を取得しない環境でも「このマシンで最初に起動した版が v2.1.239 以上」なら Fullscreen になる。classic になるのは、それより古い初回起動で、かつ起動時ダイアログが出なくなった場合など。
-  2. **前提が崩れるおそれがある。** feature flag を取得する環境でも、既定で fullscreen になるのは「2026-05-06 以降に使い始めた人」だけ。それより前から使っている人は、ダイアログで切り替えていなければ classic のままのはず。社内の古参ユーザーは classic が多い可能性がある（推測）。「みんな不便を感じている」は確認が要る。
-  3. **`Ctrl+]` の衝突に注意。** keybindings.md では、Global コンテキストの `app:openArtifact` も既定が Ctrl+]（"Reopen the session's most recent artifact"）。Scroll コンテキストのカーソル表示中は `selection:openLink` が優先されると読めるが、docs に優先順位の明記はない。セッションに artifact があるとどうなるかをリハーサルで確かめる（推測）。
-  4. 「新しい」と言えるのは、12/15〜12/18 のキーボードカーソル・サムネイル・ツールチップだけ。検索・`[`・`v`・`/focus` は以前からある機能なので、「新機能」と紹介しない。
-- **時間チェック**: 要点 3 つ（探す / 選ぶ・開く / 合わない人の逃げ道）に収まる。ただし端末ごとの注意（tmux、iTerm2、VS Code、Windows Terminal）を入れると膨らむので、15 分 5 ではなく 4。
-- **対象チェック**: CLI のフルスクリーン利用者だけが対象。VS Code の chat panel 利用者には関係しない。社内の利用比率は未確認なので実務 3。
+- **根拠チェック**: practitioner の記述はほぼ正確。誤りは訂正 4（`Shift+Up/Down` を新機能扱い）だけ。「Team は Owner 操作なしで 5.6」も docs の表と v2.1.354 の Enterprise 行から正しく読めている。
+- **時間チェック**: 要点 3 つ（確認・再設定・戻し方）に収まる。ただしデモ 7 分の中身は `/effort` スライダーと `/autocompact` の操作で、実質 2〜3 分。水増しになる。
+- **対象チェック**: A と同じ（実務 3）。
+- **デモ**: 設定画面を見せるだけ。デモ映え 2（practitioner の自己評価 3 は甘い）。
+- **条件（単独で出すなら）**:
+  1. タイトルから `Shift+Up/Down` を外す。
+  2. 訂正 2 を反映し、「保存していた人だけ」「auto-compact の 400K 戻り」を主にする。
+  3. 5〜10 分の LT に縮める。
+  - それでも、周知 1 投稿で代替できる内容である点は変わらない。
+
+### C. practitioner「モデルが変わったら指示ファイルを棚卸し: `/doctor prompt-audit` と `MEMORY.md` 上限」→ **条件付き**（参考 3 / 4 / 4 / 3 = 14）
+
+- **根拠チェック**: memory.md と v2.1.354 で確認済み（上の表）。`/context all`、`/memory`、`autoMemoryEnabled: false`（プロジェクト単位）、`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`、「CLAUDE.md は強制ではない → hook」もすべて docs と一致する。
+- **新しさ 3**:
+  - `/doctor prompt-audit` 本体は v2.1.283 からある（追加日は未確認）。`MEMORY.md` の上限も既存。
+  - 直近の変化は、memory の点検（docs 未掲載）と起動時警告の 2 行だけ。
+  - practitioner の 4 は甘い。ただし「モデルが変わった直後」というきっかけは本物。docs 自身が "instructions written for older models" を点検対象に挙げている。
+- **実務 4**: CLAUDE.md / rules / skills を書いている人全員が対象。モバイル / Web / インフラを問わない。
+- **15 分 4**: 要点 3 つ（何が読まれているか / audit / 置き場所の使い分け）に収まる。
+- **デモ 3**:
+  - 仕込んだ矛盾を audit が指摘するデモは成立しそう（**推測**）。
+  - ただし所要時間とトークン消費が不明。出力は毎回変わる。自分の auto memory を映すと個人情報が出る。
+  - `MEMORY.md` の上限超えの実演は、Claude が管理する index を手で 200 行超にする必要があり、勧めない（スクショで十分）。
 - **条件**:
-  1. 社内の CLI 利用者が `/tui` で fullscreen になっているかを数人で確認する。classic が多いなら、軸を「fullscreen に切り替えると何が変わるか」に変える。
-  2. 社内で多い端末と VS Code 統合ターミナルで、`Shift+Left` と `Ctrl+]` が届くか、`app:openArtifact` と衝突しないかをリハーサルで確かめる。
-  3. サムネイルは触れない（Ghostty / kitty 限定のため）。
-  4. 上の事実誤り 1 を直す。
-  - 条件を満たしても 14〜15。TOP3 の下に置く 5〜10 分の LT 向き。
+  1. リハーサルで `/doctor prompt-audit CLAUDE.md`（対象を絞る形）の所要時間を測る。5 分を超えるなら事前に実行した結果を見せる。
+  2. 練習用アカウント・練習用リポジトリ（Flutter 以外）で行う。
+  3. 「memory も点検」は「2.1.354 の changelog による」と書き、docs の対象一覧と混ぜない。
+  4. `/claude-api` skill を `skillOverrides` / `disableBundledSkills` で切っていないか、社内の managed 設定を確認する。
+  5. TOP2・TOP3 と同じ回なら、構成 3 の「CLAUDE.md は強制ではない」は 1 行にする。
 
-### A-3. `/run-skill-generator` + `/verify`（practitioner 12）→ **却下（単独枠として）**（参考 2 / 3 / 3 / 2 = 10）
+### 組み方の比較（最良案）
 
-- **既出チェック**:
-  - TOP1「PR を出す前のセルフレビュー」と目的が重なる（PR 前の確認）。practitioner 自身も「TOP1 構成 3 に 1 枚」案を出している。
-  - Flutter を主役にすると過去テーマ（Claude × Flutter 実践）と被る。それを避けて Web / API に寄せると、対象者が狭まる。
-- **根拠チェック（一次情報、原文で確認）**:
-  - skills.md「Run and verify your app」: 3 つの skill の役割、記録先 `.claude/skills/run-<name>/`、`/verify` が自分で手順を書き残す先 `.claude/skills/verify/SKILL.md`（repo ルート、monorepo では変更したパッケージのディレクトリ）、ルートに置いた記録が同梱の `/verify` を置き換える点、「手順を誤ったときだけ編集」する点。すべて一致。
-  - 推測で起動できる種類の原文は "CLI, server, TUI, browser-driven"。DB / env / graphical session / multi-step build は不安定と書かれている。一致。
-  - skills.md「Run your checks before each commit」: v2.1.286 以上。対象は enterprise / personal / project に置いた skill（同梱・plugin・claude.ai 由来は対象外）。`disable-model-invocation: true` だと対象外。`includeGitInstructions` を OFF にすると消える。一致。
-  - changelog 2.1.215（July 19, 2026）: "Claude no longer runs the `/verify` and `/code-review` skills on its own" 一致。
-  - v2.1.353: "Fixed `/run-skill-generator` missing an app's existing run skill when started from the root of a monorepo (#81842)" 一致。
-  - docs には 3 つの skill の追加時期の記載がない。
-- **却下理由（具体的に）**:
-  1. **新しさ 2 は甘い寄り。** 中核は遅くとも 2026-07 からある機能で、今回の新情報は monorepo の不具合修正 1 行だけ（直近 1 か月の話題ではない）。
-  2. **デモが成立しにくい。** 練習用に `.env` と DB が要る API を自作し、`/run-skill-generator` が「クリーンな環境から起動」するのを待つ必要がある。所要時間は不明で、Docker 前提なら会場のネットワークにも左右される。15 分の中の 8 分では収まらない可能性が高い（デモ 2）。
-  3. **TOP1 との重複。** 「PR 前に `/verify` → `/code-review`」は TOP1 の文脈そのもの。
-- **出し直し条件**: 単独枠にしない。TOP1 の構成 3 に「`/verify` は 2.1.215 から自分で打つ。repo ルートに記録された `verify` skill はコミット前の確認に使われ得る（条件付き）」の 1 枚を足すかどうかは、リードの判断。backlog に保留で残すなら 10。
+| 案 | 中身 | 参考点 | 判定 |
+|---|---|---|---|
+| A 単独 | 5.6 で何が変わったか | 5/3/3/2 = 13 | 却下 |
+| A+B 統合 | 5.6 に変わったら設定を見直す | 5/3/4/2 = 14 | 条件付き。ただし周知で足りる |
+| A+B+C 均等（「やること 3 つ」） | effort 再設定 / 5.5 に戻す / 指示ファイル棚卸し | 5/4/3/3 = 15 | 3 パートとも薄い。デモが 2 種類になり 7 分に収まらない。15 分 3 |
+| **C 主役 + A/B は導入 3 分（推奨）** | 「モデルが変わったら指示ファイルを見直す」。冒頭 3 分で「5.6 で変わった設定は 2 つだけ（保存していた effort、auto-compact の 400K 戻り）と戻し方 1 行」、残りを `/context all` → `/doctor prompt-audit` のデモと置き場所の使い分けに | **4 / 4 / 4 / 3 = 15** | **条件付き**（C の条件 1〜5 + 訂正 1〜4 を反映） |
+
+- 推奨案の新しさは、5.6 という直近 1 か月の話題をきっかけにしているので 4 とした（C 単独の 3 から +1）。実務は C の対象の広さで 4。
+- それでも TOP3（16〜17）には届かない。TOP3（許可確認）が 12/25 に 15 へ下がった後の、次点の 15 点群に並ぶ位置。
+- **時期のずれ**: 「5.6 に変わったらやること」は今週の方が価値が高い。発表が年明けになるなら、A/B 部分は先に周知で済ませる。勉強会では「済ませましたか？」の 1 枚に縮めるのが妥当。
 
 ---
 
-## B. 既存候補の更新: Skills over MCP（保留 14）→「1/21 に備える」案は**条件付き（実態は周知）**（参考 5 / 3 / 3 / 2 = 13）
+## 2. 既出候補の更新（原文照合）
 
-### 一次情報の照合
+### TOP1 Flutter 3.50 移行（17）→ **採用可:「3.50.2 以上、上げるなら 3.50.4」への更新は妥当**（参考 5 / 4 / 4 / 4 = 17、不変）
 
-- **claude.com/changelog/skills-from-mcp-servers-are-generally-available（Dec 18, 2026）**:
-  - Pro / Max / Ultra は ON（"no switch to set"）。
-  - Team / Enterprise は OFF から始まり、2027-01-21 に "eligible Team and Enterprise members" で既定 ON。
-  - 止めるには "changing two settings" とあるが、**設定の名前はこのページにない**（docs へのリンクだけ）。`disableDirectMcpSkills` の語はこのページにはなく、docs 側の記述。
-- **v2.1.353**: "Skills from MCP servers are now generally available"（確認済み）。
-- **docs mcp#mcp-skills-default-change（原文）**:
-  - "On January 21, 2027, MCP skills turn on by default for Team and Enterprise members who sign in with `/login`."
-  - HIPAA / ZDR / CMEK の組織は OFF のまま。
-  - 止める方法は 2 つ:
-    - (1) Owner が Organization settings > Connectors の Skills over MCP で **Keep disabled** を選ぶ。
-    - (2) "set `disableDirectMcpSkills` to `true` in a managed settings source you already use"。
-    - (2) を未設定のままにすると、v2.1.347 以上の terminal / VS Code / ローカル Desktop で、他のサーバーの skills が ON になる。
-  - trend-scout・practitioner の記載と一致する。
-  - **追加の注意点（両者とも書いていない）**:
-    - "If the Owner doesn't see the **Keep disabled** button, connector skills don't change on January 21."
-    - "If you turn on the **Plugins and skills** setting after January 21, the **Skills over MCP** setting can turn on too, so confirm that it's still off."
-- **settings-reference#disabledirectmcpskills**: Scope は Managed のみ。"Anthropic doesn't scan these skills."
-- **feature-availability**:
-  - Server-managed settings は **Team で ✓**。
-  - server-managed-settings#requirements: "Claude for Teams or Claude for Enterprise plan" と "The Owner or Primary Owner role"。
-  - → **(2) は MDM がなくても、Owner が claude.ai の管理画面（server-managed settings）から配れる**。
-  - practitioner は見送り欄で「`requiredMinimumVersion` は managed settings 専用なので MDM がないと配れない」と書いている。これは server-managed settings を見落としている（訂正候補）。
-- **docs mcp#requirements-for-skills-from-mcp-servers**: "They're also on with a long-lived token from a Pro, Max, Ultra, Team, or Enterprise plan." Team でも long-lived token でサインインすれば、今の時点で MCP skills が ON になる（claude.ai コネクタは読まれない）。
+- releases_linux.json: 3.50.4 は stable、dart_sdk_version "3.14.4"、release_date "2026-12-21T22:22:01Z"（**JST では 12/22 07:22**）。3.50.3 は "2026-12-10T23:52:27Z"、Dart 3.14.3。一致する。
+- CHANGELOG の 3.50.4 節: #194406（HCPP + Impeller Vulkan で GPU メモリが毎フレーム増える）、#197031（対話式の `flutter pub` が止まる）、#198472（`dwds` / `dds` / `devtools_shared` / `sse` が `Host` / `Origin` / `Sec-Fetch-Site` を検証しない）、#198772（Dart 3.14.4）。**gen-l10n / material_ui の記載はない**（3.50.2 節の #191072 のみ）。一致する。
+- #198472 は **issue ではなく PR**（"[flutter_tools] Roll `dwds`, `dds`, `devtools_shared`, and `sse`"、12/12 に master へマージ）。
+  - 「403 Forbidden」「`originCheck` / `allowedOrigins`」「`--disable-service-origin-check`（where supported）」は、CHANGELOG ではなく stable への cherry-pick **#198901 の説明文**にある。同じ文で "standard local workflows and `chrome-extension://` DWDS clients keep working" とも書いている。
+  - CVE・アドバイザリ・深刻度の記載はない。trend-scout の記述と一致する。
+  - #198901 は `unified_analytics` 8.0.18 → 8.4.0 も含む。
+- **デモへの影響**: ローカル（ループバック）でのデバッグは対象外と読めるので、デモの「直った版」を 3.50.4 にしてよい。ただし 3.50.4 で ja が直るかはリハーサルで確認する。だめなら 3.50.3 → 3.50.2 → 3.50.1 + 回避策 (1) の順で戻す。
+- スライドの「3.50.4 で何が直ったか」は 1 行まで。#198472 は周知側に回す（下の 3. 周知事項の 4）。
 
-### 判定
+### TOP2 `/code-review`（16）→ **固定版は 2.1.352 のままを推奨。`--base` は使わない**（参考 4 / 4 / 3 / 5 = 16、不変）
 
-- **新しさ 5**: 12/18 に GA、1/21 に既定 ON という日付つきの変化。
-- **実務 3**:
-  - 影響は「Claude Code に MCP サーバーを足している人」に限られる。その人数は社内で未確認。
-  - しかも止めるかどうかを決めるのは Owner で、参加者の大半は行動しようがない。
-- **15 分 3**:
-  - MCP、skills、`<server>:<skill>`、Connectors と managed settings の 2 系統、`Skill(mcp__*)` ルールを全部説明する必要がある。
-  - TOP3 の構成 3（MCP の deny 書式）と重なる。
-  - さらに TOP3 には「MCP skill の防御としては紹介しない」という既存の注意があり、混ぜると矛盾する。
-- **デモ 2（社内 Team では事実上できない）**:
-  - 今の時点で Team の `/login` では OFF。ON にするには、Owner が Connectors のスイッチか server-managed の `disableDirectMcpSkills: false` を変える必要がある。どちらも**組織全体に効く**ので、デモのために変えるべきではない。
-  - long-lived token なら ON になる（docs）。ただし組織の既定を迂回する使い方なので、Owner の了承なしに勧めない。
-  - 1/21 以降なら（止めていなければ）デモできる。ただしそのときには「備える」という軸が過去形になる。
-- **条件**:
-  - 勉強会ネタとしては 13 で保留のまま。
-  - **周知は今すぐ（Owner へ、1/21 期限）**: 「Keep disabled と、server-managed settings の `disableDirectMcpSkills: true` の両方」。あわせて「Keep disabled ボタンが見えなければ、コネクタ側は変わらない」「1/21 以降に Plugins and skills を ON にしたら、再確認する」も伝える。
-  - 発表が 1/21 以降で、社内で ON のままになった場合は、「`/skills` で何が増えたか見る → `Skill(mcp__<server>__*)` を ask/deny」で 14〜15 程度（推測）。
-  - 未照合: trend-scout の「非対応面（`claude -p`、Actions、SDK など）」「モデル要件」、practitioner の `/skill-doctor`（v2.1.252〜）。
+- v2.1.354 の原文: "Fixed `/code-review --base <branch>` often reviewing that branch instead of your own changes (regression in 2.1.349)"。一致する。2.1.352 はこの回帰の範囲内。
+- **案 A への影響は実質ない。**
+  - デモ構成（`/code-review high` → `--fix`、必要なら `--include-nits --include-pre-existing`）は `--base` を使っていない。
+  - docs の code-review-local（Choose what to review）にも `--base` は**載っていない**。比較対象を変える方法として docs にあるのは `/code-review main...my-feature` のような位置引数（`ultra` だけは `/code-review ultra develop`）。
+  - リハーサルメモに「比較対象を変えるときは `--base` ではなく `main...<branch>`」を 1 行足せば足りる。
+- **2.1.354 に上げない方がよい理由**:
+  1. 2.1.354 では既定モデルが Opus 5.6 に変わる。2.1.348 の「Opus 5.5 / Fable で max 未満は小さな指摘を隠す」が Opus 5.6 にも適用されるかは記載がない。指摘の出方が変わり得るので、リハーサルを全部やり直すことになる。
+  2. 2.1.352 + Opus 5.5 は、docs の "Use Claude Code v2.1.354 or later with Opus 5.6" の範囲外。逆に言えば、2.1.352 では `opus` が 5.5 のままで再現性が保てる。
+  - effort の保存値が引き継がれない件は、デモが `/code-review high` で effort を明示しているので影響しない（既存方針が効く）。
+- **リハーサルメモ（推測を含む）**:
+  - アカウントに保存した 5.5 の選択は 5.6 に移る（v2.1.354）。2.1.352 のクライアントがアカウント側の 5.6 指定をどう扱うかは未記載。デモ前に `/status` でモデルが Opus 5.5 であることを確かめ、違えば `/model claude-opus-5-5`。
+  - 2.1.354 で「同じセッションを 2 つの窓で開くと `/loop` が二重実行」が修正された。2.1.352 ではセッションを 2 窓で開かない。
+- スライドに足すなら「デモは Opus 5.5。手元の 5.6 では指摘の出方が違い得る」の 1 行（**推測**として）。
+- 発表日が 1/21 以降になり、参加者の大半が 5.6 になっている場合は、2.1.354 以上で再リハーサルするか改めて決める。
 
----
+### TOP3 許可確認（16、12/25 以降 15）→ **すべて想定問答 + リハーサルメモ。スライドは増やさない**（点は不変）
 
-## C. TOP3 / 次点への影響（v2.1.353 と 12/19 の週まとめを原文で照合）
-
-### TOP1 `/code-review`（17 → **16**、新しさの期限 12/19 を過ぎたため。backlog の記載どおり）
-
-- `--stack`: 12/19 の週まとめに原文 "you can now run `/code-review --stack` to review a branch and the branches it's stacked on in one run"、"with `--comment`, each finding goes to its own branch's pull request"。版の記載はない。
-  - docs の code-review-local（Choose what to review 節）には `--stack` がない。あるのは "Branch stacked with Graphite or git-town: Claude Code v2.1.347 or later compares against the parent branch"。
-  - → 公式に告知はされたが docs には未掲載。**想定問答のまま**が妥当。
-  - practitioner の引用 "each finding goes to its branch's pull request" は、原文では "its own branch's" で、1 語抜けている（意味は同じ）。
-- v2.1.353 の "[Code Review] Changed Code Review to stop looking for errors your compiler or type checker would catch" は確認済み。同じ [Code Review] タグには cost CSV の "Pull request" 選択肢の行もあるので、**マネージド Code Review（管理画面側）の行**と読むのが妥当。
-  - ローカル `/code-review` に及ぶとは書かれていない。スライドに載せない。想定問答で聞かれたら「マネージド版の変更」とだけ答える。
-- v2.1.353 "Changed the folder trust dialog at launch to show only the folder or repository being trusted, one warning and a docs link" は確認済み。案 A（2.1.352 固定）ならデモに影響はない。2.1.353 以上でスクショを使うなら撮り直す。
-- v2.1.353 "Changed native installs, from January 6, 2027, to stay on their version when a release channel moves back to a release before 2.1.353; `claude install <version>` still installs it" は確認済み。2.1.352 固定には `claude install 2.1.352` で引き続き対応できる。
-- 点: 16（案 A のリハーサルが通れば 17）。
-
-### TOP3 許可確認（16、12/25 以降は 15）
-
-- 原文で確認できた行:
-  - "Changed `disableAllHooks`, `disableSkillShellExecution` and `"skipWebFetchPreflight": false` in user settings to win over a project's `.claude/settings.json`, but not over `settings.local.json`"
-    - → 構成 3「`disableSkillShellExecution` との使い分け」に 1 行で足すのは妥当。言うなら「2.1.353 から」と版を明記する。2.1.352 以前は project 側が勝つと読める（推測）。
-  - "Added `ctrl+x d` to deny a blocked site or command and go on to the next prompt"
-    - 確認済み。ただし **keybindings.md の PermissionPrompt コンテキストの一覧には、まだ `ctrl+x d` がない**（載っているのは r / ctrl+r / y / o のみ）。changelog にしかない機能なので想定問答だけにする。
-  - "Changed auto mode to show Claude the block rules from your settings (`permissions.deny`, `autoMode.soft_deny`, `autoMode.hard_deny`), on every provider" → 想定問答。
-  - "Fixed `find` commands ... using both `-prune` and `-delete` ... such commands are now refused" → 想定問答。
-- 未照合: trend-scout の「相対パスの `rm -rf build` で実行フォルダを表示」と `mcp_tool` hooks の `onFailure`、practitioner の「auto mode の確認画面に理由が出る修正」。今回の取得範囲には出てこなかった。
+- `sandbox.filesystem.ask`: v2.1.354 の原文 "Added `sandbox.filesystem.ask`: paths that sandboxed commands can't open until you allow them on a prompt"。
+  - **settings-reference の `sandbox.filesystem` は今も "`allowWrite`, `denyWrite`, `denyRead`, and `allowRead` arrays" だけで、`ask` が載っていない**（docs 検索でも出ない）。sandboxing の概要ページにもない。
+  - practitioner の「構成 1 の sandbox の 1 枚に 1 行」は**採らない**。docs 未掲載のものはスライドに載せないという、これまでの方針（`ctrl+x d` ほか）に合わせて想定問答にする。
+- `/permissions` の不具合: 原文 "Fixed `/permissions` sometimes showing none of a project's saved rules in an open session"。
+  - デモで project 設定に保存したルールを `/permissions` で見せるなら、2.1.354 以上でリハーサルする。
+  - user 設定だけで見せるなら、2.1.348 以上のままでよい（**推測**）。
+- MCP の警告: 原文 "Fixed a missing warning for MCP deny and ask rules with a `C:/` path and no parameter name, and Claude not being told when a rule it saves, such as a `Write(path)` deny rule, won't work"。Windows パスの話なので想定問答。
+- managed `PostToolUse` の変更は本枠の外。
 - 新しさの期限（12/25）は延長しない。
 
-### 次点 VS Code ターミナル読み取り（16）
+### 次点 VS Code（16）→ **デモは 2.1.354 以上を推奨（推測）。`systemNotifications` は 1 行まで**（点は不変）
 
-- 原文: "[VSCode] Changed Claude's tools for listing your open tabs and reading recent terminal commands to also work with telemetry off, and the first one also on Bedrock, Vertex and Foundry"
-  - → backlog の制約「telemetry OFF / Bedrock では使えない」のうち、**telemetry OFF は両方のツールで解消**した。Bedrock / Vertex / Foundry で使えるようになったのは**タブ一覧だけ**で、ターミナル読み取りは対象外のまま。trend-scout の読みは正しい。
-  - 社内が telemetry OFF なら、実務 4 の余地が少し広がる。ただし chat panel の利用率は未確認のままで、点は据え置く。
-- 「Show older messages」: 12/19 の週まとめに原文 "you can now bring back earlier messages with Show older messages" がある（compact したセッションや長いセッションで以前のメッセージを戻せる）。
-  - **v2.1.353 のリリースノートには該当行がない**。docs でも見つからず、版は不明。スライドに載せるなら「公式告知あり、版は未確認」の 1 行にとどめる。
+- 原文:
+  - "[VSCode] Added optional system notifications to the new look … (turn on `claudeCode.systemNotifications`)"
+  - "[VSCode] Fixed number keys not answering permission prompts from the message box: type the number, then press Enter to confirm (#117825, #118211)"
+  - どちらも一致する。
+- `claudeCode.systemNotifications` は **docs 検索で見つからない**（changelog のみ）。紹介するなら 1 行で、デモはしない。
+- 本枠のデモに効くのは、practitioner が拾っていない次の行: "[VSCode] Fixed a case where saving a terminal diff to accept it lost Claude's edit or unsaved text you had typed in the file"。Fix with Claude / 提案 diff を保存で受け入れる流れに当たる。数字キーの修正と合わせて、デモは 2.1.354 以上を推奨（**推測**）。
 
----
+### Remote Control（保留 12）→ **点は不変。周知は条件付き**
 
-## D. 周知事項
+- 原文: "Remote Control: Fixed a failed start deleting a returning session's worktree and unpushed commits. Folders from a `WorktreeCreate` hook stay too; if that hook then fails, back up and remove the folder"。一致する。ほかに修正が 6 件（モバイルでファイルが開けない、スリープ明けの終了、`ALL_PROXY` ほか）。
+- **周知の要否**:
+  - データが消える不具合なので、使っている人には知らせる価値がある。
+  - ただし Team では Remote Control は既定 OFF で、Owner のトグルが要る（backlog）。社内で有効でなければ対象者はいない。
+  - 「Remote Control を使っている人は 2.1.354 以上へ。それまでは worktree の未 push コミットを先に push」の条件付き 1 行が妥当。Owner 確認リストにある Remote Control トグルの状態がわかってから出す。
 
-### D-1. auto mode が 2027-02-16 からサーバー側チェック必須 → **周知は妥当。Team も実質的に対象**
+### Gemini agent（保留 13）→ **点は不変（一次情報未確認）**
 
-- claude.com/changelog/auto-mode-changes-february-16（Dec 18, 2026）を原文で確認:
-  - "Starting February 16, 2027, auto mode will require server-side safety checks, and client-side checks will stop working."
-  - 必要な版: Claude Code 2.1.345 以上、Desktop 19.9903.1 以上、Agent SDK TS 0.3.345 / Py 0.2.192 以上、GitHub Actions は `@v1` か v1.0.298 以上。
-  - gateway は "pass requests and responses through unchanged and route them to a Claude model"。
-  - `claude -p` を使っている場所はすべて更新が必要。更新しないと "scripts, CI jobs, and runners may fail, in some cases without a clear error"。
-  - self-hosted runner では `CLAUDE_CODE_AUTO_MODE_SERVER=0` を外す必要がある。
-  - 両者の記載と一致する。**プランの記載はない。**
-- **Team が対象か（critic の追加照合）**:
-  - permission-modes.md: "With Claude Code v2.1.283 or later, auto mode is the built-in starting permission mode for interactive terminal and VS Code sessions on every plan and provider"
-  - 同じページの要件: "on Team and Enterprise, auto mode is available by default"
-  - → 社内の Team 利用者も、既定で auto mode から始まっている。**影響は Claude Code の利用者全員**にあり、インフラ担当だけの話ではない。
-  - backlog の TOP3 メモ「auto mode は社内で有効な場合のみ」は、この前提を踏まえて読み直すべき。
-- 影響の中身（docs の Note）: 2.1.345 以上に上げていないと "you can see a permission prompt or a denial for actions auto mode would check"。対話セッションなら確認が増える程度で、CI は黙って失敗し得る。
-- 周知文の案:
-  - 「Claude Code を 2.1.345 以上に（TOP1 で 2.1.352 固定なら満たす）。
-  - claude-code-action は `@v1` か v1.0.298 以上。
-  - self-hosted runner の `CLAUDE_CODE_AUTO_MODE_SERVER=0` を削除。
-  - 社内プロキシは本文を改変しないこと」
-  - 勉強会ネタにしない判断（12/8 却下の続報）は妥当。
-- 補足（推測）: Team なら server-managed settings で `requiredMinimumVersion` を配れる可能性がある。この key が server-managed で効くかは未確認。
-
-### D-2. `ANTHROPIC_AUTH_TOKEN` + custom `ANTHROPIC_BASE_URL` で `x-api-key` が付かない → **周知は条件付き（対象は限られる）**
-
-- v2.1.353 の原文: "Changed `x-api-key` on requests with `ANTHROPIC_AUTH_TOKEN` and a custom `ANTHROPIC_BASE_URL`: only `ANTHROPIC_API_KEY`, `apiKeyHelper` or a custom header sets it; set one if your proxy answers 401"。両者の記載と一致。
-- Team が対象か: Team メンバーが `/login`（claude.ai の OAuth）で使う通常の形では、この 2 つの環境変数を設定しないので**影響はない**と読める（推測）。影響が出るのは、社内 LLM gateway / プロキシを `ANTHROPIC_AUTH_TOKEN` で通している環境だけ。
-- → 前回からの確認事項「社内プロキシ / custom CA」と 1 つにまとめ、「該当する構成があれば」という条件つきの 1 行にする。全員向けの周知にはしない。
+- workspaceupdates.googleblog.com は critic でも **ENOTFOUND**（今回 1 回だけ試した）。「Business 既存顧客に 12/16 から管理者 opt-in で順次、2027-01 まで拡大」は二次情報のみで、断定しない。
+- 二次情報が正しければ、社内では**管理者が opt-in しない限り使えない**ことになる。backlog の再評価条件「社内テナントで有効」を確かめる問いを、「情シスが opt-in したか / する予定か」に具体化するとよい（**推測**）。
 
 ---
 
-## 点のまとめ（critic の参考点）
+## 3. 周知事項（勉強会とは別。急ぎ順）
+
+1. **【Claude Code 利用者全員へ・今週中】5.6 への切り替えで見直す設定は 2 つだけ**（A/B から切り出した部分）
+   - 5.5 で effort を保存していた人は、5.6 では medium から始まる。`/effort` で再設定する（保存していない人は medium のままで変化なし）。
+   - auto-compact を 1M にしていた人は、5.6 では `auto`（約 400K）に戻る。`/autocompact` で再設定する。
+   - 5.5 に戻すなら `/model claude-opus-5-5`。
+   - 出典: v2.1.354 と model-config。料金は 5.5 と同じ（pricing で確認済み）。
+2. **【インフラ / CI 担当へ・条件付き】**
+   - `CLAUDE_CODE_EXTRA_BODY` で thinking を `disabled` / `between_tools` にしていると、Sonnet 5.6 でエラーになる（breaking）。API を直接使っていて `thinking.type: between_tools` を送っている場合も 400 になる。
+   - self-hosted runner では `ANTHROPIC_DEFAULT_OPUS_MODEL` と `ANTHROPIC_DEFAULT_SONNET_MODEL` の両方を設定する（v2.1.354: 設定しないと "sessions can fail, hang or switch model"）。
+   - Claude apps gateway は管理者が `models` に載せるまで 5.5 のまま。
+   - 該当者がいなければ不要。
+3. **【情シスへ・1 行確認】Opus 5.6 は既定で data retention が必要。** ZDR 契約の組織だけが要確認で、社内 Team が ZDR でなければ影響はないと読める（**推測**。Team への言及は一次情報にない）。
+4. **【Flutter Web をリモート / リバースプロキシ越しにデバッグしている人へ・条件付き】** 3.50.4 で、デバッグツールがループバック以外からの cross-origin 接続（`Host` を書き換えるリバースプロキシ等）を 403 で拒否するようになった（#198901 の説明文による）。
+   - 通常のローカルデバッグは影響しないとされる。
+   - `--disable-service-origin-check` は "where supported" で、flutter コマンドのどこで使えるかは未確認。安易に勧めない。
+5. **【Remote Control 利用者へ・条件付き】** 上記のとおり。社内で有効な場合のみ。
+
+---
+
+## 4. 点のまとめ（critic の参考点）
 
 | 候補 | 新しさ | 実務 | 15分 | デモ | 合計 | 判定 |
 |---|---|---|---|---|---|---|
-| TypeScript 7.1 stable | 4 | 2 | 3 | 2 | 11 | 却下（中身が二次情報のみ、Web 限定） |
-| フルスクリーン表示の使いこなし | 3 | 3 | 4 | 4 | 14 | 条件付き（利用実態・`Ctrl+]` 確認、記述の訂正） |
-| `/run-skill-generator` + `/verify` | 2 | 3 | 3 | 2 | 10 | 却下（単独枠。TOP1 に 1 枚なら可） |
-| Skills over MCP「1/21 に備える」 | 5 | 3 | 3 | 2 | 13 | 条件付き。実態は Owner への周知 |
-| TOP1 `/code-review` | 4 | 4 | 3 | 5 | 16 | 12/19 経過で 16。`--stack` は想定問答 |
-| TOP3 許可確認 | 5 | 3 | 4 | 4 | 16 | 据え置き。user 優先の 1 行を足すのは可、`ctrl+x d` は想定問答 |
+| A. 5.6 に切り替わった（trend-scout） | 5 | 3 | 3 | 2 | 13 | 却下（単独）。統合案の導入と周知へ |
+| B. 5.6 に変わった日にやること（practitioner） | 5 | 3 | 4 | 2 | 14 | 条件付き。周知で代替可 |
+| C. 指示ファイルの棚卸し（practitioner） | 3 | 4 | 4 | 3 | 14 | 条件付き |
+| A+B+C 均等 | 5 | 4 | 3 | 3 | 15 | 非推奨（薄い） |
+| **C 主役 + A/B 導入 3 分** | 4 | 4 | 4 | 3 | **15** | **条件付き（推奨の組み方）** |
+| TOP1 Flutter | 5 | 4 | 4 | 4 | 17 | 採用可。「上げるなら 3.50.4」 |
+| TOP2 `/code-review` | 4 | 4 | 3 | 5 | 16 | 2.1.352 固定を維持。`--base` は使わない |
+| TOP3 許可確認 | 5 | 3 | 4 | 4 | 16 | 不変（12/25 で 15）。2.1.354 分は想定問答 |
+| VS Code | 5 | 3 | 4 | 4 | 16 | 不変。デモ 2.1.354 以上推奨 |
+| Remote Control | 2 | 2 | 4 | 4 | 12 | 不変。周知は条件付き |
+| Gemini agent | 5 | 3 | 4 | 1 | 13 | 不変（一次情報未確認） |
 
-## 訂正・指摘一覧
+## 5. 訂正・指摘一覧
 
-1. practitioner「Bedrock / telemetry OFF の環境では既定が classic のことがある」→ docs では、初回起動が v2.1.239 以上なら fullscreen。
-2. practitioner「`requiredMinimumVersion` は MDM がないと配れない」→ Team には server-managed settings（Owner）がある。server-managed で効くかは未確認。
-3. フルスクリーンの `Ctrl+]` は `app:openArtifact`（Global、既定 Ctrl+]）と同じキー。リハーサルで確認する。
-4. `ctrl+x d` は changelog のみで、keybindings.md には未掲載。
-5. 「Show older messages」は 12/19 の週まとめにだけ載っている。v2.1.353 のリリースノートにも docs にもなく、版は不明。
-6. auto mode の 2/16 変更は、v2.1.283 以降の既定の開始モードなので Team 利用者全員に及ぶ。
-7. Skills over MCP の周知に「Keep disabled ボタンが見えない場合」と「1/21 以降に Plugins and skills を ON にしたら再確認」の 2 点を足す。
+1. trend-scout「料金が一次情報同士で食い違う」→ **誤り**。pricing では Opus 5.5 / 5.6 とも $4/$20、Sonnet 5.5 / 5.6 とも $2/$10。
+2. trend-scout「Team 利用者全員の effort が黙って変わった」→ 5.5 の既定も medium。変わるのは保存していた人だけ。auto-compact の 1M → 400K の方が気付きにくい。
+3. 「Sonnet 5.6 は thinking 常時 ON」は、Claude Code の対話利用では 5.5 から変化なし。breaking は `CLAUDE_CODE_EXTRA_BODY` と API 利用のみ。
+4. practitioner B のタイトルの `Shift+Up/Down` は v2.1.311 からある機能。新しいのはクラウド事業者向けだけ。
+5. `/doctor prompt-audit` の memory 点検は changelog のみ（docs の対象一覧は未更新）。`MEMORY.md` の 200 行 / 25KB は既存で、新しいのは起動時警告と `/status` の行だけ。
+6. Flutter #198472 は PR。403 と回避フラグの記述は CHANGELOG ではなく cherry-pick #198901 の説明文にある。3.50.4 の公開は JST では 12/22。
+7. TOP2: `--base` は docs の code-review-local に載っていない。比較対象の変更は `main...<branch>`。
+8. TOP3: `sandbox.filesystem.ask` は settings-reference に未掲載（4 配列のみ）。スライドに 1 行足す案は採らない。
+9. VS Code: `claudeCode.systemNotifications` は docs 検索で見つからない。デモに効くのは terminal diff 保存で編集が消える件の修正。
 
-## 照合した URL（すべて取得できた）
+## 照合した URL（取得できた）
 
-- https://github.com/anthropics/claude-code/releases/tag/v2.1.353
-- https://claude.com/changelog/skills-from-mcp-servers-are-generally-available
-- https://claude.com/changelog/auto-mode-changes-february-16
-- https://claude.com/changelog/also-shipped-december-14-2026
-- https://code.claude.com/docs/en/fullscreen
-- https://code.claude.com/docs/en/keybindings
-- https://code.claude.com/docs/en/skills （100,000 文字まで。該当 2 節は確認済み）
-- https://github.com/microsoft/TypeScript/releases/tag/v7.1.2
-- https://registry.npmjs.org/typescript/latest
+- https://github.com/anthropics/claude-code/releases/tag/v2.1.354 （"21 Dec 19:35"、年・タイムゾーンの表示なし）
+- https://claude.com/changelog/claude-opus-5-6-and-sonnet-5-6
+- https://claude.com/changelog/claude-opus-5-6-data-retention
+- https://claude.com/changelog/claude-sonnet-5-6-thinking-always-on
+- https://code.claude.com/docs/en/model-config （0〜100,000 文字と 100,000 文字以降の 2 回に分けて全体を確認）
+- https://code.claude.com/docs/en/memory
+- https://code.claude.com/docs/en/sandboxing
+- https://platform.claude.com/docs/en/about-claude/pricing
+- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 100,000 文字。3.50.4 節は取得済み）
+- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 100,000 文字。3.50.4 / 3.50.3 は取得済み）
+- https://github.com/flutter/flutter/issues/198472 （PR #198472 に転送。#198900 / #198901 の説明はこのページから）
 - docs の検索 API（https://code.claude.com/docs/.well-known/search）で確認したもの:
-  - mcp#mcp-skills-default-change
-  - mcp#requirements-for-skills-from-mcp-servers
-  - settings-reference#disabledirectmcpskills
-  - managed-settings
-  - feature-availability
-  - server-managed-settings#requirements
-  - changelog#2-1-215
-  - code-review-local#choose-what-to-review
-  - permission-modes#eliminate-prompts-with-auto-mode
-  - auto-mode-classifier-billing
+  - `sandbox.filesystem.ask` → settings-reference#sandbox-filesystem（ask なし）
+  - `code-review --base` → code-review-local#choose-what-to-review、ultrareview#review-against-a-different-base
+  - `claudeCode.systemNotifications` → 該当なし
 
 ## 取得できなかった URL
 
-- https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/ （ENOTFOUND。ネットワーク許可リストに devblogs.microsoft.com の追加が必要）
-- 試していないもの: InfoQ（二次情報のため不要）
+- https://workspaceupdates.googleblog.com/2026/12/bringing-gemini-agent-and-new-admin-controls-to-Google-Workspace-Business-plans.html （ENOTFOUND。workspaceupdates.googleblog.com をネットワーク許可リストに入れる必要あり）
+- 試していないもの: https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md （Dart 3.14.4 の中身は trend-scout の報告のみ。本枠の判断には影響しない）、https://code.claude.com/docs/en/doctor （practitioner の報告で 404）
