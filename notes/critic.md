@@ -1,252 +1,173 @@
-# critic レビュー（2026-12-22 JST 実行）
+# critic レビュー（2026-12-23 JST 実行）
 
-- 対象: notes/trend-scout.md（新規 1 件 = A）、notes/practitioner.md（新規 2 件 = B / C）、既出候補の更新、周知事項
-- 照合元: CLAUDE.md、backlog.md、reports/2026-12-21.md、下記の一次情報（原文で取得）
-- **結論**:
-  - **A / B は単独ではどちらも TOP3 に届かない。** 中身の大半は「各自が 1 回設定を見直せば済む話」で、15 分の勉強会より **今すぐの周知（Slack 1 投稿）** の方が効く。モデルの差はデモで見せられない。
-  - **最良の組み方は「C を主役にし、A/B は冒頭 3 分の導入に縮める」**（参考 4/4/4/3 = **15**、条件付き）。「5.6 に変わった日にやること 3 つ」を均等に並べる案（A+B+C）は各パートが薄く、14 止まり。
-  - **事実の誤り 3 点**（下の「訂正」）:
-    1. trend-scout の「料金が一次情報同士で食い違う」は誤り。食い違いはない。
-    2. 「全員の effort が黙って変わった」は言い過ぎ。
-    3. 「Sonnet 5.6 は thinking 常時 ON」は、Claude Code の画面上は 5.5 から既にオフにできない。
-  - 既出の更新: TOP1 は「上げるなら 3.50.4」に更新してよい。TOP2 は **2.1.352 固定のままがよい**（`--base` はデモで使っておらず docs にもない）。TOP3・VS Code は想定問答とリハーサルメモ止まり。点はどれも変わらない。
+- 対象: notes/trend-scout.md（新規 0 件、周知候補 1 件、既出更新、見送り）、notes/practitioner.md（新規 1 件、既出更新、見送り）
+- 照合元: CLAUDE.md、backlog.md、reports/2026-12-22.md、下記の一次情報（原文を取得して照合）
+- **結論**
+  - 新規候補（advisor → サブエージェント）は**却下**。参考点は 3/2/3/3 = 11。周知 1 投稿で足りる。
+  - 周知候補（advisor の 1/5 既定 OFF）は**採用可**。日付・環境変数名・最低版 2.1.353 は原文と一致した。ただし周知文には「Team も対象」と明記すること（trend-scout のメモには書かれていない）。
+  - 既出更新は 4 件とも原文と一致。直すのは次の 2 点だけ。
+    - #15566 は構成に足さない（backlog のメモ 1 行だけにする）
+    - Projects messaging の「Team は不明」を訂正する。docs に「Pro / Max / Ultra のみ」と明記されている。
 
 ---
 
-## 1. 新規候補
+## 1. 新規候補（practitioner）: Claude Code の advisor が 1/5 に止まる → 強いモデルのセカンドオピニオンをサブエージェントで置き換える
 
-### 一次情報の照合結果（A・B・C 共通）
+**判定: 却下**（参考点: 新しさ 3 / 実務 2 / 15分 3 / デモ 3 = **11**。practitioner の自己採点 13 から 2 点下げた）
 
-| 主張 | 原文 | 判定 |
-|---|---|---|
-| Team の既定モデルは Opus 5.6 | model-config の表: "Pro, Max, Ultra, Team, and Anthropic API \| Opus 5.6"。Enterprise は "Opus 5.5. To select Opus 5.6, your organization must allow it"。v2.1.354: "now the default Opus model on most plans and providers"。GA 記事は "paid plans" とだけ書き、Team を名指ししていない | **一致**（根拠は docs の表。両者の書き方は正しい） |
-| 保存済みの 5.5 の選択は 5.6 に移る。settings のモデル ID はそのまま | v2.1.354: "Changed Opus 5.5 and Sonnet 5.5 picks saved to your account to move to 5.6 (on Enterprise, once an admin allows it); model IDs in settings stay. To go back, use `/model claude-opus-5-5`" | **一致** |
-| effort / auto-compact は引き継がれない | v2.1.354: "Changed effort to start at medium on Opus 5.6 and Sonnet 5.6: a level or auto-compact window you saved for Opus 5.5 or Sonnet 5.5 doesn't carry over. Set it again with `/effort` or `/autocompact`"。docs: effort も auto-compact も `modelSettings` にモデル単位で保存される | **一致。ただし影響範囲は狭い**（下の訂正 2） |
-| `Shift+Up/Down` | docs: subscription / API キーは "v2.1.311 or later in a session that fetches feature flags"（`Ctrl+X` は v2.1.323〜）、Cloud providers が "v2.1.354 or later"、gateway は不可。v2.1.354 の行も "(on clouds, newest models only)" | trend-scout の「新しいのはクラウド向けだけ」が正しい。**B がタイトルに入れているのは不適切** |
-| Sonnet 5.6 thinking 常時 ON の breaking | v2.1.354: "Changed (breaking) `sonnet`: Sonnet 5.6 gives an error if `CLAUDE_CODE_EXTRA_BODY` sets thinking to `disabled` or `between_tools`; drop that setting, or pin Sonnet 5.5, which accepts `between_tools`"。claude-sonnet-5-6-thinking-always-on（12/21）は API 向けのタグで、`between_tools` は 400、Claude Code への言及なし。model-config: "You can't turn thinking off on Opus 5.5 and later, Sonnet 5.5 and later…" | **一致。ただし Claude Code の対話利用には影響なし**（訂正 3） |
-| 料金表記の食い違い | v2.1.354: Opus 5.6 "$4/$20 per Mtok"、Sonnet 5.6 "$2/$10"。GA 記事: "at the same input and output token prices as the 5.5 models"。**platform.claude.com の pricing: Opus 5.5 も $4/$20、Sonnet 5.5 も $2/$10** | **食い違いはない**（訂正 1） |
-| Opus 5.6 の data retention | claude-opus-5-6-data-retention（12/21）: "requires data retention by default"、API では ZDR で対象外の組織に "return an error until you turn retention on"。Team / Claude Code への言及なし。v2.1.354: "Changed the default Opus to one that requires data retention, unless your organization is confirmed for zero data retention with it; to stay on Opus 5.5, set `ANTHROPIC_DEFAULT_OPUS_MODEL`" | 一致。社内 Team は ZDR 契約でなければ影響しないと読める（**推測**） |
-| fast mode | v2.1.354: "new sessions with fast mode on … stay on Opus 5.5 where Opus 5.6 can't run fast" | 一致 |
-| `/doctor prompt-audit` の範囲 | memory.md: 既定の対象は "CLAUDE.md, CLAUDE.local.md, and AGENTS.md files, plus the rules, skills, commands, subagents, and output styles under `.claude/` and `~/.claude/`"、承認するまでファイルは変わらない、`/claude-api` skill を切ると使えない、v2.1.283 以上。v2.1.354: "Improved `/doctor prompt-audit` to check saved memories and find writing-style rules, such as "sacrifice grammar"…" | 一致。ただし **「保存済み memory も点検」は changelog にだけあり、docs の対象一覧は未更新** |
-| `MEMORY.md` の 200 行 / 25KB | memory.md: "the first 200 lines or 25KB of `MEMORY.md`, whichever comes first, load at session start"。上限を超えた書き込みには、以前から Claude 向けのエラーが返っていた。v2.1.354 で追加されたのは "a start-up warning and a `/status` line" だけ | **上限は既存。新しいのは人間向けの警告だけ**（新しさを盛らない） |
+### 既出チェック
+- 過去テーマ 3 件とは被らない。
+- backlog とは 2 件と重なる。
+  - **TOP2 `/code-review`（16）と目的が重なる。**
+    - TOP2 は「PR を出す前のセルフレビュー」。本案のデモ（完了前に Opus に読み取り専用で指摘させる）は、利用者から見ると同じ「出す前に強いモデルに見てもらう」になる。
+    - `/code-review` の方が専用コマンドで、重要度ラベルと `--fix` が付く。同じ回に並べると、本案が劣化版に見える。
+    - 重なりは「同じ回ならどちらかに寄せる」程度ではない。主目的がほぼ同じ。
+  - 構成 3（`.claude/agents/` にコミットしてチームに配る）は、保留 10 点の「チームの Claude Code の道具をリポジトリで配る」と重なる。
 
-### 訂正
+### 根拠チェック（原文確認済み）
+- changelog（12/21、Deprecated）
+  - 本文: 1/5 に CLI / Desktop / VS Code で止まる。"Anthropic's own API and apps, except Claude Enterprise in AWS Marketplace" が対象。
+  - アカウント種別のタグ: Individual / Team / Enterprise / API。
+  - 代替として "you can ask Claude to use a subagent with that model" と書かれている。`/model` には触れていない。
+  - 環境変数名と最低版は、changelog には書かれていない（docs にある）。
+- docs/advisor
+  - 推奨は「`/model` で強いモデル 1 つ」。
+  - 比較表（advisor / opusplan / subagents / `/model`）、`/advisor off`、`CLAUDE_CODE_DISABLE_ADVISOR_TOOL`、feature flag の要件は、practitioner の記述どおり。
+- docs/sub-agents
+  - モデルの優先順位（呼び出し時の `model` → frontmatter → `CLAUDE_CODE_SUBAGENT_MODEL` → メイン）、`effort` / `tools` の frontmatter、`@agent-<name>`、`.claude/agents/` は、practitioner の記述どおり。
+- **practitioner の「Team を含む」**: 本文に Team の文字はない。タグに Team があり、docs の対象が "Claude subscriptions" なので、Team は対象と読める。結論は正しいが、根拠は「タグと docs」と書くこと。
 
-1. **料金の食い違いはない**（trend-scout の誤り）。5.5 も同じ $4/$20・$2/$10 なので、リリースノートと GA 記事は矛盾しない。注意点から削除する。「スライドに載せない」は結果として変わらないが、理由が誤っている。
-2. **「全員の effort が黙って変わった」は言い過ぎ**（trend-scout の「なぜ今」）。docs では Opus 5.5 / Sonnet 5.5 の既定も `medium`。effort を一度も保存していない人は medium → medium で変化がない。変わるのは「5.5 で high などを保存していた人」と「auto-compact を 1M にしていた人（400K 打診で Keep を選んだ人を含む）」だけ。後者は 5.6 では保存値がないので `auto`（約 400K で compact）になる。後者の方が気付きにくい実害なので、言うならこちらを先に言う。
-3. **「Sonnet 5.6 は thinking 常時 ON」を「勝手に変わったこと」に入れない。** Claude Code の画面上は 5.5 から既にオフにできない（docs）。影響があるのは `CLAUDE_CODE_EXTRA_BODY` で thinking を `disabled` / `between_tools` にしている CI・スクリプトと、API を直接使う人だけ。
-4. **B の `Shift+Up/Down` は新機能ではない**（subscription は v2.1.311〜）。タイトルから外す。
-5. `/doctor prompt-audit` が memory を点検する件は docs 未掲載。スライドでは「2.1.354 の changelog による」と出典を書く。
+### 却下理由（具体的に）
+1. **新しいのは「機能が終わる」告知だけで、話の中身は既存機能。**
+   - サブエージェントの `model` 指定は前からある。practitioner 自身もそう書いている。
+   - 新しさ 5 の根拠は「終わる告知」だけなので 3 とした。backlog の `/doctor prompt-audit`（新しいのは changelog 2 行だけ → 新しさ 3〜4）と同じ扱い。
+2. **advisor を知らない大多数の参加者にとって、冒頭 3 分は「使ったことのない機能が終わる」話になる。**
+   - advisor は実験機能で、有効にするには `/advisor`・`advisorModel`・`--advisor` のどれかで明示的に設定する必要がある（docs）。
+   - feature flag の取得も必要で、telemetry OFF の環境では動かない（docs）。
+   - そのため利用者は少ないと推測する。「置き換え」という切り口が、ほとんどの聴衆に響かない。実務は 2。
+3. **デモの筋書きの前提が社内に合わない。**
+   - デモは「Sonnet をメインに → Opus のサブエージェントで確認」。しかしこれは「安いメイン + 強い advisor」でコストを抑えたい場合の話（docs の Pairing 表）。
+   - 社内の既定は Opus 5.6（12/22 レポート）で、Team は API 課金ではない。わざわざ Sonnet に下げる動機が、聴衆に伝わりにくい。
+4. **「完了前に確認」の流れが docs どおりに動くか不明（デモのリスク）。**
+   - sub-agents docs によると、fork mode は既定 ON（v2.1.302 以降）。fork mode が ON の間、対話セッションの Claude は `web-fetch` 以外のサブエージェントを待てない。
+   - そのため、「完了宣言の前にレビュー結果を受け取って直す」という同期的な流れは、思いどおりにならない可能性がある（推測。リハーサルしないと分からない）。
+   - 防ぐには `CLAUDE_CODE_FORK_SUBAGENT=0` などの説明が要り、前提説明がさらに増える。15 分は 3。
+5. **「読み取り専用 `tools`」は docs の例をそのまま使えない。**
+   - docs の code-reviewer の例は `tools: Read, Grep, Glob, Bash` で、"It can change files through Bash" と書かれている。
+   - 読み取り専用にするなら `Read, Grep, Glob` に絞る必要がある。しかし `git diff` を見せたいなら Bash が要るので、矛盾する。
 
-### 既出チェック（A・B・C 共通）
+### 周知で足りるか
+**足りる。** 利用者に必要な行動は 2 つだけ。
+- `/advisor` で設定を確かめる。
+- 続けたいなら環境変数を設定する。不要なら何もしない（`/advisor off` で明示的に切ってもよい）。
 
-- **過去テーマ「Copilot → Claude 乗り換え比較」とは実質的には被らない**（ツール比較ではない）。ただし A の構成 2「同じ小タスクを 5.5 と 5.6 で比べる」は、モデル比較という同じ系統に寄る。結果もぶれるので外すべき。
-- backlog のフィードバック欄は空。「AI ツール比較系はもう飽和気味」はコメントの記入例で、実際のフィードバックではない。とはいえ、比較デモを避ける方向は変わらない。
-- **C は TOP2 と TOP3 の両方に一部重なる。**
-  - TOP2 構成 3「チームのルールの書き方（CLAUDE.md）」と重なる。
-  - TOP3「強制したいものは hook / deny」とも重なる。
-  - 同じ回に並べるなら、C の構成 3 にある「CLAUDE.md は強制ではない」は 1 行に削る。
-- 過去テーマ「Claude × Flutter 実践」で CLAUDE.md の書き方に触れた可能性がある（**推測**。発表資料は未確認）。C は Flutter 以外のリポジトリでデモする（practitioner の注意どおり）。
+サブエージェントの雛形を配りたいなら、TOP2 の構成 3 に 1 行（「`/code-review` 以外の観点が欲しいなら `.claude/agents/` に Opus のレビュー役を置ける」）入れる程度で足りる。ただし構成 3 の時間を圧迫するなら入れない。
 
-### A. trend-scout「Claude Code が Opus 5.6 / Sonnet 5.6 に切り替わった（v2.1.354）」→ **却下（単独枠として）**（参考 5 / 3 / 3 / 2 = 13）
+### 出し直し条件（参考）
+- 社内に advisor 利用者が一定数いると分かった場合
+- かつ、TOP2 と別の回で、主題を「`/code-review` が拾わない観点（設計判断・移行計画）のレビュー役サブエージェント」に変えた場合
 
-- **根拠チェック**: 一次情報は揃っている（上の表）。ただし訂正 1〜3 の誤り・言い過ぎを含む。
-- **時間チェック**:
-  - 説明すべき条件分岐が多い。プラン（Enterprise は別）、プロバイダ（Bedrock / Vertex / Foundry / gateway の行が多数）、fast mode、`CLAUDE_CODE_EXTRA_BODY`、`model: opus` の skill（直ったのは Bedrock / Vertex / Foundry と `availableModels` の制限下のみ）。
-  - 社内向けに絞ると中身が 3 分で尽き、絞らないと 15 分を超える。15 分 3。
-- **対象チェック**:
-  - 既定モデルの切り替わりは全員に関係するが、**何もしなくていい人が大半**。
-  - 手を動かす必要があるのは、effort / auto-compact を保存していた人と、`CLAUDE_CODE_EXTRA_BODY` を設定した CI の担当だけ。実務 3。
-- **デモ**: 構成 2 の 5.5 / 5.6 比較は結果がぶれて、何も示せない。`/status`・`/model`・`/effort` は設定画面を見せるだけ。デモ映え 2。
-- **却下理由**:
-  1. 中身が「設定の見直し 1 回」で 15 分の勉強会にならない。
-  2. モデル差はデモで見せられない。
-  3. 料金の誤りを含む。
-  4. 発表が年明けなら「変わった日にやること」は時期を逃す。
-- **扱い**:
-  - B・C との統合案（下の「組み方」）の導入部に吸収する。
-  - 時期に効く部分は今すぐ周知に回す（下の 3. 周知事項の 1）。
+この 2 つがそろえば 13 程度（推測）。
 
-### B. practitioner「既定モデルが Opus 5.6 に変わった日にやること」→ **条件付き（単独なら 14、推奨は統合案に吸収）**（参考 5 / 3 / 4 / 2 = 14）
+---
 
-- **根拠チェック**: practitioner の記述はほぼ正確。誤りは訂正 4（`Shift+Up/Down` を新機能扱い）だけ。「Team は Owner 操作なしで 5.6」も docs の表と v2.1.354 の Enterprise 行から正しく読めている。
-- **時間チェック**: 要点 3 つ（確認・再設定・戻し方）に収まる。ただしデモ 7 分の中身は `/effort` スライダーと `/autocompact` の操作で、実質 2〜3 分。水増しになる。
-- **対象チェック**: A と同じ（実務 3）。
-- **デモ**: 設定画面を見せるだけ。デモ映え 2（practitioner の自己評価 3 は甘い）。
-- **条件（単独で出すなら）**:
-  1. タイトルから `Shift+Up/Down` を外す。
-  2. 訂正 2 を反映し、「保存していた人だけ」「auto-compact の 400K 戻り」を主にする。
-  3. 5〜10 分の LT に縮める。
-  - それでも、周知 1 投稿で代替できる内容である点は変わらない。
+## 2. 周知候補（trend-scout）: advisor が 2027-01-05 UTC に既定 OFF
 
-### C. practitioner「モデルが変わったら指示ファイルを棚卸し: `/doctor prompt-audit` と `MEMORY.md` 上限」→ **条件付き**（参考 3 / 4 / 4 / 3 = 14）
+**判定: 採用可（周知として）。** ただし、下の訂正・補足を入れること。
 
-- **根拠チェック**: memory.md と v2.1.354 で確認済み（上の表）。`/context all`、`/memory`、`autoMemoryEnabled: false`（プロジェクト単位）、`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`、「CLAUDE.md は強制ではない → hook」もすべて docs と一致する。
-- **新しさ 3**:
-  - `/doctor prompt-audit` 本体は v2.1.283 からある（追加日は未確認）。`MEMORY.md` の上限も既存。
-  - 直近の変化は、memory の点検（docs 未掲載）と起動時警告の 2 行だけ。
-  - practitioner の 4 は甘い。ただし「モデルが変わった直後」というきっかけは本物。docs 自身が "instructions written for older models" を点検対象に挙げている。
-- **実務 4**: CLAUDE.md / rules / skills を書いている人全員が対象。モバイル / Web / インフラを問わない。
-- **15 分 4**: 要点 3 つ（何が読まれているか / audit / 置き場所の使い分け）に収まる。
-- **デモ 3**:
-  - 仕込んだ矛盾を audit が指摘するデモは成立しそう（**推測**）。
-  - ただし所要時間とトークン消費が不明。出力は毎回変わる。自分の auto memory を映すと個人情報が出る。
-  - `MEMORY.md` の上限超えの実演は、Claude が管理する index を手で 200 行超にする必要があり、勧めない（スクショで十分）。
-- **条件**:
-  1. リハーサルで `/doctor prompt-audit CLAUDE.md`（対象を絞る形）の所要時間を測る。5 分を超えるなら事前に実行した結果を見せる。
-  2. 練習用アカウント・練習用リポジトリ（Flutter 以外）で行う。
-  3. 「memory も点検」は「2.1.354 の changelog による」と書き、docs の対象一覧と混ぜない。
-  4. `/claude-api` skill を `skillOverrides` / `disableBundledSkills` で切っていないか、社内の managed 設定を確認する。
-  5. TOP2・TOP3 と同じ回なら、構成 3 の「CLAUDE.md は強制ではない」は 1 行にする。
-
-### 組み方の比較（最良案）
-
-| 案 | 中身 | 参考点 | 判定 |
+| 照合項目 | trend-scout の記述 | 原文 | 判定 |
 |---|---|---|---|
-| A 単独 | 5.6 で何が変わったか | 5/3/3/2 = 13 | 却下 |
-| A+B 統合 | 5.6 に変わったら設定を見直す | 5/3/4/2 = 14 | 条件付き。ただし周知で足りる |
-| A+B+C 均等（「やること 3 つ」） | effort 再設定 / 5.5 に戻す / 指示ファイル棚卸し | 5/4/3/3 = 15 | 3 パートとも薄い。デモが 2 種類になり 7 分に収まらない。15 分 3 |
-| **C 主役 + A/B は導入 3 分（推奨）** | 「モデルが変わったら指示ファイルを見直す」。冒頭 3 分で「5.6 で変わった設定は 2 つだけ（保存していた effort、auto-compact の 400K 戻り）と戻し方 1 行」、残りを `/context all` → `/doctor prompt-audit` のデモと置き場所の使い分けに | **4 / 4 / 4 / 3 = 15** | **条件付き**（C の条件 1〜5 + 訂正 1〜4 を反映） |
+| 停止日 | サブスクリプション / Console は 1/5 UTC、AWS Marketplace 課金の Enterprise は 1/20 | docs の WARNING と一致 | 一致 |
+| 対象（Team を含むか） | 記載なし | changelog のタグに Team あり。docs は "Claude subscriptions"。本文は「Anthropic's own API and apps（AWS Marketplace の Enterprise を除く）」 | **Team を含む。周知文に明記すること** |
+| 対象の画面 | 記載なし | CLI / Claude Desktop / VS Code（changelog） | 周知文に足す |
+| 続けるときの変数 | `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1`、設定後に再起動 | docs と一致（"set ... to `1`, then restart Claude Code"） | 一致 |
+| 最低版 | 2.1.353 以上 | docs "The variable requires Claude Code v2.1.353 or later" | 一致 |
+| 自分で止める方法 | `/advisor off`。完全に無効にするなら `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` | docs と一致。無効にすると `/advisor` が使えなくなり、`advisorModel` は無視され、`--advisor` も効かなくなる | 一致 |
+| 推奨 | `/model` で強いモデル 1 つ | docs は `/model`。changelog はサブエージェントを挙げる | 一致（両方書いてよい） |
+| 使用量 | 再び有効にした分はプランの上限に数えられる | changelog は "count toward your plan's usage limits or are billed"。docs では、Fable を advisor にすると usage credits 課金になるプランがある | 概ね一致。Fable の例外は省略してよい |
+| 影響を受ける人 | 設定した人だけ（推測） | changelog は「設定した人だけ」とも「全員」とも書いていない。docs では、有効にする手段は `/advisor`・`advisorModel`・`--advisor` の 3 つ | **推測のまま書く。断定しない** |
 
-- 推奨案の新しさは、5.6 という直近 1 か月の話題をきっかけにしているので 4 とした（C 単独の 3 から +1）。実務は C の対象の広さで 4。
-- それでも TOP3（16〜17）には届かない。TOP3（許可確認）が 12/25 に 15 へ下がった後の、次点の 15 点群に並ぶ位置。
-- **時期のずれ**: 「5.6 に変わったらやること」は今週の方が価値が高い。発表が年明けになるなら、A/B 部分は先に周知で済ませる。勉強会では「済ませましたか？」の 1 枚に縮めるのが妥当。
+補足（任意）:
+- docs の注記によると、Claude Platform on AWS と Claude Models on Google Cloud（Anthropic managed）は「1/20、2.1.353 以上」で止まる。社内の Team には当たらないので、周知文には入れなくてよい。
+- 2.1.355 / 2.1.356 のノートには、advisor の記載がない。
 
----
-
-## 2. 既出候補の更新（原文照合）
-
-### TOP1 Flutter 3.50 移行（17）→ **採用可:「3.50.2 以上、上げるなら 3.50.4」への更新は妥当**（参考 5 / 4 / 4 / 4 = 17、不変）
-
-- releases_linux.json: 3.50.4 は stable、dart_sdk_version "3.14.4"、release_date "2026-12-21T22:22:01Z"（**JST では 12/22 07:22**）。3.50.3 は "2026-12-10T23:52:27Z"、Dart 3.14.3。一致する。
-- CHANGELOG の 3.50.4 節: #194406（HCPP + Impeller Vulkan で GPU メモリが毎フレーム増える）、#197031（対話式の `flutter pub` が止まる）、#198472（`dwds` / `dds` / `devtools_shared` / `sse` が `Host` / `Origin` / `Sec-Fetch-Site` を検証しない）、#198772（Dart 3.14.4）。**gen-l10n / material_ui の記載はない**（3.50.2 節の #191072 のみ）。一致する。
-- #198472 は **issue ではなく PR**（"[flutter_tools] Roll `dwds`, `dds`, `devtools_shared`, and `sse`"、12/12 に master へマージ）。
-  - 「403 Forbidden」「`originCheck` / `allowedOrigins`」「`--disable-service-origin-check`（where supported）」は、CHANGELOG ではなく stable への cherry-pick **#198901 の説明文**にある。同じ文で "standard local workflows and `chrome-extension://` DWDS clients keep working" とも書いている。
-  - CVE・アドバイザリ・深刻度の記載はない。trend-scout の記述と一致する。
-  - #198901 は `unified_analytics` 8.0.18 → 8.4.0 も含む。
-- **デモへの影響**: ローカル（ループバック）でのデバッグは対象外と読めるので、デモの「直った版」を 3.50.4 にしてよい。ただし 3.50.4 で ja が直るかはリハーサルで確認する。だめなら 3.50.3 → 3.50.2 → 3.50.1 + 回避策 (1) の順で戻す。
-- スライドの「3.50.4 で何が直ったか」は 1 行まで。#198472 は周知側に回す（下の 3. 周知事項の 4）。
-
-### TOP2 `/code-review`（16）→ **固定版は 2.1.352 のままを推奨。`--base` は使わない**（参考 4 / 4 / 3 / 5 = 16、不変）
-
-- v2.1.354 の原文: "Fixed `/code-review --base <branch>` often reviewing that branch instead of your own changes (regression in 2.1.349)"。一致する。2.1.352 はこの回帰の範囲内。
-- **案 A への影響は実質ない。**
-  - デモ構成（`/code-review high` → `--fix`、必要なら `--include-nits --include-pre-existing`）は `--base` を使っていない。
-  - docs の code-review-local（Choose what to review）にも `--base` は**載っていない**。比較対象を変える方法として docs にあるのは `/code-review main...my-feature` のような位置引数（`ultra` だけは `/code-review ultra develop`）。
-  - リハーサルメモに「比較対象を変えるときは `--base` ではなく `main...<branch>`」を 1 行足せば足りる。
-- **2.1.354 に上げない方がよい理由**:
-  1. 2.1.354 では既定モデルが Opus 5.6 に変わる。2.1.348 の「Opus 5.5 / Fable で max 未満は小さな指摘を隠す」が Opus 5.6 にも適用されるかは記載がない。指摘の出方が変わり得るので、リハーサルを全部やり直すことになる。
-  2. 2.1.352 + Opus 5.5 は、docs の "Use Claude Code v2.1.354 or later with Opus 5.6" の範囲外。逆に言えば、2.1.352 では `opus` が 5.5 のままで再現性が保てる。
-  - effort の保存値が引き継がれない件は、デモが `/code-review high` で effort を明示しているので影響しない（既存方針が効く）。
-- **リハーサルメモ（推測を含む）**:
-  - アカウントに保存した 5.5 の選択は 5.6 に移る（v2.1.354）。2.1.352 のクライアントがアカウント側の 5.6 指定をどう扱うかは未記載。デモ前に `/status` でモデルが Opus 5.5 であることを確かめ、違えば `/model claude-opus-5-5`。
-  - 2.1.354 で「同じセッションを 2 つの窓で開くと `/loop` が二重実行」が修正された。2.1.352 ではセッションを 2 窓で開かない。
-- スライドに足すなら「デモは Opus 5.5。手元の 5.6 では指摘の出方が違い得る」の 1 行（**推測**として）。
-- 発表日が 1/21 以降になり、参加者の大半が 5.6 になっている場合は、2.1.354 以上で再リハーサルするか改めて決める。
-
-### TOP3 許可確認（16、12/25 以降 15）→ **すべて想定問答 + リハーサルメモ。スライドは増やさない**（点は不変）
-
-- `sandbox.filesystem.ask`: v2.1.354 の原文 "Added `sandbox.filesystem.ask`: paths that sandboxed commands can't open until you allow them on a prompt"。
-  - **settings-reference の `sandbox.filesystem` は今も "`allowWrite`, `denyWrite`, `denyRead`, and `allowRead` arrays" だけで、`ask` が載っていない**（docs 検索でも出ない）。sandboxing の概要ページにもない。
-  - practitioner の「構成 1 の sandbox の 1 枚に 1 行」は**採らない**。docs 未掲載のものはスライドに載せないという、これまでの方針（`ctrl+x d` ほか）に合わせて想定問答にする。
-- `/permissions` の不具合: 原文 "Fixed `/permissions` sometimes showing none of a project's saved rules in an open session"。
-  - デモで project 設定に保存したルールを `/permissions` で見せるなら、2.1.354 以上でリハーサルする。
-  - user 設定だけで見せるなら、2.1.348 以上のままでよい（**推測**）。
-- MCP の警告: 原文 "Fixed a missing warning for MCP deny and ask rules with a `C:/` path and no parameter name, and Claude not being told when a rule it saves, such as a `Write(path)` deny rule, won't work"。Windows パスの話なので想定問答。
-- managed `PostToolUse` の変更は本枠の外。
-- 新しさの期限（12/25）は延長しない。
-
-### 次点 VS Code（16）→ **デモは 2.1.354 以上を推奨（推測）。`systemNotifications` は 1 行まで**（点は不変）
-
-- 原文:
-  - "[VSCode] Added optional system notifications to the new look … (turn on `claudeCode.systemNotifications`)"
-  - "[VSCode] Fixed number keys not answering permission prompts from the message box: type the number, then press Enter to confirm (#117825, #118211)"
-  - どちらも一致する。
-- `claudeCode.systemNotifications` は **docs 検索で見つからない**（changelog のみ）。紹介するなら 1 行で、デモはしない。
-- 本枠のデモに効くのは、practitioner が拾っていない次の行: "[VSCode] Fixed a case where saving a terminal diff to accept it lost Claude's edit or unsaved text you had typed in the file"。Fix with Claude / 提案 diff を保存で受け入れる流れに当たる。数字キーの修正と合わせて、デモは 2.1.354 以上を推奨（**推測**）。
-
-### Remote Control（保留 12）→ **点は不変。周知は条件付き**
-
-- 原文: "Remote Control: Fixed a failed start deleting a returning session's worktree and unpushed commits. Folders from a `WorktreeCreate` hook stay too; if that hook then fails, back up and remove the folder"。一致する。ほかに修正が 6 件（モバイルでファイルが開けない、スリープ明けの終了、`ALL_PROXY` ほか）。
-- **周知の要否**:
-  - データが消える不具合なので、使っている人には知らせる価値がある。
-  - ただし Team では Remote Control は既定 OFF で、Owner のトグルが要る（backlog）。社内で有効でなければ対象者はいない。
-  - 「Remote Control を使っている人は 2.1.354 以上へ。それまでは worktree の未 push コミットを先に push」の条件付き 1 行が妥当。Owner 確認リストにある Remote Control トグルの状態がわかってから出す。
-
-### Gemini agent（保留 13）→ **点は不変（一次情報未確認）**
-
-- workspaceupdates.googleblog.com は critic でも **ENOTFOUND**（今回 1 回だけ試した）。「Business 既存顧客に 12/16 から管理者 opt-in で順次、2027-01 まで拡大」は二次情報のみで、断定しない。
-- 二次情報が正しければ、社内では**管理者が opt-in しない限り使えない**ことになる。backlog の再評価条件「社内テナントで有効」を確かめる問いを、「情シスが opt-in したか / する予定か」に具体化するとよい（**推測**）。
+周知文の案（1 投稿）:
+> 【Claude Code 利用者へ】実験機能の advisor が 2027-01-05 UTC（JST 1/5 9:00）に止まります（Team も対象。CLI / Desktop / VS Code）。`/advisor` を設定していた人だけが対象です。続けたい場合は Claude Code 2.1.353 以上で `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` を設定して再起動してください。公式の推奨は `/model` で強いモデルを 1 つ選ぶこと、またはサブエージェントにセカンドオピニオンを頼むことです。
 
 ---
 
-## 3. 周知事項（勉強会とは別。急ぎ順）
+## 3. 既出候補の更新の照合
 
-1. **【Claude Code 利用者全員へ・今週中】5.6 への切り替えで見直す設定は 2 つだけ**（A/B から切り出した部分）
-   - 5.5 で effort を保存していた人は、5.6 では medium から始まる。`/effort` で再設定する（保存していない人は medium のままで変化なし）。
-   - auto-compact を 1M にしていた人は、5.6 では `auto`（約 400K）に戻る。`/autocompact` で再設定する。
-   - 5.5 に戻すなら `/model claude-opus-5-5`。
-   - 出典: v2.1.354 と model-config。料金は 5.5 と同じ（pricing で確認済み）。
-2. **【インフラ / CI 担当へ・条件付き】**
-   - `CLAUDE_CODE_EXTRA_BODY` で thinking を `disabled` / `between_tools` にしていると、Sonnet 5.6 でエラーになる（breaking）。API を直接使っていて `thinking.type: between_tools` を送っている場合も 400 になる。
-   - self-hosted runner では `ANTHROPIC_DEFAULT_OPUS_MODEL` と `ANTHROPIC_DEFAULT_SONNET_MODEL` の両方を設定する（v2.1.354: 設定しないと "sessions can fail, hang or switch model"）。
-   - Claude apps gateway は管理者が `models` に載せるまで 5.5 のまま。
-   - 該当者がいなければ不要。
-3. **【情シスへ・1 行確認】Opus 5.6 は既定で data retention が必要。** ZDR 契約の組織だけが要確認で、社内 Team が ZDR でなければ影響はないと読める（**推測**。Team への言及は一次情報にない）。
-4. **【Flutter Web をリモート / リバースプロキシ越しにデバッグしている人へ・条件付き】** 3.50.4 で、デバッグツールがループバック以外からの cross-origin 接続（`Host` を書き換えるリバースプロキシ等）を 403 で拒否するようになった（#198901 の説明文による）。
-   - 通常のローカルデバッグは影響しないとされる。
-   - `--disable-service-origin-check` は "where supported" で、flutter コマンドのどこで使えるかは未確認。安易に勧めない。
-5. **【Remote Control 利用者へ・条件付き】** 上記のとおり。社内で有効な場合のみ。
+### 3-1. GitHub MCP Server v2.4.2（12/22）→ Dependabot 棚卸し（保留 14）
+**判定: 記述は正確。点は据え置き 14。backlog のメモに 1 行足す。**
+- PR #4201 は 12/21 に merge された。原文で確認した内容:
+  - 対象は `list_dependabot_alerts` / `list_code_scanning_alerts` / `list_secret_scanning_alerts` の 3 つ。
+  - 任意の `fields` 配列でフィールドを選べる。入れ子はドット記法で指定する。
+  - PR の説明は "A modest listing can exceed hundreds of thousands of characters"。
+  - Dependabot の出力に `created_at` / `updated_at` が加わった。
+  - `fields` を省略すれば、従来どおり全部が返る（opt-in）。
+- **trend-scout の「フラグ名は未確認」は、`fields` には当てはまらない。**
+  - PR #4201 にはフラグや gating の記載がない。`fields` は引数を渡すだけで使える。
+  - 名前が書かれていないのは、#4165（raw patch）・#4178・#4153・#4186 の opt-in の方。
+- リリースページには、`update_dependabot_alert` と dependabot toolset の変更はない（両者とも一致）。
+- backlog に足す 1 行の案: 「v2.4.2（12/22）で一覧ツールに `fields`（#4201、opt-in、フラグ不要）。デモの一覧は `fields` で絞る。デモは v2.4.2 以上で」。
+  - 実際に出力が短くなるかは、リハーサルで確かめる（推測）。
+- 点が動かない理由: 保留の理由（dependabot toolset が opt-in、権限、Backlog MCP との重複）は変わっていない。
+- `get_file_blame` を単独候補にしない判断（practitioner）は妥当。
+- Copilot を issue に割り当てる前の承認（#4163）は、社内ツールに Copilot がないので無関係。
+
+### 3-2. runner-images #15566 → 次点 15「ランナーイメージの棚卸し」
+**判定: 構成には足さない。backlog のメモに「Not planned で Close、追跡しない」の 1 行だけ書く。**
+- 原文の確認結果:
+  - タイトル: "[Windows] PostgreSQL 14 will be replaced with PostgreSQL 17 on Windows Server 2022 starting January 26, 2027"。12/21 に v-dovchar が起票。
+  - ステータスは **Closed as not planned**。閉じた人・日時はページに表示されず、説明のコメントもない。
+  - サービス名・`PGROOT` / `PGBIN` / `PGDATA`・対処 3 つは、practitioner の記述と一致。
+  - チェックリストは、取得結果ではどれもチェック状態が判別できなかった。「確かな範囲はタイトルだけ」という practitioner の判断は妥当。
+- 構成に足さない理由:
+  - 「Not planned」で閉じられた告知は、実施されない可能性がある。
+  - 先例: #15368（起票者が自分で Close）は 11/27 に「追跡終了」とした。
+  - 「1/26 から 17 になる」と 1 行でも書くと、誤情報になり得る。
+  - 社内 CI が Windows ランナーと PostgreSQL を使っているかも未確認。
+- 同じ内容の issue が改めて Open で起票されたら拾う。
+
+### 3-3. Claude Code 2.1.355 / 2.1.356
+**判定: 一致。TOP2 / TOP3 / VS Code に影響なし。**
+- GitHub Releases: v2.1.356（12/22 18:45、Latest）と v2.1.355（12/22 05:55）は、どちらも "What's changed / Bug fixes and reliability improvements" だけ。
+- docs changelog: 2.1.356 と 2.1.355 はどちらも December 22, 2026 付けで、同じ 1 行だけ。
+- TOP2 の 2.1.352 固定、TOP3 の「2.1.354 以上」、VS Code の「2.1.354 以上推奨」は変えなくてよい。
+- 注意（推測）: ノートが空なので、挙動が変わっていないとは言い切れない。各候補のリハーサルは、固定した版で行う方針を維持する。
+
+### 3-4. Flutter
+**判定: 一致。TOP1 に変化なし。**
+- releases_linux.json の確認結果:
+  - stable: 3.50.4（2026-12-21T22:22:01Z、Dart 3.14.4）
+  - beta: 3.52.0-0.2.pre（2026-12-19T00:41Z、Dart 3.15.0-235.1.beta）
+  - これより新しい項目はない。
 
 ---
 
-## 4. 点のまとめ（critic の参考点）
+## 4. 見送り判断の妥当性
 
-| 候補 | 新しさ | 実務 | 15分 | デモ | 合計 | 判定 |
-|---|---|---|---|---|---|---|
-| A. 5.6 に切り替わった（trend-scout） | 5 | 3 | 3 | 2 | 13 | 却下（単独）。統合案の導入と周知へ |
-| B. 5.6 に変わった日にやること（practitioner） | 5 | 3 | 4 | 2 | 14 | 条件付き。周知で代替可 |
-| C. 指示ファイルの棚卸し（practitioner） | 3 | 4 | 4 | 3 | 14 | 条件付き |
-| A+B+C 均等 | 5 | 4 | 3 | 3 | 15 | 非推奨（薄い） |
-| **C 主役 + A/B 導入 3 分** | 4 | 4 | 4 | 3 | **15** | **条件付き（推奨の組み方）** |
-| TOP1 Flutter | 5 | 4 | 4 | 4 | 17 | 採用可。「上げるなら 3.50.4」 |
-| TOP2 `/code-review` | 4 | 4 | 3 | 5 | 16 | 2.1.352 固定を維持。`--base` は使わない |
-| TOP3 許可確認 | 5 | 3 | 4 | 4 | 16 | 不変（12/25 で 15）。2.1.354 分は想定問答 |
-| VS Code | 5 | 3 | 4 | 4 | 16 | 不変。デモ 2.1.354 以上推奨 |
-| Remote Control | 2 | 2 | 4 | 4 | 12 | 不変。周知は条件付き |
-| Gemini agent | 5 | 3 | 4 | 1 | 13 | 不変（一次情報未確認） |
+| 見送り | 判定 | コメント |
+|---|---|---|
+| Projects can now message each other（12/22、beta） | **妥当。ただし trend-scout の理由を訂正する** | changelog の Account type は "Individual"、Plan は Pro / Max / Ultra。docs（claude-projects#message-another-project）にも "Messages between projects are available on Pro, Max, and Ultra plans." と**明記**されている（Projects 本体は Team / Enterprise も対象）。trend-scout の「Team 除外の明記はない」「Team が対象かは不明」は誤りで、practitioner の「Team は対象外」が正しい。**保留 13 の Owner 確認事項にも足さない**（Team の機能ではないので、Owner に聞いても答えが出ない）。Team に来たら拾う |
+| Structured outputs v2 / thinking summary のストリーム停止（12/21） | 妥当（URL は未取得） | API を直接使う人向け。Async tools（12/10 却下）、Opus 5.6 周知（12/22）と同じ理由で一貫している。今回は原文を照合していない |
+| Duet のモデル・effort 選択 | 妥当 | Duet は 12/11 に却下済み |
+| Next.js v16.6.0-canary.31 | 妥当 | canary。11/30 に却下した RC と同じ扱い |
+| Copilot code review の課金（12/30 から既定で organization 負担） | 妥当 | 社内ツールに Copilot がない。根拠も検索スニペットだけ |
+| `get_file_blame` の単独候補化 | 妥当 | ローカルなら `git blame` で足りる |
 
-## 5. 訂正・指摘一覧
+---
 
-1. trend-scout「料金が一次情報同士で食い違う」→ **誤り**。pricing では Opus 5.5 / 5.6 とも $4/$20、Sonnet 5.5 / 5.6 とも $2/$10。
-2. trend-scout「Team 利用者全員の effort が黙って変わった」→ 5.5 の既定も medium。変わるのは保存していた人だけ。auto-compact の 1M → 400K の方が気付きにくい。
-3. 「Sonnet 5.6 は thinking 常時 ON」は、Claude Code の対話利用では 5.5 から変化なし。breaking は `CLAUDE_CODE_EXTRA_BODY` と API 利用のみ。
-4. practitioner B のタイトルの `Shift+Up/Down` は v2.1.311 からある機能。新しいのはクラウド事業者向けだけ。
-5. `/doctor prompt-audit` の memory 点検は changelog のみ（docs の対象一覧は未更新）。`MEMORY.md` の 200 行 / 25KB は既存で、新しいのは起動時警告と `/status` の行だけ。
-6. Flutter #198472 は PR。403 と回避フラグの記述は CHANGELOG ではなく cherry-pick #198901 の説明文にある。3.50.4 の公開は JST では 12/22。
-7. TOP2: `--base` は docs の code-review-local に載っていない。比較対象の変更は `main...<branch>`。
-8. TOP3: `sandbox.filesystem.ask` は settings-reference に未掲載（4 配列のみ）。スライドに 1 行足す案は採らない。
-9. VS Code: `claudeCode.systemNotifications` は docs 検索で見つからない。デモに効くのは terminal diff 保存で編集が消える件の修正。
-
-## 照合した URL（取得できた）
-
-- https://github.com/anthropics/claude-code/releases/tag/v2.1.354 （"21 Dec 19:35"、年・タイムゾーンの表示なし）
-- https://claude.com/changelog/claude-opus-5-6-and-sonnet-5-6
-- https://claude.com/changelog/claude-opus-5-6-data-retention
-- https://claude.com/changelog/claude-sonnet-5-6-thinking-always-on
-- https://code.claude.com/docs/en/model-config （0〜100,000 文字と 100,000 文字以降の 2 回に分けて全体を確認）
-- https://code.claude.com/docs/en/memory
-- https://code.claude.com/docs/en/sandboxing
-- https://platform.claude.com/docs/en/about-claude/pricing
-- https://raw.githubusercontent.com/flutter/flutter/stable/CHANGELOG.md （先頭 100,000 文字。3.50.4 節は取得済み）
-- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 100,000 文字。3.50.4 / 3.50.3 は取得済み）
-- https://github.com/flutter/flutter/issues/198472 （PR #198472 に転送。#198900 / #198901 の説明はこのページから）
-- docs の検索 API（https://code.claude.com/docs/.well-known/search）で確認したもの:
-  - `sandbox.filesystem.ask` → settings-reference#sandbox-filesystem（ask なし）
-  - `code-review --base` → code-review-local#choose-what-to-review、ultrareview#review-against-a-different-base
-  - `claudeCode.systemNotifications` → 該当なし
-
-## 取得できなかった URL
-
-- https://workspaceupdates.googleblog.com/2026/12/bringing-gemini-agent-and-new-admin-controls-to-Google-Workspace-Business-plans.html （ENOTFOUND。workspaceupdates.googleblog.com をネットワーク許可リストに入れる必要あり）
-- 試していないもの: https://raw.githubusercontent.com/dart-lang/sdk/stable/CHANGELOG.md （Dart 3.14.4 の中身は trend-scout の報告のみ。本枠の判断には影響しない）、https://code.claude.com/docs/en/doctor （practitioner の報告で 404）
+## 取得できなかった URL / 照合していないもの
+- 取得できたが一部だけ:
+  - https://code.claude.com/docs/en/changelog （先頭 100,000 文字。2.1.355 / 2.1.356 の節は取得済み）
+  - https://code.claude.com/docs/en/sub-agents （2 回に分けて全体を確認した）
+  - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 100,000 文字。最新 5 件は取得済み）
+  - https://code.claude.com/docs/en/env-vars の `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR` の行（docs 検索の結果では途中で切れていた。advisor ページの記述で照合した）
+- 今回取得していない（判定に影響しないため）:
+  - https://claude.com/changelog/structured-outputs-v2
+  - https://claude.com/changelog/thinking-summaries-no-longer-stream
+  - gh / Backlog MCP / Firebase CLI / Next.js のリリースページ（「変化なし」の報告は照合していない）
+  - workspaceupdates.googleblog.com（以前から ENOTFOUND）
+- 一部のページは WebFetch の要約経由で読んだため、逐語の引用ではないものがある（changelog の advisor ページ、GitHub MCP のリリースページ）。日付・変数名・版番号は docs 原文で照合した。
