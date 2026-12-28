@@ -1,155 +1,115 @@
-# critic 判定メモ 2026-12-25（JST 朝）
+# critic 判定メモ 2026-12-28（JST）
 
 - 対象: notes/trend-scout.md、notes/practitioner.md（どちらも新規候補 0 件）
-- 突き合わせ: CLAUDE.md、backlog.md、reports/2026-12-24.md
-- 照合した原文: 下の各項目の URL（すべて今回 WebFetch で取得した）
+- 突き合わせ: CLAUDE.md、backlog.md、reports/2026-12-25.md
+- 照合した原文: 下の各項目の URL（今回 WebFetch / WebSearch で確認したもの）
 
 ## 結論（要約）
 
 | 論点 | 判定 |
 |---|---|
-| (1) 「新規なし」の判断 | **妥当**。挙げるべき見落としは見つからなかった |
-| (2-1) 2.1.358 → TOP3「許可確認」の想定問答 1 行 | **条件付き**。原文は一致。ただし practitioner の言い回し「止まっていたのが**通るようになった**」は誤り。正しくは「確認・拒否ではなく、auto mode が**中身を審査する**ようになった」（通るとは限らない）。本日 TOP3 から外れるので backlog メモのみ |
-| (2-2) Backlog MCP v0.26.1 → 保留メモ | **採用可**（16 据え置き）。PR #321 で「Only title fields changed」→ ツール名不変、deny 書式はそのまま |
-| (2-3) runner-images #15456 の Closed | **報告は正しいが理由の補足が必要**。12/22 に **completed** として Close（not planned ではない）。同じ日に #13518・#15226・#14748 もまとめて completed で Close。日程の撤回は書かれていない。1 行補足は残してよいが、書き方を直す（下記） |
-| (2-4) Next.js canary 対象外 | **妥当** |
-| (3) TOP3 入れ替え（許可確認 15 → VS Code 16） | **妥当（条件付き）**。デモに `flutter analyze` を使う案は**やめる**（過去テーマ・TOP1 と重なる）。デモの版を 1 つに固定し、拡張の自動更新を止める |
-| (3) Backlog MCP（16）を TOP3 に入れない | **妥当**。社内許可が取れていないので、デモも発表もできない |
-| (4) TOP1 の期限 | **1/5 の回から新しさ 4（16）**。3.50.3 / 3.50.4 には gen-l10n の修正がなく、延長の根拠にならない |
-| (4) TOP2 の期限 | CLAUDE.md に 4 点の目安がない。前例に合わせて「中核から 2 か月 = **1/19 の回から 3（15）**」をリードが決めておくことを勧める（推測による提案） |
+| (1) 「新規なし」 | **妥当**。critic の抜き取り確認でも 12/25 以降の一次情報の動きはなかった |
+| (2a) npm dist-tags `stable: 2.1.352` | **値は一致、使い方は条件付き**。stable チャネルは「約 1 週間遅れで動く」チャネルなので、「デモ版を 2.1.352 に固定する理由」には使えない。backlog のリハーサルメモ 1 行まで。スライドには載せない |
+| (2b) Gemini agent の Business 提供 | **条件付きで 1 行追記可**。12/22 メモとほぼ重複。新しいのは「新規顧客 12/11〜」「Business Starter / Standard / Plus」の 2 点だけで、検索スニペットのみ。「検索スニペットのみ、本文未読」と明記するなら追記してよい。点は動かさない |
+| (2c-1) Workspace 12/18 週次まとめ（Antigravity / Gemini Helium） | **候補にも周知にもしない**。調査メモに 1 行残すだけ |
+| (2c-2) Copilot code review の 12/30 請求変更・1/14 effort 変更 | **勉強会の候補にはしない。12/30 の請求変更だけは「人間への確認」に条件付きの 1 行を入れてよい**。1/14 の effort 変更は critic の検索では裏付けが見つからず、載せない |
+| (3) TOP3（17 / 16 / 16） | **妥当。12/28 の時点で期限による点の変化はない**。次に点が変わるのは 1/5（TOP1 → 16） |
 
 ---
 
 ## (1) 「新規なし」の判断 — 妥当
 
-critic が確認した結果（どれも 12/24 レポートの時点から変化なし、または 2 人の報告と一致）:
-- claude.com/changelog: 最新は 12/22「Projects can now message each other」。12/23〜12/25 付けの項目はない。
-  - https://claude.com/changelog
-- Claude Code: 2.1.358（24 Dec 03:55）が Latest。それより新しい版はない。
+critic が今回取得して確認した結果（2 人の報告と一致）:
+- Claude Code: Latest は v2.1.358（24 Dec）。その次は v2.1.357（23 Dec）、v2.1.356（22 Dec）。それより新しい版はない。
   - https://github.com/anthropics/claude-code/releases
-- claude-code-action: 最新は v1.0.298（12 Dec）。対象期間の更新はない。
-  - https://github.com/anthropics/claude-code-action/releases
-- Flutter: stable 3.50.4（2026-12-21、Dart 3.14.4）、beta 3.52.0-0.2.pre（2026-12-19）。
+- claude.com/changelog: 最新は Dec 22, 2026 の「Projects can now message each other」。それ以降の項目はない。
+  - https://claude.com/changelog
+- Flutter: stable 3.50.4（2026-12-21T22:22Z）、beta 3.52.0-0.2.pre（2026-12-19）。
   - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
-- gh v2.108.0（16 Dec）、GitHub MCP Server v2.4.2（22 Dec）、Firebase CLI v16.0.1（17 Dec）、VS Code 1.151.1（19 Dec）、Backlog MCP v0.26.1（24 Dec）。どれも Latest のまま。
+- gh: v2.108.0（16 Dec 2026）が最新。
   - https://github.com/cli/cli/releases
-  - https://github.com/github/github-mcp-server/releases
-  - https://github.com/firebase/firebase-tools/releases
-  - https://github.com/microsoft/vscode/releases
-  - https://github.com/nulab/backlog-mcp-server/releases
 
 見落としの可能性（推測）:
-- Xcode / Android Studio は今回も誰も見ていない。年末で、判断は変わらないと見る。
-- 一次情報のホストで ENOTFOUND が続いている件は前回と同じ。
+- Xcode / Android Studio は今回も誰も見ていない。年末なので判断は変わらないと見る（前回と同じ）。
+- workspaceupdates.googleblog.com と github.blog は critic の環境でも ENOTFOUND だった。セッションのネットワーク許可の外にあると見られる。Google Workspace 系と GitHub 公式ブログの一次情報は、この 3 週間ずっと確かめられていない。社内の公式 AI（Gemini）に直結する保留候補があるので、**この 2 ホストの許可を人間に依頼することを強く勧める**（運用上の提案）。
 
 ## (2) 既出の更新
 
-### (2-1) Claude Code 2.1.358 → TOP3「許可確認」— 条件付き（言い回しを直す。backlog メモのみ）
+### (2a) npm dist-tags → TOP2 — 値は一致、使い方は条件付き
 
-- 原文（GitHub Releases と docs changelog で一致。docs の日付は December 24, 2026）:
-  - "Windows: Improved auto mode to check an `rm` in Git Bash whose target isn't written out, such as `cd out && rm -rf *`, instead of asking or refusing"
-  - https://github.com/anthropics/claude-code/releases/tag/v2.1.358
-  - https://code.claude.com/docs/en/changelog
-- 2 人の引用は原文と一致する。
-- **practitioner の想定問答案は誤り**。「以前は止まっていたのが通るようになった」と書いているが、原文は「確認・拒否する代わりに **check（審査）** する」で、通すとは書いていない。審査の結果、ブロックされることもあり得る。
-  - trend-scout の書き方（「2.1.357 以前なら確認か拒否、2.1.358 以降は auto mode が中身を審査する」）が正しい。こちらを使う。
-- 本日の回で TOP3 から外れるので、レポートの構成には入れない。backlog のメモ 1 行だけでよい。
-  - 案: `12/25: 2.1.358（Windows + Git Bash + auto mode のみ）で対象が書かれていない rm（cd out && rm -rf *）を確認・拒否でなく審査する → 想定問答。「通るようになった」と言わない。15`
-- 点は動かない。
+- 原文（registry の先頭部分）: `{"stable":"2.1.352","latest":"2.1.358","next":"2.1.358"}`。practitioner の報告と一致する。`time` 欄は critic の取得範囲にも入っておらず、stable がいつ 2.1.352 になったかは未確認のまま。
+  - https://registry.npmjs.org/@anthropic-ai/claude-code
+- **ただし「なぜこの版か」の説明に使うのは不可**。公式 docs の setup ページの記載は次のとおり:
+  - `"stable"`: "use a version that is typically about one week old, skipping releases with major regressions"
+  - "If you choose the stable channel, a native installation can move down to a version that's older than yours."
+  - "A newly launched model can require a Claude Code version newer than the stable channel serves."
+  - https://code.claude.com/docs/en/setup
+  - つまり stable は動くチャネルで、今 2.1.352 なのはたまたま。発表日（早くても 1/5 以降）には別の版になっている可能性が高い（推測）。TOP2 を 2.1.352 に固定した本当の理由は、誰も始めていない `/loop` が勝手に動く不具合の修正（2.1.352）と、2.1.354 からの既定 Opus 5.6 を避けること。npm の stable タグとは関係がない。スライドに「stable チャネルの版だから」と書くと、発表日には事実と違っている恐れがある。
+- 使ってよい範囲（リハーサルメモ）:
+  - 固定のやり方は docs どおり `curl -fsSL https://claude.ai/install.sh | bash -s 2.1.352` と `DISABLE_AUTOUPDATER=1` で行う（`claude update` まで止めたいなら `DISABLE_UPDATES`）。`autoUpdatesChannel: "stable"` だけに頼らない。stable はいずれ 2.1.352 より上に動く。
+  - Homebrew の `claude-code` cask は stable を追う。今入れると 2.1.352 になる可能性があるが、これも動くので固定の手段にしない。
+  - npm の dist-tag `stable` とネイティブインストーラーの stable チャネルが同じ版を指しているかは確かめていない（推測では同じ）。
+- 点は動かない。backlog 案: `12/28: npm dist-tag stable=2.1.352（latest 2.1.358）。stable は約 1 週間遅れで動くので固定の理由にしない。固定は install.sh に版を指定 + DISABLE_AUTOUPDATER。16 据え置き`
 
-### (2-2) Backlog MCP Server v0.26.1 → 保留「Backlog MCP」— 採用可（16 据え置き）
+### (2b) Gemini agent の Workspace Business 提供 — 条件付きで 1 行追記可
 
-- Releases: v0.26.1（24 Dec、Latest）の中身は "feat: add display titles to all built-in MCP tools by @katayama8000 in #321" の 1 件だけ。
-  - https://github.com/nulab/backlog-mcp-server/releases
-- PR #321（Dec 24 merge、merge commit 7167ebe）:
-  - "Define a human-readable title alongside each of the 70 built-in tool names and pass it through to the MCP SDK."
-  - "Compared tools/list before and after in single-organization (69 tools) and multi-organization (70 tools)" → "Only title fields changed."
-  - https://github.com/nulab/backlog-mcp-server/pull/321
-- ツール名が変わらないことは、上の「Only title fields changed」から読める（直接の明記ではない）。`mcp__backlog__...` の deny ルールはそのまま使える。
-- 補足: 「70 ツール」は複数組織の構成での数。単一組織では 69。メモに「70」と書くなら、この注記を付ける。
-- タイトルの文字列の例と、Claude Code の画面に出るかどうかは、PR に書かれていない（2 人の報告どおり）。
-- 点は動かない。保留の理由（社内許可待ち）は解消していない。
+- 12/22 の backlog メモに「Business の既存顧客に 12/16 から管理者 opt-in で順次（二次情報のみ）」がもう載っている。今回の practitioner の報告で新しいのは次の 2 点だけ:
+  - 新規の Business 顧客には 12/11 から順次
+  - 対象は Business Starter / Standard / Plus
+- 本文は critic の環境でも ENOTFOUND で読めなかった。ホストは公式（workspaceupdates）だが、本文を読んでいない以上、**扱いは二次情報と同じ**（CLAUDE.md の根拠ルール）。
+  - https://workspaceupdates.googleblog.com/2026/12/bringing-gemini-agent-and-new-admin-controls-to-Google-Workspace-Business-plans.html （取得失敗）
+- 判定: 追記するなら「検索スニペットのみ、本文未読」を明記した 1 行にする。「対象エディションは不明」という既存の記述は消さず、「スニペットでは Business Starter / Standard / Plus」と並べて書く。点（13）は動かさない。
+- 社内テナントの状態を確かめるだけで評価が 15〜16 に上がる候補（12/18 メモ）。一次情報を待つより、管理者に「Gemini agent の opt-in 画面が管理コンソールに出ているか」を聞く方が早い（提案）。
 
-### (2-3) runner-images #15456 → 次点「ランナーイメージ」— 理由を補足して書き方を直す
+### (2c-1) Workspace 12/18 週次まとめ（Antigravity / Gemini Helium） — 候補にも周知にもしない
 
-照合の結果:
-- issue 本体のページでは、状態の表示と Close のイベントが読めなかった。ページの構成のせいで、取得した内容に出てこない。API（api.github.com）は 403 で取得できなかった。
-  - https://github.com/actions/runner-images/issues/15456
-- 一覧の検索で、Close の理由を絞り込んで確認した:
-  - `reason:completed` の結果に **#15456（Dec 22, 2026）が入っている**。同じ日に #13518（macOS 14 退役）、#15226（ADO の macOS 14 Intel 延長）、#14748（`ubuntu-latest` → 26.04）も completed で Close されている。
-    - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+is%3Aclosed+reason%3Acompleted+sort%3Aupdated-desc
-  - `reason:not-planned` の結果には #15456 は入っていない（#15566 は入っている。12/23 に「追跡しない」と決めたとおり）。
-    - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+is%3Aclosed+reason%3Anot-planned+sort%3Aupdated-desc
-- 本文とタイトルは今も「deprecation August 2, 2027 / retirement November 29, 2027」のまま。日程を変えたという記載はない。12/4 のコメント 1 件のあとに返信はない。
-- 読み方（推測）: 同じ日に 4 件をまとめて completed で閉じているので、告知 issue の片付けと見るのが自然。予定の撤回ではない。
-- 次点への影響:
-  - #15456 の 1 行補足は残してよい。ただし「告知 issue は 12/22 に completed で Close。日程は本文のまま（撤回の記載なし）」と書く。「Open の告知」として引用しない。
-  - **追加で気付いた点**: 本候補の中核の #14748（`ubuntu-latest` → 26.04）も 12/22 に completed で Close された。11 月の変更は「告知中」ではなく「済んだ話」になった。新しさは今後さらに不利になる。点は 15 のままでよいが、出すなら「1 月に来るもの」（#15552 の .NET 9 削除と #15557 の MSYS2 UCRT64、どちらも 2027-01-04 開始予定）を主役に組み直すことを勧める。
+- 理由:
+  1. 根拠は検索の要約だけで、本文は ENOTFOUND。CLAUDE.md のルールでは減点の対象になり、点を付けられる材料がない。
+  2. 12/18 の話で、今回の対象期間（12/25〜12/28）の外にある。
+  3. Antigravity は 11/24 に「Gemini CLI → Antigravity CLI 移行」を却下している。「Workspace アカウントで使える」が開発者向けの使い方を変える話なのか分からない。分からないまま出すと、却下した話の焼き直しになる恐れがある。
+  4. 「Gemini Helium」が何なのか（モデル名なのか機能名なのか）は、要約からは分からない。
+- 扱い: レポートの調査メモに 1 行（「一次情報が読めたら、保留『Gemini agent と minis』と一緒に確認する」）。backlog には足さない。
 
-### (2-4) Next.js canary — 妥当
+### (2c-2) GitHub Copilot code review の変更 — 勉強会の候補にはしない。12/30 は条件付きで確認 1 行
 
-- pre-release で、11/30 の却下理由（RC・社内利用は未確認）がそのまま当てはまる。
+- 12/30 の請求変更: critic の検索で、github.blog の changelog に「Copilot code review billing will default to the organization」（URL の日付は 2026-11-25）が見つかった。検索の要約によると、請求方法を選んでいない Copilot Business / Enterprise の org では、12/30 から利用者のレビュー代が org に請求される。12/30 より前に Member を選べば今のまま。本文は ENOTFOUND で読めていない。
+  - https://github.blog/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization （タイトルと URL は検索結果で確認、本文未取得）
+  - 告知は 11/25 で、1 か月以上前のもの。新しいネタではない。
+- 1/14 の「既定の effort が Adaptive に」: critic の検索では裏付けが見つからなかった。見つかったのは、9/28 に既定が Lite から Balanced に変わったという 8 月の告知だけ。**未確認なので、どこにも載せない**。
+- 判定:
+  - 勉強会ネタとしては却下相当。社内は Claude 中心で、過去テーマ「Copilot から Claude への乗り換え」とも重なる。15 分にならない。
+  - ただし 12/30 は今回のレポートの 2 日後。社内の GitHub org で Copilot Business / Enterprise の契約が残っていれば、org 側に請求が増える可能性がある（推測）。「人間への確認」に条件付きで 1 行入れるのは妥当: 「社内 org に Copilot の契約が残っていれば、12/30 より前に code review の請求先の設定を確認（本文未読、検索要約ベース）」。周知の文面までは作らない。
 
-## (3) TOP3 の入れ替え — 妥当（条件付き）
+## (3) TOP3 の点と順位（12/28 時点） — 妥当、期限による変化なし
 
-### 点の確認
-- 許可確認: 中核は v2.1.332（11/25 01:32）。前回 critic が決めたルール（期限日の当日から落とす）で、**12/25 の回から新しさ 4 → 15**。正しい。
-- VS Code（ターミナル読み取り + Fix / Resolve）: 5/3/4/4 = 16。新しさ 5 の根拠を原文で確認した。
-  - v2.1.345（GitHub の表示は "10 Dec, 22:04"、JST では 12/11 と推測）: "[VSCode] Added tools that let Claude see your recent terminal commands with their output, and list your open tabs; permission rules can make each ask, or turn it off"
-    - https://github.com/anthropics/claude-code/releases/tag/v2.1.345
-  - 公式告知（Dec 13, 2026）「Ask about your VS Code terminal」
-    - https://claude.com/changelog/vs-code-reads-terminal-and-tabs
-  - **新しさ 5 の期限**: 根拠を 2.1.345 に置けば 1/11 の回から 4、公式告知に置けば 1/13 の回から 4。backlog の書き方（「中核から 1 か月で 4」）に合わせ、**2.1.345 を根拠にして「1/11 の回から 15」と今のうちにメモする**ことを勧める。
-- 同じ 16 の Backlog MCP を TOP3 に入れない扱い: **妥当**。API キーと外部 MCP の社内許可がないので、デモも発表もできない。点が同じでも、出せない候補を TOP3 に置くべきではない。
+| 順位 | 候補 | 今回 | 次の期限 |
+|---|---|---|---|
+| 1 | Flutter 3.50 移行 | 17（5/4/4/4） | 1/5 の回から新しさ 4 → 16（12/25 に確定済み） |
+| 2 | `/code-review` + `/loop` | 16（4/4/3/5） | 1/19 の回から 15（「中核から 2 か月で 3」の提案。未確定） |
+| 3 | VS Code ターミナル読み取り + Fix / Resolve | 16（5/3/4/4） | 1/11 の回から新しさ 4 → 15（根拠を 2.1.345 に置いた場合） |
+| 次点 | 許可確認との付き合い方 | 15 | 1/25 の回から 14（同じ提案を採った場合） |
 
-### VS Code 候補を TOP3 に載せるときの直し（条件）
-1. **デモに `flutter analyze` を使わない**。backlog の 12/11 メモは「統合ターミナルで `flutter analyze` を失敗させる」だが、11/24 のメモは「Flutter 以外のリポジトリでデモ」で、食い違っている。過去テーマ「Claude を使った Flutter モバイル開発の実践」とも TOP1 とも重なるので、11/24 の方針に戻す。Web やインフラの人にも届くように、`npm run build` / `tsc` の型エラーなどを使う。
-2. **デモの版を 1 つに固定する**。backlog には「2.1.345 以上 → 2.1.346 → … → 2.1.354 以上推奨（推測）」と下限が積み重なっているだけで、固定した版がない。
-   - 現時点では **2.1.354 以上の 1 版（例: 最新の 2.1.358）に固定**し、その版でリハーサルとスクショ（new look のチップ表示）を揃えることを勧める。2.1.358 の変更は Windows の auto mode 1 行だけで、VS Code には影響しない。
-   - VS Code 拡張は自動で更新されるので、発表日まで**拡張の自動更新を止める**（推測ではなく一般的な注意）。
-   - TOP2 は 2.1.352 固定（Opus 5.5）。同じ回に両方出すなら、版とモデルが違うことを発表者にはっきり伝える。2.1.354 以上は既定が Opus 5.6 になるので、デモ前に `/status` でモデルを確認する。
-3. **注意点のスライドは、公式告知の文言に合わせる**:
-   - Auto / Plan / Bypass では「確認せずに読むことがある」（"might not ask before a lookup"）。Manual / Accept edits では先に確認する。
-   - permission rules で毎回 ask にできる。最近のコマンド、開いているタブ、またはその両方へのアクセスを切れる。
-   - Read の deny や hook、sandbox ではターミナル出力は隠れない（backlog の既存メモ）。
-   - 公式告知（12/13）は「telemetry OFF では使えない」としている。一方 2.1.353 の changelog では、telemetry OFF でも動くようになった（backlog 12/21 メモ）。スライドは 2.1.353 以降の動きで書き、告知記事の古い一文をそのまま引用しない。
-4. **構成案（15 分）**:
-   1. （3 分）何を読むのか（最近のコマンドと出力、開いているタブ）と、モードごとの確認の有無
-   2. （8 分）デモ: 統合ターミナルでビルドを失敗させる → 「なんで落ちた？」→ 修正 → Review Session Changes で差分を確認。Resolve Merge Conflicts は 1 枚か 1 分だけ
-   3. （4 分）注意点: 確認なしで読まれる、ask ルールの書き方（`mcp__claude-vscode__getTerminalCommands`）、隠したいものの扱い。外れた TOP3「許可確認」の deny / ask の話は、ここに 1 枚だけ吸収できる
-5. **弱点（点には反映済み、言っておく）**: 実務 3 は「VS Code のチャットパネルを使う人が半数を超えるか不明」だから。Flutter の人は Android Studio を使うことも多いと推測している。これで TOP3 のうち 2 本が Claude Code の話になり、インフラの人向けの枠がない。採点上の問題はないが、リードは人間への確認事項に入れておくとよい。
-
-## (4) 新しさの期限
-
-- **TOP1 Flutter（17）**: 新しさ 5 の中核は、3.50.2（2026-12-05）の gen-l10n 修正（#191072）。3.50.3 と 3.50.4 は「上げるならこの版」というだけで、gen-l10n の追加修正は入っていない（backlog の 12/11・12/22 メモ、releases_linux.json で日付を確認）。
-  - よって延長の根拠にならない。期限日の当日から落とすルールで、**1/5 の回から新しさ 4 → 16** とするのが筋。「年明けに決める」と先送りせず、今の時点で決めておくことを勧める。
-  - 1/5 の時点で TOP1 / TOP2 / VS Code がすべて 16 で並ぶ。同点のときの順位の決め方（デモの確実さ、対象者の広さなど）を、リードが先に決めておく必要がある。
-- **TOP2 `/code-review`（16）**: 新しさ 4 は 12/19（中核 11/19 から 1 か月）から。CLAUDE.md には 5 点と 1 点の目安しかなく、3 に落ちる日の決まりがない。
-  - 前例に合わせて「中核から 2 か月で 3」とすると、**1/19 の回から 15**（推測による提案）。2.1.347・2.1.348（12/15〜12/16）の表示変更は周辺の変更で、中核ではないので延長しない。
-  - リードがこの規則を backlog に一度書いておけば、毎回判断しなくて済む。許可確認も同じ規則なら 1/25 に 3（14）。
+- 12/28 で期限が来る候補はない。12/25 から 12/28 の間に、点の根拠になる一次情報（新しい版や告知）も出ていない。
+- 2 位と 3 位はどちらも 16。順位は 12/25 のままでよい。理由はデモ映え（5 対 4）で、12/25 の「人間への確認 2」で出した同点ルール案（実務 → デモ映え）とも合う（実務はどちらも 4 と 3 で、TOP2 が上）。
+- 他の保留候補にも、12/28 で期限が来るものはない（Gemini agent・Explore は 1/9 ごろまで新しさ 5、推測による計算）。
+- 前回からの持ち越しで、日付が迫っているもの（点ではなく周知）:
+  - advisor 終了は 2027-01-05 UTC。周知の文案は reports/2026-12-23.md。年末年始を挟むので、今回のレポートでも確認事項の先頭近くに残すべき。
+  - runner-images #15552 と #15557 は 2027-01-04 開始予定。次点「ランナーイメージ」を出すかどうかの返事は、1/4 より前にほしい。
 
 ## 取得状況・注意
 
-- 今回 WebFetch で取得した URL:
+- 今回取得した URL:
+  - https://registry.npmjs.org/@anthropic-ai/claude-code （先頭 10 万字。dist-tags は取得済み、`time` 欄は未取得）
+  - https://code.claude.com/docs/en/setup
   - https://github.com/anthropics/claude-code/releases
-  - https://github.com/anthropics/claude-code/releases/tag/v2.1.345
-  - https://code.claude.com/docs/en/changelog （先頭 100,000 文字。2.1.356〜2.1.358 の節は取得済み）
   - https://claude.com/changelog
-  - https://claude.com/changelog/vs-code-reads-terminal-and-tabs
-  - https://github.com/nulab/backlog-mcp-server/releases
-  - https://github.com/nulab/backlog-mcp-server/pull/321
-  - https://github.com/actions/runner-images/issues/15456 （状態の表示は読めず）
-  - https://github.com/actions/runner-images/issues/14748 （状態の表示は読めず）
-  - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+sort%3Acreated-desc
-  - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+is%3Aclosed+reason%3Acompleted+sort%3Aupdated-desc
-  - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+is%3Aclosed+reason%3Anot-planned+sort%3Aupdated-desc
-  - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 100,000 文字。最新の版は取得済み）
+  - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字）
   - https://github.com/cli/cli/releases
-  - https://github.com/github/github-mcp-server/releases
-  - https://github.com/firebase/firebase-tools/releases
-  - https://github.com/microsoft/vscode/releases
-  - https://github.com/anthropics/claude-code-action/releases
-- 取得できなかった URL: https://api.github.com/repos/actions/runner-images/issues/15456 （403）
-- #15456 の Close の理由は、issue 本体ではなく、一覧の `reason:` 絞り込みで確かめた。Close を伝えるコメントは本体にない。
-- WebFetch は要約を返すので、引用はその要約を通したもの。版、日付、issue 番号は複数のページで照らし合わせた。
+- 取得できなかった URL（ENOTFOUND）:
+  - https://workspaceupdates.googleblog.com/2026/12/bringing-gemini-agent-and-new-admin-controls-to-Google-Workspace-Business-plans.html
+  - https://github.blog/changelog/
+  - このホストを読むには、セッションのネットワーク設定で workspaceupdates.googleblog.com と github.blog を許可する必要がある
+- 検索結果のタイトルだけで使ったもの: https://github.blog/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization
+- https://github.com/flutter/flutter/releases は古いスナップショット（3.19 beta が最新と表示）しか返さなかった。判定には使っていない。
+- WebFetch は要約を返すので、引用はその要約を通したもの。
 - 今回も、ツールを呼ぶたびに PostToolUse フックのエラー（`wf-collector.py` が見つからない、`base64: invalid input`）が出た。判定には影響していない。
