@@ -1,97 +1,82 @@
-# practitioner 調査メモ（2026-12-31 JST 実行）
+# practitioner 調査メモ（2027-01-01 09:10 JST 実行）
 
-- 対象期間: reports/2026-12-30.md の後（2026-12-30〜12-31 JST）
+- 対象期間: reports/2026-12-31.md（12/31 朝 JST）の後から今回まで（実質 12/31〜1/1）
 - 観点: 社内（Flutter 中心のモバイル / Web / インフラ、Google Workspace + Gemini、Backlog、GitHub、Claude Team）で明日から試せる・デモできるか
-- 読んだもの: CLAUDE.md、backlog.md、reports/2026-12-30.md、前回の notes/practitioner.md
+- 読んだもの: CLAUDE.md、backlog.md、reports/2026-12-31.md、前回の notes/practitioner.md
 
 ## 結論: 新規 0 件
 
-12/30〜12/31 に、主な確認先で新しい stable 系のリリースや告知はなかった。動いていたのは Dart の dev タグだけ。無理に埋めない。
-そのため「タイトル / 概要 / 持ち帰れるもの / 15 分構成 / 根拠 URL」の候補欄はない。
+12/31〜1/1 に、主な確認先で新しい stable 系のリリースや告知はなかった。動いていたのは Dart の dev タグと Gemini CLI の nightly だけ。無理に埋めない。
+そのため「タイトル / 概要 / 社内でどう試せるか / 根拠 URL / 公開日 / 仮スコア / 注意点」の候補欄はない。
 
 ## 既出の更新
 
-### 1. 次点「ランナーイメージ」: #15552・#15557 は 1/4 開始予定のまま。#15315 は一覧の更新日が 12/30 だが新しい発言は見えない
-- #15552（.NET 9 SDK 削除）: Open、12/22 以降コメントなし。開始日 2027-01-04。タイミングの原文は "The change will reach runners as updated images deploy; timing may vary by image and environment." → 「1/4 に一斉に消える」とは言わない。1/4 当日に動かなくても、その後に順次反映される可能性がある。
-- #15557（MSYS2 の既定を UCRT64 へ）: Open（Backlog）、12/18 以降コメントなし。原文 "Image deployment will start on January 4, 2027 and will take 2-3 days."。一時回避の原文 "To keep the old environment for now, set `MSYSTEM: MINGW64` in the workflow's `env`."
-- 実務上の注意（新情報ではなく、年明け最初の回に向けた整理）: 1/4（日）〜1/6 ごろにイメージが入れ替わる。年明け最初の CI が落ちたら、まず `windows-*` で MSYS2 を使っていないか、.NET 9 SDK を前提にしていないかを疑う。#15552 はイメージによって時期がずれるので、1/6 を過ぎても「もう全部変わった」と断定しない。
-- #15315（D: を ReFS へ）: 一覧の更新日が 2026-12-30 になっている。ただし取得したページには 12/30 付けのコメントがなく、12/29 のユーザーコメント（Swift のリンク失敗、opt-in イメージの提案）しか見えない。更新日が動いた理由は分からない（リアクションか編集か、取得できなかったコメントか）。Open のまま。12/2 の revert の後、メンテナの発言は見えない → 前回の扱い（触れるなら「12/2 に revert、再開の予定なし」の 1 行）を変えない。
-- #15606（WS2022 の PostgreSQL 17、2027-01-25 開始）: 一覧の更新日は 12/28 のままで変化なし。
-- 根拠（一次）: https://github.com/actions/runner-images/issues/15552 、 https://github.com/actions/runner-images/issues/15557 、 https://github.com/actions/runner-images/issues/15315 、 https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3Aannouncement+sort%3Aupdated-desc
+### 1. 【取りこぼし・期限あり】Claude Code 2.1.353（12/18）に 1 月の期限付き変更が 2 行あった（対象期間外、backlog 未記載）
+サードパーティの要約（claudekit）で見つけ、一次情報（GitHub Releases と docs changelog）で原文を確認した。12/21 の回で 2.1.353 を読んだときに拾えていなかったとみられる（推測）。
 
-### 2. 1/5 の advisor 停止: docs に日付の内訳がある（社内の Team には影響しない差分）
-- 一次情報 docs（code.claude.com/docs/en/advisor.md）の警告:
-  - Claude subscriptions と Anthropic Console アカウント: 2027-01-05 UTC（AWS Marketplace 経由の Enterprise は 2027-01-20 UTC）
-  - Claude Platform on AWS / Claude Models on Google Cloud（Anthropic managed）: 2027-01-20 UTC（v2.1.353 以上）
-  - 使い続けるには `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` を設定して再起動する。v2.1.353 以上が必要
-- 社内（Claude Team）は 1/5 UTC（= 1/5 9:00 JST）のまま。周知文案（reports/2026-12-23.md）は変えなくてよい。
-- 補足（docs の Requirements 節）: `DISABLE_TELEMETRY` などで feature flag の取得を止めたセッションには advisor のフラグが届かない。docs はこの場合も同じ環境変数を案内している。周知に足すなら「telemetry を切っている人は、すでに advisor が動いていない可能性がある」の 1 行まで（推測を含む）。
-- 1/20 の日付がいつ docs に入ったかは分からない（12/30 より前からあった可能性もある）。
-- changelog（12/21）に変化なし。時刻は書かれておらず、環境変数の名前もない（名前は docs で確認した）。
-- 根拠（一次）: https://code.claude.com/docs/en/advisor.md 、 https://claude.com/changelog/claude-code-advisor-turns-off-by-default
+- (a) cloud セッションの古い鍵交換の打ち切り（**1/4 以降**）
+  - 原文（docs changelog、2.1.353 の Changed 節）: "[Claude Code on the web] Deprecated connections from cloud sessions to servers that support only DSA or the original Diffie-Hellman: they end on or after January 4, 2027; update such servers by then"
+  - 影響しうる既出候補: 保留「cloud scheduled task」、保留「新しい Projects」（cloud スレッド）。このリポジトリ自体も cloud scheduled task で動いている。
+  - 「servers」が何を指すか（SSH の git サーバーか、HTTPS の接続先か）は書かれていない。SSH を想定した話だと推測するが断定しない。社内の自前 git / 社内サーバーに cloud セッションから繋いでいる場合だけ関係する。GitHub.com だけなら影響はないと推測。
+  - 扱い: 勉強会ネタにはしない。インフラ担当への周知 1 行（「cloud セッションから繋ぐ社内サーバーが DSA 鍵か古い Diffie-Hellman しか受け付けない場合、1/4 以降つながらなくなる可能性」）。
+- (b) release channel が巻き戻っても native install は版を下げない（**1/6 から**）
+  - 原文: "Changed native installs, from January 6, 2027, to stay on their version when a release channel moves back to a release before 2.1.353; `claude install <version>` still installs it"
+  - TOP2 `/code-review` への影響: デモ版の固定方法は「`install.sh | bash -s 2.1.352` + `DISABLE_AUTOUPDATER=1`」（12/28 メモ）。明示的に版を指定して入れる方法は残る（`claude install <version>` は引き続き可）ので、固定方針は変えなくてよい。ただし「stable チャネルが 2.1.352 に戻ったら自動で下がる」ことは 1/6 以降は期待できない。リハーサルメモ 1 行で十分。
+  - 補足: 同じ 2.1.353 に "Added retirement warnings for Claude Opus 4.1, which retires on Bedrock on January 8, 2027 ..." もある。社内は Team で Bedrock 利用は未確認のため影響は小さいと推測。
+- 根拠（一次）: https://github.com/anthropics/claude-code/releases/tag/v2.1.353 、 https://code.claude.com/docs/en/changelog
+- 参考（二次、発見のきっかけ）: https://claudekit.io/en/updates/claude-code-2-1-353/
 
-### 3. Backlog の 2027-01-01 料金プラン改定: 公式ページがあることは確認したが、本文は読めない（ENOTFOUND）
-- 検索結果に出た公式ページ（タイトルと URL だけ確認、本文は未読）:
-  - 公式ブログ「【重要】2027年1月1日からBacklogのプランが新しくなります」 https://backlog.com/ja/blog/new-plans-2027/
-  - 公式ブログ「【重要】新しいプランの予約ができるようになりました」 https://backlog.com/ja/blog/new-plans-2027-reservation/
-  - ヘルプセンター「現在のプランと新しいプランの機能比較」と、プラン別の「適用開始日までに対応すべきこと」
-  - nulab.com「Backlog プラン改定に関するお知らせ」
-- 検索の要約から分かったこと（二次情報扱い、本文は未確認）:
-  - 発表は 2026-06-17。現行プランの新規契約は 12/31 で終わり、1/1 から 3 プラン（エコノミー / ビジネス / プロフェッショナル）になる
-  - 既存の契約は「1/1 以降、最初の契約更新日」に切り替わる。スペースごとに時期が違う
-  - 自動で移る先: スタンダード（15 名以下・30 プロジェクト以下）→ エコノミー、それを超えるか Nulab Pass 契約あり → ビジネス、プレミアム → ビジネス、プラチナ → プロフェッショナル。スターターは自動では移らず、予約が必要
-  - フリープランは 1/1 からユーザー上限が 10 → 5 名になる（12/31 までに追加した人は使い続けられる）
-  - 公式 PDF の比較表に Git / Subversion の行はあるが、どのプランで使えるかは要約からは分からない。API は記載が見つからない
-- 実務上の判断: 社内のスペースが変わるのは「1/1」ではなく「1/1 以降の最初の更新日」。Backlog MCP（保留枠）が使う API キーと Backlog Git が新プランで使えるかは、まだ確認できていない → backlog の 12/24 のメモ（契約担当に 1 行確認）のままでよい。勉強会ネタにはならない（発表は 6 月で新しくない、開発作業に直結しない）。
-- 根拠（いずれも本文は未読、タイトルと URL だけ確認）: https://backlog.com/ja/blog/new-plans-2027/ 、 https://nulab.com/ja/info/backlog-plan-renewal/ 、 https://backlog.com/ja/service-document/new-plans-2027.pdf
+### 2. 次点「ランナーイメージ」: 変化なし（1/4 開始予定のまま）
+- #15552（.NET 9 削除）: 担当者付き・Todo、12/22 以降コメントなし、編集表示なし。開始 2027-01-04。
+- #15557（MSYS2 既定を UCRT64）: Backlog 状態、12/18 以降コメントなし（リアクション 1 件のみ）。"Image deployment will start on January 4, 2027 and will take 2-3 days."
+- #15315（ReFS）: Open、最新は 12/29 のコメント 2 件のまま（一覧の更新日 12/30 の理由は引き続き不明）。
+- #15606（WS2022 PostgreSQL 17、1/25）: 12/28 から変化なし。
+- 参考（対象期間外・既知の告知）: announcement 一覧で #14254（ubuntu-22.04 非推奨）の更新日が 12/27 と出たが、取得したページでは 12/27 付けの発言・編集は見えない。本文の日程は brownout が 2027-03-23 / 3-30 / 4-6 / 4-13（各 14:00〜翌 00:00 UTC）、完全廃止 2027-04-17。6 月告知で新しさはないが、ランナーイメージ枠を出すなら「春にもう 1 つ」として脚注 1 行に使える（判断はリード）。
+- 根拠（一次）: https://github.com/actions/runner-images/issues/15552 、 /15557 、 /15315 、 /14254 、 https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3Aannouncement+sort%3Aupdated-desc
+
+### 3. Backlog の 2027-01-01 料金プラン改定: 本日発効予定だが一次情報は今回も読めない
+- backlog.com / nulab.com とも ENOTFOUND。検索結果（二次情報: @IT、CodeZine ほか）からは、発表 2026-06-17、1/1 から 3 プラン、既存契約は「1/1 以降の最初の契約更新日」に切替、スタンダード小規模はエコノミーへ自動、フリーは上限 10→5 名。API・Git の扱いは検索結果に記載なし。
+- 前回から新しい情報なし。扱いは変えない（勉強会ネタにしない。契約担当へ「切替日と API キー / Backlog Git が新プランで使えるか」を確認）。
 - 参考（二次）: https://atmarkit.itmedia.co.jp/ait/articles/2607/24/news048.html 、 https://codezine.jp/news/detail/28801
 
-### 4. 参考（対象期間外。backlog の却下欄の記述が古い）: auto mode のクライアント側チェックが 2027-02-16 に止まる
-- 一次情報 claude.com/changelog/auto-mode-changes-february-16（12/18 掲載）の内容:
-  - 2027-02-16 から auto mode はサーバー側の安全チェックが必須になり、クライアント側のチェックは動かなくなる
-  - 必要な版: Claude Code 2.1.345 以上、Desktop 19.9903.1 以上、Agent SDK（TS 0.3.345 以上 / Python 0.2.192 以上）、GitHub Actions は `@v1` か v1.0.298 以上
-  - self-hosted runner は 2.1.345 以上に上げ、`CLAUDE_CODE_AUTO_MODE_SERVER=0` を外す（外さないと操作が止められることがある）
-  - 対象プランと時刻は書かれていない
-- backlog の却下欄（2026-12-08「auto mode の安全チェックがサーバー側審査に移る」）には「終了日なし」とあるが、12/18 に日付が出ている。今回の対象期間外だが、却下理由の一部が古くなっているので報告する。候補にはしない（周知向き。社内 CI の `claude -p` / claude-code-action が古い版でなければ影響は小さい）。
-- 根拠（一次）: https://claude.com/changelog/auto-mode-changes-february-16
-
-### 5. その他: 変化なし（確認結果）
+### 4. その他: 変化なし（確認結果）
 - Claude Code: v2.1.358（12/24）が最新のまま。npm dist-tags は stable 2.1.352 / latest 2.1.358 / next 2.1.358
-- claude.com/changelog: 一覧の最新は 12/22「Projects can now message each other」のまま
+- claude.com/changelog: 最新は 12/22「Projects can now message each other」のまま（support.claude.com のリリースノートは claude.com/changelog へ 302）
 - Flutter: stable 3.50.4（2026-12-21T22:22Z）/ beta 3.52.0-0.2.pre（12/19）のまま
-- Dart: dev タグだけ（3.15.0-310〜314.0.dev、12/30〜12/31）
-- 新しいリリースなし: gh v2.108.0（12/16）、GitHub MCP Server 2.4.2（12/22）、Backlog MCP Server v0.26.1（12/24）、Firebase CLI v16.0.1（12/17）、VS Code 1.151.1（12/19）、Gemini CLI stable v0.74.1（12/17。nightly の最新は 12/18）、claude-code-action v1.0.298（12/12）
+- Dart: dev タグのみ（3.15.0-315〜317.0.dev、12/31〜1/1）
+- Backlog MCP Server: v0.26.1（12/24）のまま
+- gh v2.108.0（12/16）、GitHub MCP Server 2.4.2（12/22）、Firebase CLI v16.0.1（12/17）、VS Code 1.151.1（12/19）、claude-code-action v1.0.298（12/12）: 新リリースなし
+- Gemini CLI: stable v0.74.1（12/17）のまま。nightly v0.76.0-nightly.20261230 が 12/31 に出たのみ（候補にしない）
 
 ## 候補にしなかったもの
-- Backlog の料金プラン改定: 発表は 6 月で新しくなく、開発作業に直結しない。契約担当への確認事項にとどめる。
-- auto mode の 2/16 変更: 12/18 掲載で対象期間外。周知向き。
+- Dart 3.15.0-315〜317.0.dev / Gemini CLI nightly: dev・nightly 版で勉強会の軸にならない
+- Backlog 料金プラン改定: 発表は 6 月で新しくなく、開発作業に直結しない
+- 2.1.353 の期限付き 2 行: 対象期間外で、周知・リハーサルメモ向き（上記「既出の更新 1」）
 
 ## 取得できなかった URL
 - https://backlog.com/ja/blog/new-plans-2027/ → ENOTFOUND
-- https://backlog.com/ja/blog/new-plans-2027-reservation/ → ENOTFOUND
-- https://help-center.backlog.com/現在のプランと新しいプランの機能比較-6a558184896f430cb0ff8ca6 → ENOTFOUND
-- 上の失敗のため試していないホスト: nulab.com、support-ja.backlog.com（backlog.com 上の PDF も未取得）。backlog.com と help-center.backlog.com はセッションのネットワーク許可に足さないと読めない
-- 一部だけ取得（必要な部分は取得済み）: https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字）
-- 前回まで ENOTFOUND が続いたため今回は試していないホスト: workspaceupdates.googleblog.com、github.blog、androidstudio.googleblog.com、blog.google、workspace.google.com、docs.github.com、firebase.google.com、dart.dev、code.visualstudio.com、devblogs.microsoft.com
+- https://nulab.com/ja/info/backlog-plan-renewal/ → ENOTFOUND
+- https://support.claude.com/en/articles/12138966-release-notes → 302（claude.com/changelog へリダイレクト。リダイレクト先は取得済み）
+- 一部だけ取得（必要な部分は取得済み）: https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字）、 https://code.claude.com/docs/en/changelog （先頭 10 万字、2.1.347 まで）
+- backlog.com / nulab.com の ENOTFOUND を受けて、今回は追加のホストを試していない。前回まで ENOTFOUND が続いたホスト（workspaceupdates.googleblog.com、github.blog、androidstudio.googleblog.com、blog.google、workspace.google.com、docs.github.com、firebase.google.com、dart.dev、code.visualstudio.com、devblogs.microsoft.com、help-center.backlog.com）も試していない。これらはセッションのネットワーク許可に足さないと読めない
 
 ## 確認した URL（取得成功）
 - https://github.com/anthropics/claude-code/releases
+- https://github.com/anthropics/claude-code/releases/tag/v2.1.353
+- https://code.claude.com/docs/en/changelog
 - https://registry.npmjs.org/-/package/@anthropic-ai/claude-code/dist-tags
 - https://claude.com/changelog
-- https://claude.com/changelog/claude-code-advisor-turns-off-by-default
-- https://claude.com/changelog/auto-mode-changes-february-16
-- https://code.claude.com/docs/en/advisor.md
+- https://github.com/nulab/backlog-mcp-server/releases
 - https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3Aannouncement+sort%3Aupdated-desc
-- https://github.com/actions/runner-images/issues/15315 、/15552 、/15557
+- https://github.com/actions/runner-images/issues/15315 、/15552 、/15557 、/14254
 - https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 - https://github.com/dart-lang/sdk/tags
 - https://github.com/cli/cli/releases
 - https://github.com/github/github-mcp-server/releases
-- https://github.com/nulab/backlog-mcp-server/releases
 - https://github.com/firebase/firebase-tools/releases
-- https://github.com/microsoft/vscode/releases
 - https://github.com/google-gemini/gemini-cli/releases
 - https://github.com/anthropics/claude-code-action/releases
+- https://github.com/microsoft/vscode/releases
 
 ## 運用メモ
 - 今回も、ツールを呼ぶたびに PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。調査には影響なし。

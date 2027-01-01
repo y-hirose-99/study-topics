@@ -1,158 +1,156 @@
-# critic 判定メモ（2026-12-31 JST 実行、対象 12/30〜12/31）
+# critic 判定メモ（2027-01-01 09:10 JST 実行、対象 12/31〜1/1）
 
-- 入力: notes/trend-scout.md（新規 0 件）、notes/practitioner.md（新規 0 件、既出の更新 4 件 + 変化なし確認）
-- 参照: CLAUDE.md、backlog.md、reports/2026-12-30.md、reports/2026-12-18.md（auto mode 2/16 の扱いが過去に出ていたかの確認用）
-- 原文確認: 抜き取り 15 か所（下の表）。2 ホストは ENOTFOUND
+- 入力: notes/trend-scout.md（新規 0 件）、notes/practitioner.md（新規 0 件、既出の更新 4 件）
+- 参照: CLAUDE.md、backlog.md、reports/2026-12-31.md
+- 原文確認: 抜き取りで 15 か所（下の表）。取得に失敗した URL はない（一部だけ読んだものは末尾に列挙）
 
-## 結論の要約
+## 結論（先に）
 
 | 項目 | 判定 |
 |---|---|
-| 新規 0 件 | **妥当**。抜き取り 11 か所に 12/25 以降の stable リリースや新しい告知はない |
-| advisor.md の停止日の内訳 | **正しい**（原文と一致）。社内（Team = Claude subscriptions）は 1/5 UTC のままで、周知文案は変えない |
-| 「telemetry OFF なら、すでに動いていない可能性」 | **周知には足さない**。根拠は docs に書いてあり推測ではないが、その人たちは 1/5 で何も変わらず、取る行動もない（想定問答 1 行まで） |
-| auto mode 2/16 | **内容は正しい**（原文と一致）。backlog 却下欄（12/08）の「終了日なし」は**訂正すべき**。**候補にはしない**（却下のまま）。**周知には回す**（期限 2/16、急ぎではない） |
-| #15552 の "timing may vary by image and environment" | **原文どおり**。解釈も妥当。ただし practitioner の「1/4（日）」は**曜日の誤り**（2027-01-04 は月曜日） |
-| Backlog 料金改定 | 二次情報のみ（backlog.com と atmarkit は critic からも ENOTFOUND）。**候補にしない、点にも使わない**。契約担当への 1 行確認のまま。具体的な数字は「二次情報」と付けない限りレポートに書かない |
-| #15315 の 12/29 コメント数の食い違い | 今回 critic が取得しても **12/29 は 2 件**。「Windows コンテナが壊れる」という趣旨の報告は **12/2 の thaJeztah のコメント**にある。**前回（12/30）の backlog メモの「3 件」を 2 件に訂正すべき** |
-| TOP3 と次点の点（12/31 時点） | **変わらない**（17 / 16 / 16、次点 15 / 15） |
+| 新規 0 件（両者） | **妥当**。抜き取り 7 か所すべてで stable の新リリース・新告知なし |
+| 2.1.353 の 3 行（practitioner 既出の更新 1） | **引用は原文と一致**。解釈 2 点を直す（下記 2-1） |
+| 2.1.353 を勉強会候補にするか | **却下**（周知・メモ行き）。参考 5/1/1/1=8 |
+| TOP2 `/code-review` への反映 | 固定方針は変えない。リハーサルメモ 1 行だけ直す（practitioner 案の文面はそのまま使わない） |
+| 保留「cloud scheduled task」への反映 | メモ 1 行の追加で可。点は変えない（13） |
+| #14254 を次点「ランナーイメージ」の脚注に | **条件付き可**（日程の書き方を直す） |
+| TOP3・次点の点（1/1 時点） | **変化なし**（Flutter 17 / `/code-review` 16 / VS Code 16、次点 15 / 15） |
+| #15552 / #15557 / #15606 | **変化なし**（3 件とも Open・コメントなし・日程は本文のまま） |
 
 ---
 
-## 1. 「新規 0 件」は妥当か → 妥当
+## 1. 新規 0 件の妥当性 — 妥当
 
-抜き取りで確認した一次情報（12/31 取得）:
+抜き取り結果（いずれも 1/1 取得）:
 
-| 確認先 | 最新 | 12/25〜12/31 の動き |
+| 確認先 | 結果 | notes との一致 |
 |---|---|---|
-| https://github.com/anthropics/claude-code/releases | v2.1.358（12/24 Latest）、v2.1.357（12/23）、v2.1.356（12/22） | なし |
-| https://registry.npmjs.org/-/package/@anthropic-ai/claude-code/dist-tags | `{"stable":"2.1.352","latest":"2.1.358","next":"2.1.358"}` | 変化なし |
-| https://claude.com/changelog | 12/22「Projects can now message each other」 | 12/23〜12/31 の項目なし |
-| https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json | stable 3.50.4（2026-12-21T22:22:01Z）、beta 3.52.0-0.2.pre（12/19） | なし（先頭 10 万字のみ読んだが、配列は新しい順なので足りる） |
-| https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+sort%3Acreated-desc | #15606（12/28 作成）が最新 | Announcement の新しい issue なし |
-| https://github.com/anthropics/claude-code-action/releases | v1.0.298（12/12） | なし |
-| https://github.com/nulab/backlog-mcp-server/releases | v0.26.1（12/24） | なし |
-| https://github.com/microsoft/vscode/releases | 1.151.1（12/19） | なし |
-| https://github.com/cli/cli/releases | v2.108.0（2026-12-16） | なし |
+| github.com/anthropics/claude-code/releases | 最新 v2.1.358（12/24、Latest）。その前は 2.1.357（12/23）、2.1.356・2.1.355（12/22）、2.1.354（12/21） | 一致 |
+| registry.npmjs.org dist-tags | `{"stable":"2.1.352","latest":"2.1.358","next":"2.1.358"}` | 一致 |
+| code.claude.com/docs/en/changelog | 先頭 2.1.358（December 24, 2026） | 一致 |
+| claude.com/changelog | 最新「Projects can now message each other」（Dec 22, 2026）。12/23 以降の項目なし | 一致 |
+| releases_linux.json | stable 3.50.4（2026-12-21T22:22:01Z）、beta 3.52.0-0.2.pre（12/19）。先頭 6 件に新しい版なし | 一致 |
+| gemini-cli releases | Latest は v0.74.1（12/17）。その後は nightly（12/31 00:15 公開の v0.76.0-nightly.20261230）と preview だけ | 一致 |
+| microsoft/vscode releases | 1.151.1（12/19）が最新 | 一致 |
 
-- 2 人の報告と食い違う点はない。
-- 年末で動きがないのは自然で、無理に埋めなかった判断も正しい。
-- Dart の dev タグ、Next.js canary、Node.js alpha を候補にしなかったのも妥当（critic は dart-lang/sdk のタグ一覧を再取得していない）。
-- 補足: https://github.com/flutter/flutter/releases は 2023〜2024 年の beta しか出てこず、確認先として使えない。Flutter の確認は今後も releases_linux.json で行う（trend-scout・practitioner はすでにそうしている）。
+- 「dev / nightly / canary だけ」という判断は抜き取りの範囲で裏付けられた。無理に埋めなかったのは正しい。
+- Dart tags と Next.js releases は今回は抜き取っていない（両者の報告をそのまま採用。1 ページ目に stable がないという報告と矛盾する情報もない）。
 
-## 2. practitioner の既出の更新
+## 2. practitioner「既出の更新」の原文照合
 
-### 2-1. advisor の停止日の内訳 → 正しい。周知文案は変えない
+### 2-1. Claude Code 2.1.353 の期限付き 3 行
 
-https://code.claude.com/docs/en/advisor.md の WARNING の原文（12/31 取得）:
+原文（github.com/anthropics/claude-code/releases/tag/v2.1.353、12/18 20:34 公開。docs changelog の 2.1.353 節 = December 18, 2026 と同じ文言）:
 
-> * **Claude subscriptions and Anthropic Console accounts**: January 5, 2027 UTC, or January 20, 2027 UTC for Enterprise organizations billed through AWS Marketplace
-> * **Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed)**: January 20, 2027 UTC with Claude Code v2.1.353 or later. To stop using the advisor on an earlier version, turn it off yourself.
->
-> To keep using the advisor after it turns off, set the `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR` environment variable to `1`, then restart Claude Code. The variable requires Claude Code v2.1.353 or later.
+- "[Claude Code on the web] Deprecated connections from cloud sessions to servers that support only DSA or the original Diffie-Hellman: they end on or after January 4, 2027; update such servers by then"
+- "Changed native installs, from January 6, 2027, to stay on their version when a release channel moves back to a release before 2.1.353; `claude install <version>` still installs it"
+- "Added retirement warnings for Claude Opus 4.1, which retires on Bedrock on January 8, 2027 and was retired on Vertex on September 14, 2026; use `/model` to switch"（Added 節）
 
-- practitioner の要約は原文と一致する。
-- 細かい点: 1/20 の行の「v2.1.353 以上」は、「1/20 に自動で止まるのは 2.1.353 以上の場合だけ。それより古い版では自分で止める」という意味。practitioner は「（v2.1.353 以上）」とだけ書いていて、この意味が抜けている。社内には当てはまらないので、レポートに書くなら 1/20 の行ごと省いてよい。
-- 社内は Team で「Claude subscriptions」に入る（Team が名指しされているわけではないが、そう読むのが自然）。したがって **2027-01-05 UTC = 1/5 9:00 JST** のまま。reports/2026-12-23.md の周知文案（継続は 2.1.353 以上で `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1`）は docs と一致していて、直す必要はない。
+**引用は 3 行とも原文と一致。** Opus 4.1 の行は practitioner が "..." で省いた後半に「Vertex では 2026-09-14 に提供終了済み」「`/model` で切り替え」がある。
 
-#### 「telemetry OFF なら、すでに動いていない可能性」を周知に足すか → 足さない
+解釈の判定:
 
-Requirements 節の原文:
+- (a) DSA / original Diffie-Hellman
+  - 「servers」が何のサーバーかは原文にない。docs の claude-code-on-the-web.md にも DSA / Diffie-Hellman / SSH の鍵交換の記述はない（全文を確認した）。
+  - **「SSH を想定」は推測のまま扱う**（practitioner も推測と明記しており問題ない）。DSA と古い DH は SSH でも TLS でも出てくる言葉なので、原文だけからは決められない。
+  - 「GitHub.com だけなら影響なし」も推測。補強材料として、同じ docs に「Anthropic 管理環境では GitHub の操作は GitHub proxy 経由」「clone は GitHub 必須（GHES は Team/Enterprise で可）」とある。社内で影響し得るのは、cloud 環境のネットワーク許可を広げて社内サーバーや古い GHES に直接つないでいる場合だけ（推測）。
+  - 「on or after January 4」: 1/4 から**順次**か**以降のどこか**で切れる、という書き方。「1/4 に一斉に切れる」とは書かない。タイムゾーンも書かれていない。
+  - 周知の急ぎ度: 1/4（月）が期限で、次の回では間に合わない可能性がある。周知するなら**今回のレポートで出す**。文面は practitioner 案（「繋がらなくなる可能性」）で妥当。「SSH サーバー」とは書かず「サーバー」のままにする。
+- (b) 1/6 の native install の挙動変更
+  - practitioner の「固定方針は変えなくてよい」は**妥当**。
+  - ただし「『stable チャネルが 2.1.352 に戻ったら自動で下がる』ことは 1/6 以降は期待できない」は**TOP2 のメモに入れない**。TOP2 の固定はもともとチャネルに頼っていない（12/28 メモ: `install.sh | bash -s 2.1.352` + `DISABLE_AUTOUPDATER=1`）。なのでこの一文は、実際には起きない問題を新しく作ってしまう。
+  - 補足（推測）: 変更は 2.1.353 に入ったものなので、2.1.352 の本体にはこの処理自体がないとみられる。デモ機（2.1.352 固定）の挙動は 1/6 の前後で変わらない。
+  - 代わりに、docs setup の原文に基づいて**直すべき点**が 1 つある: "`DISABLE_AUTOUPDATER` only stops the background check; `claude update` and `claude install` still work. To block all update paths, including manual updates, set `DISABLE_UPDATES` instead." → リハーサルメモは「デモ機で `claude update` / `claude install` を打たない（`DISABLE_AUTOUPDATER` は手動更新を止めない。完全に止めるなら `DISABLE_UPDATES`）」の 1 行にする。
+  - docs setup には今も "If you choose the stable channel, a native installation can move down to a version that's older than yours." とあり、1/6 の変更は docs にまだ反映されていない（docs と changelog の食い違い。スライドには載せない）。
+- (c) Opus 4.1 の Bedrock 提供終了（1/8）
+  - 社内は Team プランで Bedrock 利用は未確認なので、影響は小さいと推測。practitioner の判断で妥当。周知も不要（Bedrock 利用者がいる場合だけ 1 行）。
 
-> **Feature-flag fetching**: unless you're on Claude Platform on AWS or Claude Models on Google Cloud (Anthropic managed), the advisor needs a feature flag fetched from Anthropic. A session with a variable that turns fetching off, such as `DISABLE_TELEMETRY`, doesn't have that flag. ... To use the advisor on the Anthropic API without the flag, set `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1`.
+**勉強会候補になるか → 却下。** CLAUDE.md の 4 軸で参考点は次のとおり。
 
-- 推測かどうか: 「`DISABLE_TELEMETRY` などのセッションでは advisor が使えない」は docs に書いてある事実で、推測ではない。推測なのは「その人がこれまで advisor を使えていたか（いつからこの要件があったか）」の部分だけ。
-- 足さない理由:
-  1. telemetry OFF の人には、1/5 の前後で何も変わらない。とるべき行動（続けたいなら環境変数を設定する）も、周知の本文と同じ。
-  2. advisor は明示的に有効にする実験機能で、使っている人自体が少ないと推測している（12/23 の却下理由）。そこからさらに条件を絞った 1 行は、周知の焦点をぼかすだけ。
-  3. 「すでに動いていない」と書くと、「では今動いているか確かめよう」という作業を増やしてしまう。
-- 扱い: 想定問答 1 行にとどめる（「telemetry を切っている環境では、もともと advisor のフラグが届かない。続けたいなら同じ環境変数を設定する」）。この 1 行は docs の事実として書けるので、「推測」と付ける必要はない。
+- 新しさ 5（12/18、1 か月以内）
+- 実務への効き 1: (a) は社内サーバーに cloud から直接つなぐ人だけ、(b) は版を固定した人だけ、(c) は Bedrock 利用者だけ。どれもほぼ誰も触らない
+- 15 分で話せるか 1: 中身は 3 行。膨らませると SSH / TLS の鍵交換の前提説明になる
+- デモ映え 1: デモできない
 
-### 2-2. auto mode の 2/16 変更 → 内容は正しい。却下欄を訂正し、周知に回す。候補にはしない
+合計 **8**。周知（a のみ、1/4 前）とメモ（b）に回す。
 
-https://claude.com/changelog/auto-mode-changes-february-16 の確認結果（12/31 取得。取得ツールの要約で、引用符内だけが原文）:
+「12/21 の回で拾えていなかった」の検証: backlog の 12/18 メモに「2.1.353 は 12/19 の判断で追わない」、12/21 メモには 2.1.353 の別の行（Code Review、フォルダ信頼など）がある。2.1.353 は 12/21 に読んだうえでこの 3 行を落とした取りこぼしとみるのが妥当。critic（12/21 の回）も見落としていた。
 
-- 掲載日 2026-12-18、タイトル "Auto mode changes on February 16, 2027"
-- 原文: "Starting February 16, 2027, auto mode will require server-side safety checks."
-- 必要な版: Claude Code 2.1.345 以上、Desktop 19.9903.1 以上、Agent SDK（TypeScript 0.3.345 以上 / Python 0.2.192 以上）、GitHub Actions は `@v1` か v1.0.298 以上
-- self-hosted runner: 2.1.345 以上に上げ、原文 "remove `CLAUDE_CODE_AUTO_MODE_SERVER=0` so that actions aren't blocked."
-- 対象のプランと時刻は書かれていない（practitioner の報告と一致）
-- 取得ツールの要約では、2/16 以降は 2.1.345 以上でサーバー側チェックを止める設定が効かなくなる、とも書かれている。原文の文言は未確認なので、レポートには載せない
+### 2-2. TOP2・保留への反映案（backlog メモの文面案）
+
+- TOP2 `/code-review`（16 据え置き）: 「1/1: 2.1.353 の 1/6 の native install の変更は 2.1.352 固定に影響なし。デモ機で `claude update` / `claude install` を打たない（`DISABLE_AUTOUPDATER` は手動更新を止めない。止めるなら `DISABLE_UPDATES`、docs setup）」
+- 保留「cloud scheduled task」（13 据え置き）: 「1/1: 2.1.353 で、cloud セッションから DSA か original Diffie-Hellman しか使えないサーバーへの接続が 2027-01-04 以降終わる（"on or after"。どの種類のサーバーかは書かれていない）。GitHub（proxy 経由）だけなら影響なしと推測。出すなら注意点に 1 行」
+- 保留「新しい Projects」: 同じ 1 行を入れるかはリードの判断（cloud スレッドは github.com のみなので、影響はさらに小さいと推測）。入れなくてよい。
+
+### 2-3. runner-images #14254（ubuntu-22.04）
+
+原文（Open、2026-06-16 起票）:
+
+- タイトル: "[Ubuntu] The Ubuntu 22 based runner images will begin deprecation on September 17th and will be fully unsupported by April 17th for GitHub Actions and Azure DevOps"
+- 非推奨化の開始: "Deprecation will begin on September 17th, 2026"
+- 完全廃止: "the images will be fully unsupported by April 17th,, 2027"（カンマが二重なのは原文どおり）
+- brownout: "March 23, 14:00 UTC - March 23, 00:00 UTC" / March 30 / April 6 / April 13（4 回とも同じ書き方）
 
 判定:
 
-1. **backlog 却下欄（2026-12-08）の「終了日なし」は訂正すべき。** reports/2026-12-18.md を見ても、この 12/18 の告知は取り上げられていない（取りこぼし）。却下欄の行末に次を追記する案。
-   - 「12/31 訂正: 12/18 の claude.com/changelog で、2027-02-16 から auto mode はサーバー側の安全チェックが必須と告知された（2.1.345 以上 / claude-code-action v1.0.298 以上、`CLAUDE_CODE_AUTO_MODE_SERVER=0` を外す）。『終了日なし』は古い。却下は維持」
-2. **候補にはしない（却下を維持）。**
-   - 新しさ: 掲載は 12/18 で 2 週間たっている。12/08 の中核（サーバー審査は v2.1.271 から既存）も変わらない。
-   - 実務への効き: 影響が出るのは、2.1.345 より古い版で auto mode を使う CI か、この環境変数を設定した self-hosted だけ。社内にどれだけあるかは不明。
-   - 15 分で話せるか: 「版を上げて環境変数を外す」で終わる話で、15 分にならない。
-   - デモ映え: 2/16 より前は再現できない。
-   - 参考点 3/2/2/1 = 8。12/08 の 7 から 1 点上がるだけで、評価は変わらない。
-3. **周知には回す（急ぎではない。期限は 2/16）。**
-   - 宛先: インフラ / CI 担当
-   - 確認すること: `anthropics/claude-code-action` を v1.0.298 未満のタグや SHA で固定していないか、`claude -p` に 2.1.345 未満の版を固定していないか、`CLAUDE_CODE_AUTO_MODE_SERVER=0` をどこかに設定していないか
-   - 対象プランは書かれていないので、「Team も対象」とは断定しない。ただし auto mode は v2.1.283 以降すべてのプランで既定の開始モード（backlog の 12/21 のメモ）なので、確認自体はしておく価値がある。
-   - 年明けの周知リストの 1 月後半〜2 月の欄に入れる。1/5 の advisor と同じ投稿にまとめてもよい（どちらも「版と環境変数」の話）。
-4. TOP3 への影響: なし。
-   - TOP2 のデモは 2.1.352 固定、TOP3 は 2.1.358 などで、どちらも 2.1.345 以上。
-   - 次点「許可確認」の想定問答に「2/16 以降、auto mode はサーバー側の審査が必須（2.1.345 以上）」の 1 行を足してよい。点は変わらない。
+- **日付（3/23・3/30・4/6・4/13、4/17 完全廃止）は本文どおり。**
+- ただし practitioner の「各 14:00〜**翌** 00:00 UTC」は**原文にない補正**。原文は終わりの時刻が同じ日の 00:00 になっていて、始まりより前になっている（本文の誤記とみられる）。brownout の行には年の記載もない（Target date の 2027 から 2027 年と読むのは妥当だが、推測の一段を含む）。
+- 12/27 の更新日の理由は今回も不明。12/18 付けで無関係なユーザーの書き込み（スパムとみられる）が 1 件あるだけで、メンテナの追記は見えない。
+- **脚注は条件付きで可。** 条件:
+  1. 書くのは「ubuntu-22.04 は 2027-04-17 に完全終了、3〜4 月に brownout 4 回（3/23・3/30・4/6・4/13。時刻は本文の表記が不正確なので書かない）」の 1 行まで
+  2. 改題後のタイトル「1 月にランナーイメージで壊れるもの」と合わないので、本文には入れず「春にもう 1 つ」の脚注にとどめる
+  3. 6 月の告知なので、点には加えない（15 のまま）
 
-### 2-3. runner-images #15552・#15557 → 原文どおり。ただし曜日の誤りがある
+## 3. TOP3・次点の点（1/1 時点）— 変化なし
 
-- #15552（https://github.com/actions/runner-images/issues/15552 、12/31 取得）: Open、コメントなし、作成 12/17。原文:
-  - "The rollout is planned to start on January 4, 2027."
-  - "The change will reach runners as updated images deploy; timing may vary by image and environment."
-  - practitioner の解釈（「1/4 に一斉に消える」とは言わない、1/6 を過ぎても全部変わったと断定しない）は妥当。
-- #15557（12/31 取得）: Open、コメントなし。原文 "Image deployment will start on January 4, 2027 and will take 2-3 days." と "To keep the old environment for now, set `MSYSTEM: MINGW64` in the workflow's `env`." は一致する。
-  - **practitioner の報告から抜けている原文**: "This is a temporary option, because MSYS2 is phasing `MINGW64` out." スライドで一時回避を紹介するなら、「一時的な回避で、MINGW64 自体がなくなっていく」の 1 行を必ず添える。添えないと恒久策のように聞こえる。
-- **誤り**: practitioner の「1/4（日）〜1/6 ごろ」。2027-01-01 は金曜日なので、**2027-01-04 は月曜日**。年明け最初の平日に CI が動き出すタイミングと重なるので、周知としてはむしろ重要になる。「1/4（月）〜1/6（水）ごろ」に直す。
-- 次点の点: 15 のまま。1/4 を過ぎたら #15606（1/25）を主役にするか、点を見直す（前回の critic の指摘を維持）。
-
-### 2-4. Backlog の料金改定（二次情報のみ）→ 扱いはこのままでよい。ただし書き方に条件を付ける
-
-- critic も https://backlog.com/ja/blog/new-plans-2027/ と https://atmarkit.itmedia.co.jp/ait/articles/2607/24/news048.html を試したが、どちらも ENOTFOUND。本文は誰も読めていない。
-- 判定:
-  - 勉強会の候補にしない（発表は 6 月で新しくない、開発に直結しない）。practitioner の判断は妥当。
-  - 点やメモの事実欄に、具体的な数字（フリープランの上限 10 → 5 名、自動で移る先の対応表など）を書かない。どうしても書くなら、1 文ずつ「二次情報・検索の要約」と付ける。practitioner は検索結果のタイトルと URL を「公式ページがある」根拠にしているが、本文を読めていない以上、中身の根拠にはならない。
-  - レポートで触れるなら次の 1 行まで:「Backlog は 2027-01-01 から新プランになる（公式ブログのタイトルで確認、本文は未読）。既存の契約がいつ切り替わるかは二次情報しかない。契約担当に、社内スペースの切り替え日と、API キー / Backlog Git が新プランでも使えるかを確認」
-  - 12/31 で現行プランの新規契約が終わる、という部分も二次情報。社内はすでに契約済みと推測されるので、急ぐ理由にはならない。
-- backlog.com・help-center.backlog.com・nulab.com・atmarkit.itmedia.co.jp をネットワーク許可に足してもらうよう、継続して依頼する。
-
-## 3. #15315 の 12/29 コメントが「2 件か 3 件か」
-
-- critic が 12/31 に https://github.com/actions/runner-images/issues/15315 を取得した結果、コメントは全部で 10 件だった。
-  - 11/19 dennisameling、11/20 lazka、12/1 vszakats、12/2 Guest0x0、12/2 thaJeztah（"ReFS volumes are not supported: windowsfilter"、Docker デーモンが ReFS 上で動かない）、12/2 paveliak（Contributor 表示、"We reverted the change."）、12/2 thaJeztah、12/2 lazka、**12/29 0xfeeddeadbeef（Swift のリンク失敗）、12/29 OranguTech（opt-in イメージの提案）**
-  - 12/30 付けのコメントはない。
-- trend-scout、practitioner、critic の 3 回の取得で、すべて「12/29 は 2 件」だった。
-- 「Windows コンテナが壊れる」にあたる内容は、12/2 の thaJeztah のコメント（Docker の windowsfilter が ReFS 非対応）にある。前回（12/30）は、この 12/2 のコメントを 12/29 付けと取り違えた可能性が高い（推測）。削除・非表示になった可能性も否定はできないが、3 回とも見えない以上、レポートとしては「2 件」と扱うのが正しい。
-- **訂正の提案**: backlog の次点「ランナーイメージ」の 12/30 のメモ「12/29 のユーザーコメント 3 件（…、Windows コンテナが壊れる）」を、「12/29 のユーザーコメント 2 件（Server 2022 で Swift のリンク失敗、opt-in イメージの提案）。Windows コンテナ（Docker）が壊れる報告は 12/2（revert と同じ日）」に直す。12/31 の訂正として残す。
-- 影響: 構成には入れない方針で、「ReFS 化は 12/2 に revert、再開の予定は出ていない」の 1 行も変わらない。点への影響はない。
-- 一覧の更新日が 12/30 になっている理由（リアクションか編集か）は分からない。推測もしない。
-
-## 4. TOP3 と次点の点（12/31 時点）→ 変わらない
-
-| 候補 | 点 | 12/31 の判断 | 次に変わる日 |
+| 候補 | 1/1 | 次に変わる日 | 根拠 |
 |---|---|---|---|
-| Flutter 3.50 移行 | 17 | 据え置き。stable は 3.50.4 のまま（releases_linux.json で確認） | 1/5 の回から 16（確定済み） |
-| `/code-review` + `/loop` | 16 | 据え置き。v2.1.358 のまま、npm の stable は 2.1.352 | 1/19 の回から 15（未確定の提案） |
-| VS Code: ターミナル読み取り | 16 | 据え置き（auto mode 2/16 の影響なし） | 1/11 の回から 15 |
-| 許可確認との付き合い方 | 15 | 据え置き。auto mode 2/16 は想定問答 1 行で、点は変わらない | — |
-| ランナーイメージ | 15 | 据え置き（改題が条件）。#15557 の "temporary option" の 1 行と、曜日（1/4 は月曜日）を直す | 1/4 を過ぎたら見直す |
+| Flutter 3.50 移行 | 17 | 1/5 の回から 16（確定） | stable 3.50.4 のまま（1/1 確認）。新しい修正なし |
+| `/code-review` | 16 | 1/19 の回から 15（提案で未確定） | 2.1.353 の件で点は動かない。npm stable 2.1.352 のまま |
+| VS Code ターミナル読み取り | 16 | 1/11 の回から 15 | 新リリースなし |
+| 許可確認との付き合い方 | 15 | — | 変化なし |
+| ランナーイメージ | 15（改題が条件） | 1/4 以降に見直し | #14254 の脚注では点を上げない |
 
-- 12/31 に期限が来る候補はない。
-- auto mode 2/16 と advisor の内訳は、どの候補の軸の点も動かさない。
+- 1/5 の回に 3 件が 16 で並ぶ件（同点ルール）は前回のまま、人間の回答待ち。
+- 2.1.353 の件で点が上がる・下がる候補はない。
 
-## 前回までの記述の訂正（まとめ）
+## 4. runner-images #15552 / #15557 / #15606 — 変化なし
 
-1. backlog 却下欄 2026-12-08「auto mode…」の「終了日なし」 → 12/18 の告知で 2027-02-16 と出ている（却下は維持）
-2. backlog 次点「ランナーイメージ」の 12/30 のメモ「12/29 のコメント 3 件」 → 2 件。Windows コンテナの件は 12/2
-3. practitioner「1/4（日）」 → 1/4（月）
+| issue | 状態 | 原文 | 1/1 時点の変化 |
+|---|---|---|---|
+| #15552（.NET 9 削除、12/17 起票） | Open。ラベル Announcement / Area: .NET Core / OS: Ubuntu・Windows・macOS | "The rollout is planned to start on January 4, 2027." / "timing may vary by image and environment." | コメントなし、編集表示なし |
+| #15557（MSYS2 の既定が UCRT64 に、12/18 起票） | Open とみられる（Closed 表示なし、状態は Backlog） | "Image deployment will start on January 4, 2027 and will take 2-3 days." / "This is a temporary option, because MSYS2 is phasing `MINGW64` out" | コメントなし（👍 が 1 件、日付不明） |
+| #15606（WS2022 の PostgreSQL 17、12/28 起票） | Open とみられる（Closed 表示なし） | "Image deployment will start on January 25, 2027 and will take 2-3 days." | コメントなし |
+
+- Announcement 一覧（作成日順）の最新は #15606 のまま。新しい告知はない。
+- 小さな訂正: trend-scout は #15552 に「"Todo" ラベル」と書いているが、ラベルは上の 5 つ。「Todo」はプロジェクトの状態表示とみられる（practitioner の「担当者付き・Todo」も同じ意味と推測）。点には影響しない。
+- **1/4（月）開始予定は変わらない。** 前回の注意（「1/4 に一斉に」と言わない、MINGW64 の一時回避には原文を添える）はそのまま有効。
+
+## 取得した URL（一次情報）
+
+- https://github.com/anthropics/claude-code/releases/tag/v2.1.353
+- https://github.com/anthropics/claude-code/releases
+- https://code.claude.com/docs/en/changelog （先頭 10 万字のみ。2.1.353 節は読めた）
+- https://code.claude.com/docs/en/setup
+- https://code.claude.com/docs/en/claude-code-on-the-web.md
+- https://registry.npmjs.org/-/package/@anthropic-ai/claude-code/dist-tags
+- https://claude.com/changelog
+- https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字のみ）
+- https://github.com/google-gemini/gemini-cli/releases
+- https://github.com/microsoft/vscode/releases
+- https://github.com/actions/runner-images/issues/14254
+- https://github.com/actions/runner-images/issues/15552
+- https://github.com/actions/runner-images/issues/15557
+- https://github.com/actions/runner-images/issues/15606
+- https://github.com/actions/runner-images/issues?q=is%3Aissue+label%3AAnnouncement+sort%3Acreated-desc
+- 補助: WebSearch「Claude Code on the web cloud sessions DSA "Diffie-Hellman" January 4 2027」→ 該当する記述は見つからなかった
 
 ## 取得できなかった URL
 
-- https://backlog.com/ja/blog/new-plans-2027/ → ENOTFOUND
-- https://atmarkit.itmedia.co.jp/ait/articles/2607/24/news048.html → ENOTFOUND
-- 一部だけ取得: https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json （先頭 10 万字。最新の版の確認には足りる）
-- 確認先として使えなかった: https://github.com/flutter/flutter/releases （2023〜2024 年の beta しか出ない）
-- 今回は試していない: claude.com/changelog/claude-code-advisor-turns-off-by-default（practitioner の「時刻と環境変数名が書かれていない」は未照合）、dart-lang/sdk のタグ、nulab.com、help-center.backlog.com、Google 系 / github.blog（ENOTFOUND が続いているため）
+- なし（試した URL はすべて取得できた）
+- 一部だけ読んだもの: code.claude.com/docs/en/changelog（先頭 10 万字）、releases_linux.json（先頭 10 万字）
+- 今回は試していないもの: github.com/dart-lang/sdk/tags、github.com/vercel/next.js/releases、claudekit.io（二次情報）、backlog.com / nulab.com（practitioner の報告では ENOTFOUND）
+
+## 運用メモ
+
+- ツールを呼ぶたびに PostToolUse フックのエラーが出た（`/root/.claude/hooks/wf-collector.py` が見つからない、`base64: invalid input`）。判定には影響していない。
